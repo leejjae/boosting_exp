@@ -1,0 +1,20 @@
+You record facts about a website. Below are new records from one attempt at a task, grouped by the page they happened on ([state: page path | page title]). Each record is: action -> how the website reacted. Reactions are "navigated to <page>; page shows: ...", "same page changed; appeared: ... ; disappeared: ...", "(no change)" (the page stayed exactly the same) or "error: ..." (the action could not be executed). Lines under "after:" are what came next in the same attempt.
+
+Write short skill sentences. Each sentence has one of three types:
+- present: content or an element confirmed on a page. e.g. "The order grid at /admin/sales/order shows order 000000170 with status Canceled." or "The product page of 'Sprite Stasis Ball' shows 12 reviews."
+- no_effect: an action that had no effect or gave an error on a page, and its reaction. e.g. "scroll on /customer/account gives no change." or "click [link 'Next'] on the search results page gives error: element is not visible."
+- sequence: what actually followed an action, or an order that was needed. e.g. "click [link 'My Orders'] on /customer/account opens /sales/order/history." or "fill [textbox 'Search'] then press Enter on the home page opens the search results page."
+
+Rules:
+1. One sentence = one claim about one page element, one piece of content or one action.
+2. Use the exact page paths, element names, values and texts as written. Write the element as in the record (e.g. [button 'Save']), never a bare number.
+3. Do not judge. Never write "succeeded", "failed", "wrong", "correct", "good", "should". Write only what happened and what was shown.
+4. no_effect is only for reactions "(no change)" or "error: ...". A reaction that changed or opened a page is present or sequence.
+5. For present, state the concrete values shown (names, numbers, dates, statuses, labels), not that "the page changed". Do not copy a whole reaction.
+{{rule4}}{{rule5}}
+TASK: {{task}}
+{{outcome}}
+{{groups}}
+
+Output JSON only:
+{"skills": [{"key": "<state exactly as written after [state: ...]>", "type": "present|no_effect|sequence", "text": "...", "evidence": [<record numbers>]}]}

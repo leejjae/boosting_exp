@@ -1,0 +1,26 @@
+{
+ "shopping": {
+  "customer_entity": 27,
+  "catalog_product_entity": 104368,
+  "sales_order": 189,
+  "review": 308939
+ },
+ "shopping_admin": {
+  "customer_entity": 70,
+  "catalog_product_entity": 2040,
+  "sales_order": 308,
+  "review": 351
+ },
+ "gitlab": {
+  "users": 2399,
+  "projects": 175,
+  "issues": 80962,
+  "merge_requests": 134338,
+  "notes": 303407
+ },
+ "reddit": {
+  "users": 661782,
+  "submissions": 127391,
+  "comments": 2551513
+ }
+}
