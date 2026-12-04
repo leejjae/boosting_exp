@@ -1,0 +1,18 @@
+You record facts about a text-based household environment. Below are new records from one attempt at a task, grouped by state. Each record is: action -> what the environment returned. "(no change)" means the environment returned the same thing as before. Lines under "after:" are what came next in the same attempt.
+
+Write short skill sentences. Each sentence has one of three types:
+- present: an object or content confirmed at this state. e.g. "cabinet 1 is empty."
+- no_effect: an action that had no effect here, and its reaction. e.g. "examine cabinet 1 here gives no change."
+- sequence: what actually followed an action, or an order that was needed. e.g. "clean mug 1 with sinkbasin 1 while holding mug 1 makes it clean."
+
+Rules:
+1. One sentence = one claim about one object or one action.
+2. Use the exact object names and action strings.
+3. Do not judge. Never write "succeeded", "failed", "wrong", "good", "should". Write only what happened.
+{{rule4}}{{rule5}}
+TASK: {{task}}
+{{outcome}}
+{{groups}}
+
+Output JSON only:
+{"skills": [{"key": "<state exactly as written after [state: ...]>", "type": "present|no_effect|sequence", "text": "...", "evidence": [<record numbers>]}]}
