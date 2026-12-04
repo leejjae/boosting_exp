@@ -11,7 +11,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parent  # imported layout (IMPORT_NOTES.md)
 ROOMS = ('kitchen', 'living_room', 'bathroom', 'bedroom')
 BASELINES = {  # name -> glob under runs_valid_unseen (same 134 cohort, 5 trials)
     'Method1 EMA (Reflector f_k)': 'ema/beta_1/*/results/*.json',
@@ -75,7 +75,7 @@ def fmt(name, t, extra=None):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--runs', type=Path, default=ROOT / 'runs_skill_sd/valid_unseen')
+    p.add_argument('--runs', type=Path, default=ROOT / 'runs/valid_unseen')
     p.add_argument('--baselines', action='store_true')
     args = p.parse_args()
     print('OVERALL = unweighted mean of 4 rooms (%), Avg = mean over trials, Final = trial 5')

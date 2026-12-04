@@ -1,0 +1,140 @@
+"""ALFWorld part of the R_k runs on one server (GUIDE_Rk.md): its streams from assign/alf_rk.json, each stream running
+its games for the selected arms in order (default all four: action_ema, wmean me0, wmean me0.1, wmean without
+switch-off; the queue runs the first three, then WebArena nomask, then --arms alf_wmean_nomask). Crashed or stalled streams are restarted
+and resume from the last saved trial (run_skill.py rebuilds D and F from the saved trials).
+
+  .venv_alf/bin/python experiments/alfworld_skill_sd/launch_alf.py --server b3090
+"""
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+COMMON = ['--mode', 'proposed', '--no_state_retrieval', '--k', '5', '--seed_llm']
+ARMS = [  # (name, extra arguments) in the order they run
+    ('alf_ema', []),
+    ('alf_wmean_me0', ['--accum', 'action_wmean', '--mask_eps', '0']),
+    ('alf_wmean_me0.1', ['--accum', 'action_wmean', '--mask_eps', '0.1']),
+    ('alf_wmean_nomask', ['--accum', 'action_wmean', '--no_mask']),
+]
+MAX_RESTARTS = 20       # per (stream, arm) without progress
+STALL_SECONDS = 3600    # no new trial for this long -> restart (longest trial seen ~25 min)
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec='seconds')
+
+
+def log(msg):
+    print(f'[{now()}] {msg}', flush=True)
+
+
+def tag_of(py, extra):
+    out = subprocess.run([py, str(HERE / 'run_skill.py'), '--task_ids', '0', *COMMON, *extra, '--print_tag'],
+                         capture_output=True, text=True, check=True).stdout
+    return out.strip().splitlines()[-1]
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('--server', required=True)
+    p.add_argument('--assign', type=Path, default=REPO / 'assign/alf_rk.json')
+    p.add_argument('--plan', type=Path, default=HERE / 'data/alfworld_valid_unseen_134.json')
+    p.add_argument('--out', type=Path, default=None, help='default experiments/alfworld_skill_sd/runs/rk/<server>')
+    p.add_argument('--trials', type=int, default=None)
+    p.add_argument('--arms', default=None, help='comma-separated arm names, in ARMS order (default all)')
+    a = p.parse_args()
+    global ARMS
+    if a.arms:
+        names = a.arms.split(',')
+        assert set(names) <= {n for n, _ in ARMS}, names
+        ARMS = [x for x in ARMS if x[0] in names]
+    out = (a.out or HERE / 'runs/rk' / a.server).resolve()
+    py = sys.executable
+    plan = json.loads(a.plan.read_text())
+    room = {r['index']: r['room_type'] for r in plan['splits']['valid_unseen']}
+    trials = a.trials or plan['eval_repeats']
+    streams = json.loads(a.assign.read_text())['servers'][a.server]['streams']
+    tags = [tag_of(py, extra) for _, extra in ARMS]
+    log(f'{a.server}: {len(streams)} streams, arms {tags}, out {out}')
+
+    def done(arm, tasks):
+        d = out / 'valid_unseen' / tags[arm]
+        return sum((d / room[t] / 'results' / f'task_{t:04d}_run_{k:02d}.json').exists()
+                   for t in tasks for k in range(1, trials + 1))
+
+    logs = out / 'streams'
+    logs.mkdir(parents=True, exist_ok=True)
+    state = []  # per stream: dict(arm, proc, restarts, last_done, last_progress)
+
+    def start(b):
+        st, s = state[b], streams[b]
+        cmd = [py, '-u', str(HERE / 'run_skill.py'), '--task_ids', ','.join(map(str, s['tasks'])),
+               '--port', str(s['port']), '--out', str(out), *COMMON, *ARMS[st['arm']][1]]
+        if a.trials:
+            cmd += ['--trials', str(a.trials)]
+        f = (logs / f'stream_{b:02d}.log').open('a')
+        st['proc'] = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, cwd=str(REPO), start_new_session=True)
+        st['last_progress'] = time.time()
+
+    for b, s in enumerate(streams):
+        state.append(dict(arm=0, proc=None, restarts=0, last_done=-1, last_progress=time.time()))
+        while state[b]['arm'] < len(ARMS) and done(state[b]['arm'], s['tasks']) >= len(s['tasks']) * trials:
+            state[b]['arm'] += 1
+        if state[b]['arm'] < len(ARMS):
+            start(b)
+            log(f'stream {b:02d} ({len(s["tasks"])} games, :{s["port"]}) started at {ARMS[state[b]["arm"]][0]}')
+        else:
+            log(f'stream {b:02d} already complete')
+
+    while any(st['arm'] < len(ARMS) and st['proc'] is not None for st in state):
+        time.sleep(30)
+        for b, st in enumerate(state):
+            if st['arm'] >= len(ARMS) or st['proc'] is None:
+                continue
+            tasks = streams[b]['tasks']
+            n = done(st['arm'], tasks)
+            if n > st['last_done']:
+                st['restarts'], st['last_done'], st['last_progress'] = 0, n, time.time()
+            rc = st['proc'].poll()
+            if rc is None and time.time() - st['last_progress'] > STALL_SECONDS:
+                log(f'stream {b:02d} {ARMS[st["arm"]][0]}: no new trial for {STALL_SECONDS} s; killing')
+                os.killpg(st['proc'].pid, signal.SIGTERM)
+                time.sleep(20)
+                if st['proc'].poll() is None:
+                    os.killpg(st['proc'].pid, signal.SIGKILL)
+                rc = st['proc'].wait()
+            if rc is None:
+                continue
+            if n >= len(tasks) * trials:
+                log(f'stream {b:02d} finished {ARMS[st["arm"]][0]} ({n} trials)')
+                st['arm'] += 1
+                st['restarts'], st['last_done'] = 0, -1
+                if st['arm'] < len(ARMS):
+                    start(b)
+                    log(f'stream {b:02d} started {ARMS[st["arm"]][0]}')
+                else:
+                    st['proc'] = None
+            elif st['restarts'] < MAX_RESTARTS:
+                st['restarts'] += 1
+                log(f'stream {b:02d} {ARMS[st["arm"]][0]} exited rc={rc} after {n} trials; '
+                    f'restart {st["restarts"]}/{MAX_RESTARTS} in 60 s')
+                time.sleep(60)
+                start(b)
+            else:
+                log(f'stream {b:02d} {ARMS[st["arm"]][0]} gave up after {MAX_RESTARTS} restarts')
+                st['proc'] = None
+    ok = all(st['arm'] >= len(ARMS) for st in state)
+    log(f'{a.server} ALFWorld ' + ('done' if ok else 'INCOMPLETE (gave up streams above)'))
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == '__main__':
+    main()

@@ -7,3 +7,5 @@ experiments/webarena_baselines/runs/
 experiments/webarena_baselines/restore_checks/
 experiments/webarena_baselines/host/restore_report_*.json
 experiments/webarena_baselines/host/*_before_restore_*
+.venv_alf/
+experiments/alfworld_skill_sd/runs/

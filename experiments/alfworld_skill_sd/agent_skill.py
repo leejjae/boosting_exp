@@ -7,7 +7,11 @@ Step t of trial k (teachers j = 1..k-1, oldest first):
   R     = accumulate(r_1..r_{k-1})  (action-wise EMA by default, spec 3.4)
   a_t   = argmax_a  log pi_1(a) + beta * R(a)
 After env.step: if the reaction is NO_CHANGE, every j with r_j(a_t) > eps is switched
-off at s_t for the rest of this trial (spec 3.5).
+off at s_t for the rest of this trial (spec 3.5; mask_eps overrides eps here).
+
+boosting_exp additions (defaults reproduce the imported runs): accum 'action_wmean' = |r|-weighted mean per
+action (specification_Rk_revision.md, same code as experiments/webarena_skill_sd/agent_web.py), mask_eps, and
+seed_llm = the sampled proposal call carries seed (trial seed * 1000 + step) * 10, as WebArena's --seed_llm.
 
 Modes (spec 8.1): proposed (above) | st_all (one teacher with f_1..f_{k-1}(s_t), select
 argmax log q) | st_recent (one teacher with f_{k-1}(s_t)). Trial 1 = pi_1 for all modes.
@@ -25,7 +29,7 @@ from src.openai_helpers import chat_completion_with_retries, extract_json_from_r
 from experiments.alfworld_ace_sd.agent import SCORING_TAIL, AceSelfDistillAgent
 from evidence import NO_CHANGE, START, did_not_work, delta, next_location, norm, state_key
 
-ACCUM = ('action_ema', 'sum', 'global_ema', 'action_mean')
+ACCUM = ('action_ema', 'sum', 'global_ema', 'action_mean', 'action_wmean')
 MODES = ('proposed', 'st_all', 'st_recent')
 
 SKILL_BLOCK = """FACTS OBSERVED IN YOUR PREVIOUS ATTEMPTS AT THIS TASK (at this location):
@@ -59,6 +63,23 @@ def accumulate(ratios, rule, lam, eps, n):
             else:
                 R = [(1 - lam) * x + lam * y for x, y in zip(R, r)]
         return R, cases, same
+    if rule == 'action_wmean':
+        # specification_Rk_revision.md: R[a] = sum_j |r_j[a]| r_j[a] / sum_j |r_j[a]| (0 if nobody spoke).
+        # No lam, no eps. cases / same are filled as for the other rules (silent = r_j[a] == 0) for the logs.
+        num, den = [0.0] * n, [0.0] * n
+        for _, r in ratios:
+            for a in range(n):
+                if r is None or r[a] == 0.0:
+                    cases[a][0] += 1
+                    continue
+                if den[a] == 0.0:
+                    cases[a][1] += 1
+                else:
+                    cases[a][2] += 1
+                    same[a][0 if (num[a] > 0) == (r[a] > 0) else 1] += 1
+                num[a] += abs(r[a]) * r[a]
+                den[a] += abs(r[a])
+        return [x / d if d > 0 else 0.0 for x, d in zip(num, den)], cases, same
     sums = [0.0] * n
     for _, r in ratios:
         for a in range(n):
@@ -96,17 +117,19 @@ def chat_text(sys_prompt, prompt):
 
 class SkillAgent(AceSelfDistillAgent):
     def __init__(self, args, beta=1.0, mode='proposed', accum='action_ema', lam=0.5, eps=0.1,
-                 scoring='label', use_mask=True, state_retrieval=True):
+                 scoring='label', use_mask=True, state_retrieval=True, mask_eps=None, seed_llm=False):
         super().__init__(args, beta)
         assert mode in MODES and accum in ACCUM and scoring in ('label', 'token')
         self.mode, self.accum, self.lam, self.eps = mode, accum, lam, eps
+        self.mask_eps = eps if mask_eps is None else mask_eps  # spec 3.5 threshold (revision sec. 4)
+        self.seed_llm, self.seed = seed_llm, None
         self.scoring, self.use_mask, self.state_retrieval = scoring, use_mask, state_retrieval
         self.skills = {}
 
     # ── trial bookkeeping ────────────────────────────────────────────────────
-    def start_trial(self, trial, skills_by_trial):
+    def start_trial(self, trial, skills_by_trial, seed=None):
         super().start_trial('')
-        self.trial = trial
+        self.trial, self.seed = trial, seed
         self.skills = {j: list(v) for j, v in skills_by_trial.items() if j < trial}  # f_1..f_{k-1}
         self.mask_off = set()           # (j, s): m_j(s) = 0 for this trial only
         self.location = START
@@ -159,10 +182,12 @@ class SkillAgent(AceSelfDistillAgent):
 
     # ── one step ─────────────────────────────────────────────────────────────
     def propose(self, sys_prompt, user_prompt, valid, goal):
+        step = len(self.trace)
+        kw = dict(seed=(self.seed * 1000 + step) * 10) if self.seed_llm and self.seed is not None else {}
         res = chat_completion_with_retries(
             model=self.args.llm_model, sys_prompt=sys_prompt, prompt=user_prompt, max_tokens=1500,
             temperature=self.args.llm_temperature, response_format=self._response_format(),
-            base_url=self.args.llm_base_url, enable_thinking=False)
+            base_url=self.args.llm_base_url, enable_thinking=False, **kw)
         proposal_raw = response_text(res)
         parsed = extract_json_from_response(proposal_raw) or {}
         candidates = []
@@ -246,7 +271,7 @@ class SkillAgent(AceSelfDistillAgent):
         if did_not_work(d):
             self.counters['n_no_change'] += 1
             for j, r in tr['r'].items():
-                if r[tr['chosen']] > self.eps and (int(j), s) not in self.mask_off:
+                if r[tr['chosen']] > self.mask_eps and (int(j), s) not in self.mask_off:
                     self.mask_off.add((int(j), s))
                     off.append(int(j))
             self.counters['n_mask_events'] += len(off)

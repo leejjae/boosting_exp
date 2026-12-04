@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-for p in (HERE.parents[1], HERE, HERE.parents[1] / 'ALFWorld'):
+for p in (HERE, HERE / 'ALFWorld'):  # imported layout (IMPORT_NOTES.md)
     sys.path.insert(0, str(p))
 
 from agent_skill import accumulate, centered
@@ -72,3 +72,13 @@ items = parse('```json\n{"skills": [{"key": "s0", "type": "present", "text": "de
 kept, dropped = validate(items, e2, 2)
 assert [k['text'] for k in kept] == ['desk 1 reached.'] and len(dropped) == 2
 print('all rule checks passed')
+
+# |r|-weighted mean per action (specification_Rk_revision.md): its tables and appendix A, same as WebArena.
+def wm(rs):
+    return accumulate(list(enumerate(rs, 1)), 'action_wmean', 0.5, 0.1, len(next(r for r in rs if r)))[0]
+near = lambda x, y: all(abs(a - b) < 5e-3 for a, b in zip(x, y))
+assert near(wm([[0.8], [0.09]]), [0.729]) and near(wm([[0.8], [0.11]]), [0.716])
+assert near(wm([[-1.0, 0.0], [-1.0, 0.0], [0.0, 0.8]]), [-1.0, 0.8])
+assert near(wm([[0.8], [-1.2]]), [-0.4]) and near(wm([[0.8], [-0.3]]), [0.5])
+assert near(wm([[0.5], [0.0], None]), [0.5]) and near(wm([[0.4]] * 4), [0.4]) and wm([None, [0.0]]) == [0.0]
+print('wmean checks passed')

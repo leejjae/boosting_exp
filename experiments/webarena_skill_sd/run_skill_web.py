@@ -46,7 +46,9 @@ def variant_tag(a):
     if a.mode != 'proposed':  # self-teacher / boost: no accumulation-rule / mask options
         return '_'.join(tag + [a.mode] + [t for t in option_tags(a) if not t.startswith('mask')])
     if a.accum == 'action_wmean':  # no lam / eps in the rule; the threshold only gates the switch-off
-        tag += ['wmean', f'b{a.beta:g}', f'me{a.eps if a.mask_eps is None else a.mask_eps:g}']
+        tag += ['wmean', f'b{a.beta:g}']
+        if not a.no_mask and a.mask != 'off':  # without switch-off the threshold means nothing ('nomask' below)
+            tag.append(f'me{a.eps if a.mask_eps is None else a.mask_eps:g}')
     elif (a.accum, a.beta, a.lam, a.eps) != ('action_ema', 1.0, 0.5, 0.1):
         tag += [a.accum, f'b{a.beta:g}', f'l{a.lam:g}', f'e{a.eps:g}']
     if a.accum != 'action_wmean' and a.mask_eps is not None:

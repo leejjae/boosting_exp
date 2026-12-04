@@ -19,8 +19,8 @@ from pathlib import Path
 from statistics import median
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
-for p in (ROOT, HERE, ROOT / 'ALFWorld'):
+ROOT = HERE  # imported layout (IMPORT_NOTES.md); SRC needs the experiment_1 runs, not imported
+for p in (ROOT, ROOT / 'ALFWorld'):
     sys.path.insert(0, str(p))
 
 ROOMS = ('kitchen', 'living_room', 'bathroom', 'bedroom')

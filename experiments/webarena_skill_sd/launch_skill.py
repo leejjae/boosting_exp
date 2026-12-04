@@ -44,6 +44,7 @@ def main():
     p.add_argument('--assign', type=Path, default=None, help='assignment JSON: {"slots": {slot: {site: [task_id]}}}')
     p.add_argument('--slot', default=None, help='slot name in --assign, e.g. s5090-a')
     args = p.parse_args(argv)
+    args.out = args.out.resolve()  # streams run with cwd = this folder: a relative --out would nest the results
     task_ids = None
     if args.assign:
         slots = json.loads(args.assign.read_text())['slots']
