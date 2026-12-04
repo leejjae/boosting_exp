@@ -47,6 +47,21 @@ assert split_candidates("Think: x\nAction: click('3')") == ["click('3')"]
 # accumulation (appendix D) and centering
 R, *_ = accumulate([(1, [0.8, -0.5, 0.0]), (2, [0.8, -0.5, 0.0])], 'action_ema', 0.5, 0.1, 3)
 assert all(abs(x - y) < 1e-9 for x, y in zip(R, [0.8, -0.5, 0.0]))
+
+# |r|-weighted mean per action (specification_Rk_revision.md): the numbers of its tables and appendix A
+def wm(rs):
+    return accumulate(list(enumerate(rs, 1)), 'action_wmean', 0.5, 0.1, len(next(r for r in rs if r)))[0]
+close = lambda x, y: all(abs(a - b) < 5e-3 for a, b in zip(x, y))
+assert close(wm([[0.8], [0.09]]), [0.729]) and close(wm([[0.8], [0.11]]), [0.716])      # 2.1: no step at eps
+assert close(wm([[-1.0, 0.0], [-1.0, 0.0], [0.0, 0.8]]), [-1.0, 0.8])                   # 2.4: actions apart
+assert close(wm([[0.8], [-1.2]]), [-0.4]) and close(wm([[0.8], [-0.3]]), [0.5])         # 2.5: loud side wins
+assert close(wm([[0.5], [0.0], None]), [0.5]) and close(wm([None, [0.0], [-0.3]]), [-0.3])  # silence / first
+assert close(wm([[0.4]] * 4), [0.4]) and wm([None, [0.0]]) == [0.0]                     # repeat / nobody spoke
+R = wm([[0.9, -0.2], [-0.1, 0.6], [0.3, 0.0]])
+assert min(0.9, -0.1, 0.3) <= R[0] <= max(0.9, -0.1, 0.3) and -0.2 <= R[1] <= 0.6        # range
+_, cases, same = accumulate([(1, [0.8, 0.0]), (2, [-0.3, 0.2])], 'action_wmean', 0.5, 0.1, 2)
+assert cases == [[0, 1, 1], [1, 1, 0]] and same == [[0, 1], [0, 0]]
+
 c = centered([-1.0, -0.2, -3.0], [-0.5, -0.5, -2.0])
 assert sorted(c)[1] == 0.0
 

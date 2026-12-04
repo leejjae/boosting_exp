@@ -6,10 +6,11 @@ Step t of trial k (teachers j = 1..k-1, oldest first):
   log p   = pi_1 over C_t: one-token candidate-number logprobs, renormalized over C_t.
   q_j     = the same scoring call with f_j in the prompt (all of f_j with --no_state_retrieval,
             else only the sentences whose key is the current page s_t).
-  r_j     = log q_j - log p, minus its median over C_t;  R = action-wise EMA of r_1..r_{k-1}.
+  r_j     = log q_j - log p, minus its median over C_t;  R = action-wise EMA of r_1..r_{k-1}
+            (--accum action_wmean: |r|-weighted mean per action, specification_Rk_revision.md).
   a_t     = argmax log p + beta * R.
 After env.step: if the page did not change or the action raised an error, every j with
-r_j(a_t) > eps is switched off at s_t for the rest of the trial (spec 3.5).
+r_j(a_t) > eps is switched off at s_t for the rest of the trial (spec 3.5; mask_eps overrides eps here).
 
 Self-teacher modes (spec 8.1, same as experiments/alfworld_skill_sd): st_all = one teacher with
 f_1..f_{k-1} in the prompt, a_t = argmax log q; st_recent = one teacher with f_{k-1} only.
@@ -81,7 +82,7 @@ def mentions(texts, shown):
 MASKS = ('state', 'action', 'off')
 MAX_LABELS = 9  # one-token candidate labels 1..9
 SITE_CHARS = 3000  # page-keyed site skills shown to the site teacher
-ACCUM = ('action_ema', 'sum', 'global_ema', 'action_mean')
+ACCUM = ('action_ema', 'sum', 'global_ema', 'action_mean', 'action_wmean')
 TOP_LOGPROBS = 20
 LABEL_FLOOR_MARGIN = 1.0
 
@@ -127,6 +128,23 @@ def accumulate(ratios, rule, lam, eps, n):
             else:
                 R = [(1 - lam) * x + lam * y for x, y in zip(R, r)]
         return R, cases, same
+    if rule == 'action_wmean':
+        # specification_Rk_revision.md: R[a] = sum_j |r_j[a]| r_j[a] / sum_j |r_j[a]| (0 if nobody spoke).
+        # No lam, no eps. cases / same are filled as for the other rules (silent = r_j[a] == 0) for the logs.
+        num, den = [0.0] * n, [0.0] * n
+        for _, r in ratios:
+            for a in range(n):
+                if r is None or r[a] == 0.0:
+                    cases[a][0] += 1
+                    continue
+                if den[a] == 0.0:
+                    cases[a][1] += 1
+                else:
+                    cases[a][2] += 1
+                    same[a][0 if (num[a] > 0) == (r[a] > 0) else 1] += 1
+                num[a] += abs(r[a]) * r[a]
+                den[a] += abs(r[a])
+        return [x / d if d > 0 else 0.0 for x, d in zip(num, den)], cases, same
     sums = [0.0] * n
     for _, r in ratios:
         for a in range(n):
@@ -174,13 +192,15 @@ def split_candidates(raw):
 class SkillWebAgent:
     def __init__(self, k=3, beta=1.0, accum='action_ema', lam=0.5, eps=0.1, use_mask=True,
                  state_retrieval=False, temperature=0.7, max_tokens=1024, mode='proposed',
-                 proposals=1, max_cands=None, mask=None, seed_llm=False, canon=(), gate='none'):
+                 proposals=1, max_cands=None, mask=None, seed_llm=False, canon=(), gate='none',
+                 mask_eps=None):
         mask = 'off' if mode == 'boost' else (mask or ('state' if use_mask else 'off'))
         assert accum in ACCUM and mode in MODES and mask in MASKS and proposals >= 1 and gate in GATES
         assert gate == 'none' or mode in ('proposed', 'boost')
         self.gate = gate
         self.mode = mode
         self.k, self.beta, self.accum, self.lam, self.eps = k, beta, accum, lam, eps
+        self.mask_eps = eps if mask_eps is None else mask_eps  # spec 3.5 threshold (revision sec. 4)
         self.mask, self.use_mask, self.state_retrieval = mask, mask != 'off', state_retrieval
         self.temperature, self.max_tokens = temperature, max_tokens
         self.proposals = proposals
@@ -395,7 +415,7 @@ class SkillWebAgent:
             for j, rj in tr['r'].items():
                 key = ((int(j), tr['state_key']) if self.mask == 'state'
                        else (int(j), tr['state_key'], tr['action_text']))
-                if self.use_mask and rj[tr['chosen']] > self.eps and key not in self.mask_off:
+                if self.use_mask and rj[tr['chosen']] > self.mask_eps and key not in self.mask_off:
                     self.mask_off.add(key)
                     off.append(int(j))
             self.counters['n_mask_events'] += len(off)

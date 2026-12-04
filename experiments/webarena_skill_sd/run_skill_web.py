@@ -45,8 +45,12 @@ def variant_tag(a):
     tag = ['skill', 'state' if not a.no_state_retrieval else 'nostate', f'K{a.k}']
     if a.mode != 'proposed':  # self-teacher / boost: no accumulation-rule / mask options
         return '_'.join(tag + [a.mode] + [t for t in option_tags(a) if not t.startswith('mask')])
-    if (a.accum, a.beta, a.lam, a.eps) != ('action_ema', 1.0, 0.5, 0.1):
+    if a.accum == 'action_wmean':  # no lam / eps in the rule; the threshold only gates the switch-off
+        tag += ['wmean', f'b{a.beta:g}', f'me{a.eps if a.mask_eps is None else a.mask_eps:g}']
+    elif (a.accum, a.beta, a.lam, a.eps) != ('action_ema', 1.0, 0.5, 0.1):
         tag += [a.accum, f'b{a.beta:g}', f'l{a.lam:g}', f'e{a.eps:g}']
+    if a.accum != 'action_wmean' and a.mask_eps is not None:
+        tag.append(f'me{a.mask_eps:g}')
     if a.W != 2:
         tag.append(f'W{a.W}')
     if a.no_mask:
@@ -156,6 +160,8 @@ def main():
     p.add_argument('--beta', type=float, default=1.0)
     p.add_argument('--lam', type=float, default=0.5)
     p.add_argument('--eps', type=float, default=0.1)
+    p.add_argument('--mask_eps', type=float, default=None,
+                   help='switch-off threshold on r_j(chosen) (default: --eps); 0 = any teacher that raised it')
     p.add_argument('--W', type=int, default=2)
     p.add_argument('--no_mask', action='store_true')
     p.add_argument('--proposals', type=int, default=1, help='independent proposal calls pooled into one candidate list')
@@ -210,7 +216,7 @@ def main():
                           temperature=plan['temperature'], mode=args.mode, proposals=args.proposals,
                           max_tokens=1024 if args.k <= 3 else 1536,  # room for the longer candidate list
                           max_cands=args.max_cands, mask=args.mask, seed_llm=args.seed_llm, canon=canon,
-                          gate=args.gate)
+                          gate=args.gate, mask_eps=args.mask_eps)
     attempts = base.Attempts(stream_dir / 'attempts.json')
     watchdog = base.Watchdog(base.STALL_SECONDS)
     global _beat
@@ -251,7 +257,7 @@ def main():
                              port=port(args.site, args.site_set), task_id=tid, task_type=task['task_type'],
                              eval_types=task['eval_types'], trial=trial, seed=seed, k=args.k, mode=args.mode,
                              state_retrieval=not args.no_state_retrieval, accum=args.accum, beta=args.beta,
-                             lam=args.lam, eps=args.eps, W=args.W, use_mask=not args.no_mask,
+                             lam=args.lam, eps=args.eps, mask_eps=agent.mask_eps, W=args.W, use_mask=not args.no_mask,
                              proposals=args.proposals, max_cands=agent.max_cands, mask=agent.mask,
                              seed_llm=args.seed_llm, terminal_evidence=args.terminal_evidence, scope=args.scope,
                              n_site_skills=len(site_skills or []),
