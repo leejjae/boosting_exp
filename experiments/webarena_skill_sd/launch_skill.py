@@ -5,6 +5,10 @@ the two Qwen3-32B-AWQ servers (shopping + reddit -> :8000, shopping_admin + gitl
 override with WA_SITE_ACTOR_URLS). Extra arguments after `--` go to run_skill_web.py.
 
   WebArena/.venv/bin/python experiments/webarena_skill_sd/launch_skill.py --site_set b -- --no_state_retrieval
+
+--assign FILE --slot NAME (multi-server runs, assign/*.json): the set runs only the tasks the assignment gives this
+slot, one stream per site that has tasks (`--task_ids` to run_skill_web.py), and a stream counts as finished when
+those tasks are done. Memory is per task, so a task's 5 trials stay on one set and the method is unchanged.
 """
 import argparse
 import importlib.util
@@ -34,10 +38,18 @@ def main():
     extra = argv[argv.index('--') + 1:] if '--' in argv else []
     argv = argv[:argv.index('--')] if '--' in argv else argv
     p = argparse.ArgumentParser()
-    p.add_argument('--site_set', required=True, choices=('a', 'b'))
+    p.add_argument('--site_set', required=True, choices=('a', 'b', 'c'))
     p.add_argument('--sites', default=','.join(SITES))
     p.add_argument('--out', type=Path, default=HERE / 'runs/main')
+    p.add_argument('--assign', type=Path, default=None, help='assignment JSON: {"slots": {slot: {site: [task_id]}}}')
+    p.add_argument('--slot', default=None, help='slot name in --assign, e.g. s5090-a')
     args = p.parse_args(argv)
+    task_ids = None
+    if args.assign:
+        slots = json.loads(args.assign.read_text())['slots']
+        assert args.slot in slots, f'slot {args.slot} not in {args.assign}'
+        assert args.slot.endswith('-' + args.site_set), f'slot {args.slot} is not for set {args.site_set}'
+        task_ids = {s: [int(t) for t in ids] for s, ids in slots[args.slot].items() if ids}
 
     # the tag the stream will use (same rule as run_skill_web.variant_tag)
     tag = subprocess.run([sys.executable, str(HERE / 'run_skill_web.py'), '--site', 'reddit', '--site_set',
@@ -48,6 +60,8 @@ def main():
     plan = load_plan()
 
     def expected(site):
+        if task_ids is not None:
+            return len(task_ids[site]) * plan['trials']
         return sum(1 for t in plan['tasks'] if t['site'] == site) * plan['trials']
 
     def start(site):
@@ -56,10 +70,12 @@ def main():
         f = (d / 'stream.log').open('a')
         cmd = [sys.executable, '-u', str(HERE / 'run_skill_web.py'), '--site', site, '--site_set', args.site_set,
                '--out', str(args.out), *extra]
+        if task_ids is not None:
+            cmd += ['--task_ids', ','.join(map(str, task_ids[site]))]
         return subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, cwd=str(HERE),
                                 env={**os.environ, 'ACTOR_URL': urls[site]})
 
-    sites = [s for s in args.sites.split(',') if s]
+    sites = [s for s in args.sites.split(',') if s and (task_ids is None or s in task_ids)]
     procs = {s: start(s) for s in sites}
     restarts = {s: 0 for s in sites}
     done_at_restart = {s: -1 for s in sites}

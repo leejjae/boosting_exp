@@ -19,6 +19,7 @@ switch, which makes a resumed stream identical to an uninterrupted one. Trial te
 """
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -140,7 +141,7 @@ def boost_after_trial(agent, boost, f_k, k):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--site', required=True, choices=('shopping', 'shopping_admin', 'gitlab', 'reddit'))
-    p.add_argument('--site_set', required=True, choices=('a', 'b'))
+    p.add_argument('--site_set', required=True, choices=('a', 'b', 'c'))
     p.add_argument('--out', type=Path, default=HERE / 'runs/main')
     p.add_argument('--limit_tasks', type=int, default=None)
     p.add_argument('--task_ids', type=str, default=None)
@@ -253,7 +254,9 @@ def main():
                              lam=args.lam, eps=args.eps, W=args.W, use_mask=not args.no_mask,
                              proposals=args.proposals, max_cands=agent.max_cands, mask=agent.mask,
                              seed_llm=args.seed_llm, terminal_evidence=args.terminal_evidence, scope=args.scope,
-                             n_site_skills=len(site_skills or []))
+                             n_site_skills=len(site_skills or []),
+                             # where the trial ran (multi-server runs; recorded only, never read by the agent)
+                             server=os.environ.get('WA_SERVER'), actor_url=os.environ.get('ACTOR_URL'))
         if len(attempts.previous(key)) >= base.MAX_ATTEMPTS:
             F[trial] = []
             atomic(dest, dict(status='infra_failure', **common_fields, goal=task.get('intent'),

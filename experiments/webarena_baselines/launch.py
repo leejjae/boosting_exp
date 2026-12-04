@@ -43,7 +43,7 @@ def expected_trials(site):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--arm', required=True)
-    p.add_argument('--site_set', required=True, choices=('a', 'b'))
+    p.add_argument('--site_set', required=True, choices=('a', 'b', 'c'))
     p.add_argument('--sites', default=','.join(SITES))
     p.add_argument('--out', type=Path, default=RUNS / 'main')
     args = p.parse_args()

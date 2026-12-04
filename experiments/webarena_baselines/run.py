@@ -209,7 +209,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--arm', required=True, choices=ARMS)
     p.add_argument('--site', required=True, choices=('shopping', 'shopping_admin', 'gitlab', 'reddit'))
-    p.add_argument('--site_set', required=True, choices=('a', 'b'))
+    p.add_argument('--site_set', required=True, choices=('a', 'b', 'c'))
     p.add_argument('--out', type=Path, default=RUNS / 'main')
     p.add_argument('--limit_tasks', type=int, default=None, help='smoke test: first N tasks of the site')
     p.add_argument('--task_ids', type=str, default=None, help='smoke test: comma-separated task ids')

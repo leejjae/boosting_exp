@@ -59,21 +59,24 @@ def check_site(site, site_set):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--set', required=True, choices=('a', 'b'))
+    p.add_argument('--set', required=True, choices=('a', 'b', 'c'))
     p.add_argument('--sites', default=','.join(SITES))
     p.add_argument('--host_report', type=Path, default=None, help='JSON written by host/restore_site.py')
     p.add_argument('--no_host_report', action='store_true', help='record without row counts (not for real runs)')
+    p.add_argument('--host_checked_by', default=None,
+                   help='the set was restored and its row counts verified by another tool (e.g. jitrl site_restore.py); '
+                        'recorded in place of a host report')
     args = p.parse_args()
     configure_sites(args.set)
     host = None
     if args.host_report:
         host = json.loads(args.host_report.read_text())
         assert host['set'] == args.set, f"host report is for set {host['set']}"
-    elif not args.no_host_report:
-        sys.exit('Pass --host_report (restore_site.py output) or --no_host_report.')
+    elif not (args.no_host_report or args.host_checked_by):
+        sys.exit('Pass --host_report (restore_site.py output), --host_checked_by or --no_host_report.')
 
     rec = dict(set=args.set, checked_utc=now(), claimed_by=None, sites={},
-               restored_utc=(host or {}).get('finished_utc'))
+               restored_utc=(host or {}).get('finished_utc'), host_checked_by=args.host_checked_by)
     for site in [s for s in args.sites.split(',') if s]:
         r = check_site(site, args.set)
         h = (host or {}).get('sites', {}).get(site)

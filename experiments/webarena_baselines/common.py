@@ -24,7 +24,7 @@ for p in (str(WEBARENA), str(HERE)):
 
 SITES = ('shopping', 'shopping_admin', 'gitlab', 'reddit')
 BASE_PORTS = dict(shopping=7770, shopping_admin=7780, gitlab=8023, reddit=9999)
-SET_OFFSET = dict(a=0, b=10000)
+SET_OFFSET = dict(a=0, b=10000, c=20000)
 SITE_HOST = os.environ.get('WA_SITE_HOST', '172.17.0.1')
 
 ACTOR_MODEL = os.environ.get('ACTOR_MODEL', 'qwen3-32b')
