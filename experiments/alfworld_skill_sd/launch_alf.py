@@ -4,6 +4,10 @@ switch-off; the queue runs the first three, then WebArena nomask, then --arms al
 and resume from the last saved trial (run_skill.py rebuilds D and F from the saved trials).
 
   .venv_alf/bin/python experiments/alfworld_skill_sd/launch_alf.py --server b3090
+
+--env_memory (GUIDE_EM.md, specification_memory.md): the streams are the rooms that assign/em.json gives this server,
+one stream per room (`run_skill.py --room R --env_memory`, its games in index order), for the wmean arms selected with
+--arms (alf_wmean_me0, alf_wmean_me0.1, alf_wmean_nomask). Output defaults to runs/em/<server>.
 """
 import argparse
 import json
@@ -50,18 +54,28 @@ def main():
     p.add_argument('--out', type=Path, default=None, help='default experiments/alfworld_skill_sd/runs/rk/<server>')
     p.add_argument('--trials', type=int, default=None)
     p.add_argument('--arms', default=None, help='comma-separated arm names, in ARMS order (default all)')
+    p.add_argument('--env_memory', action='store_true', help='one stream per room of assign/em.json, with --env_memory')
     a = p.parse_args()
+    if a.env_memory:
+        COMMON.append('--env_memory')
+        if a.assign == REPO / 'assign/alf_rk.json':
+            a.assign = REPO / 'assign/em.json'
     global ARMS
     if a.arms:
         names = a.arms.split(',')
         assert set(names) <= {n for n, _ in ARMS}, names
         ARMS = [x for x in ARMS if x[0] in names]
-    out = (a.out or HERE / 'runs/rk' / a.server).resolve()
+    out = (a.out or HERE / ('runs/em' if a.env_memory else 'runs/rk') / a.server).resolve()
     py = sys.executable
     plan = json.loads(a.plan.read_text())
     room = {r['index']: r['room_type'] for r in plan['splits']['valid_unseen']}
     trials = a.trials or plan['eval_repeats']
-    streams = json.loads(a.assign.read_text())['servers'][a.server]['streams']
+    if a.env_memory:  # one stream per room: all games of the room, in index order
+        srv = json.loads(a.assign.read_text())['servers'][a.server]
+        streams = [dict(room=r, port=srv['alf_ports'][r], tasks=sorted(i for i, x in room.items() if x == r))
+                   for r in srv['alf_rooms']]
+    else:
+        streams = json.loads(a.assign.read_text())['servers'][a.server]['streams']
     tags = [tag_of(py, extra) for _, extra in ARMS]
     log(f'{a.server}: {len(streams)} streams, arms {tags}, out {out}')
 
@@ -76,7 +90,8 @@ def main():
 
     def start(b):
         st, s = state[b], streams[b]
-        cmd = [py, '-u', str(HERE / 'run_skill.py'), '--task_ids', ','.join(map(str, s['tasks'])),
+        which = ['--room', s['room']] if 'room' in s else ['--task_ids', ','.join(map(str, s['tasks']))]
+        cmd = [py, '-u', str(HERE / 'run_skill.py'), *which,
                '--port', str(s['port']), '--out', str(out), *COMMON, *ARMS[st['arm']][1]]
         if a.trials:
             cmd += ['--trials', str(a.trials)]

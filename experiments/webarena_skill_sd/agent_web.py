@@ -44,7 +44,15 @@ Options added after the first WebArena runs (defaults reproduce those runs exact
              which only reads the sentences keyed to the current page s_t (most recent first, at most
              SITE_CHARS characters). It exists from trial 1 on; the per-trial teachers are unchanged.
              In the self-teacher modes the same sentences are added to the single teacher's prompt.
+  env notes  (start_trial(env_notes=...), specification_memory.md 3.5): the environment teacher q_0 = pi_1 with the
+             guidance sentence + ALL of f_0 after the shared context (no lookup by page). j = 0 in the accumulation and
+             in the switch-off, exactly like a trial teacher; it exists from trial 1 on when f_0 is not empty. Logged per
+             step: env_n (|f_0|), env_hit (the executed pair is an entry) and env_match (it reacted as the entry says).
 """
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(1, str(_Path(__file__).resolve().parents[1]))  # experiments/env_memory.py
+from env_memory import pair_id  # noqa: E402
 import math
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -210,8 +218,12 @@ class SkillWebAgent:
         self.skills, self.trace = {}, []
 
     # ── trial bookkeeping ────────────────────────────────────────────────────
-    def start_trial(self, goal, trial, skills_by_trial, seed=None, site_skills=None, boost=None):
+    def start_trial(self, goal, trial, skills_by_trial, seed=None, site_skills=None, boost=None, env_notes=None):
         self.goal, self.trial, self.seed = goal, trial, seed
+        # env_notes: dict(block=<guidance + f_0 text>, index={pair_id: reaction key}) or None (no environment memory)
+        assert env_notes is None or (site_skills is None and self.mode == 'proposed'), 'env notes: proposed mode only'
+        self.env_notes = env_notes if env_notes and env_notes.get('block') else None
+        self.env_n = len(env_notes['index']) if env_notes else None
         # boost: dict(B={key: [event]}, w={key: {str(j): w}}) shared by the trials of one task (mutated in place)
         self.boost = boost if boost is not None else dict(B={}, w={})
         self.skills = {j: list(v) for j, v in skills_by_trial.items() if j < trial}
@@ -221,7 +233,7 @@ class SkillWebAgent:
         self.counters = dict(n_steps=0, n_steps_with_skill=0, n_teacher_calls=0, n_teacher_changed=0,
                              n_mask_events=0, n_no_change=0, n_errors=0, n_repeat_steps=0,
                              n_invalid_candidates=0, n_single_candidate=0, n_label_floor=0,
-                             n_teacher_gated=0)
+                             n_teacher_gated=0, n_env_calls=0, n_env_hit=0, n_env_match=0)
 
     def _canon(self, text):
         for a, b in self.canon:
@@ -254,8 +266,9 @@ class SkillWebAgent:
         return '\n'.join(lines)
 
     # ── scoring ──────────────────────────────────────────────────────────────
-    def score(self, context, shown, skill_texts=None):
-        block = SKILL_BLOCK.format(skills='\n'.join(f'- {t}' for t in skill_texts)) if skill_texts else ''
+    def score(self, context, shown, skill_texts=None, block=None):
+        if block is None:
+            block = SKILL_BLOCK.format(skills='\n'.join(f'- {t}' for t in skill_texts)) if skill_texts else ''
         n = len(shown)
         tail = SCORE_TAIL.format(candidates='\n'.join(f'{i}. {a}' for i, a in enumerate(shown, 1)),
                                  labels=', '.join(str(i) for i in range(1, n + 1)))
@@ -324,6 +337,8 @@ class SkillWebAgent:
         site_f = self.site_for(s) if self.site_skills is not None else []
         if self.site_skills is not None:
             n_skill = {0: len(site_f), **n_skill}
+        if self.env_notes:
+            n_skill = {0: self.env_n, **n_skill}
         self.counters['n_steps'] += 1
         if any(n_skill.values()):
             self.counters['n_steps_with_skill'] += 1
@@ -343,8 +358,8 @@ class SkillWebAgent:
         else:
             log_p = self.score(context, shown)
             ratios = []
-            for j in ([0] if self.site_skills is not None else []) + sorted(self.skills):
-                f = site_f if j == 0 else self.skills_for(j, s)
+            for j in ([0] if self.site_skills is not None or self.env_notes else []) + sorted(self.skills):
+                f = (['(f_0)'] if self.env_notes else site_f) if j == 0 else self.skills_for(j, s)
                 if not f:
                     ratios.append((j, None))
                     continue
@@ -357,7 +372,11 @@ class SkillWebAgent:
                     self.counters['n_teacher_gated'] += 1
                     ratios.append((j, None))
                     continue
-                r = centered(self.score(context, shown, f), log_p)
+                if j == 0 and self.env_notes:
+                    r = centered(self.score(context, shown, block=self.env_notes['block']), log_p)
+                    self.counters['n_env_calls'] += 1
+                else:
+                    r = centered(self.score(context, shown, f), log_p)
                 self.counters['n_teacher_calls'] += 1
                 if self.mask == 'action':  # drop only the votes for actions that did not work on this page
                     for i, a in enumerate(cands):
@@ -381,7 +400,7 @@ class SkillWebAgent:
                                log_p=log_p, r={str(j): r for j, r in r_all.items()}, masked_trials=masked,
                                n_skills=n_skill, R=R, cases=cases, ema_same_dir=same, log_q=log_q, scores=scores,
                                chosen=chosen, base_choice=base, action_text=wd.action_text(action, labels),
-                               masked_votes=masked_votes, gated=gated, n_proposal_calls=len(raws),
+                               masked_votes=masked_votes, gated=gated, n_proposal_calls=len(raws), env_n=self.env_n,
                                proposal_raws_extra=raws[1:],
                                w=dict(self.boost['w'].get(s, {})) if self.mode == 'boost' else None))
         self._prev = dict(url=obs.get('url', ''), tree=tree, context=context, shown=shown)
@@ -426,5 +445,11 @@ class SkillWebAgent:
         self.executed.add(key)
         self.counters['n_repeat_steps'] += repeat
         tr.update(reaction_kind=r['kind'], reaction_key=r['key'], switched_off=off, repeat=repeat)
+        if self.env_n is not None:  # spec 6: was the executed pair an f_0 entry, and did it react as the entry says
+            from env_memory import wa_key
+            want = (self.env_notes or {}).get('index', {}).get(pair_id(tr['state_key'], tr['action_text']))
+            tr.update(env_hit=want is not None, env_match=None if want is None else want == wa_key(r['key']))
+            self.counters['n_env_hit'] += want is not None
+            self.counters['n_env_match'] += bool(want is not None and want == wa_key(r['key']))
         self.history.append(dict(action=action, think=think, error=error))
         return r, tree

@@ -1,0 +1,91 @@
+{
+ "description": "Environment memory runs (GUIDE_EM.md, specification_memory.md). One environment = one stream for every arm; each environment is pinned to one server, which runs its three arms in the queue order wa_me0 -> alf_me0 -> wa_me0.1 -> alf_me0.1 -> wa_nomask -> alf_nomask (stages without an environment on this server are skipped). WebArena uses container set a only and restores it before every arm.",
+ "stages": [
+  "wa_me0",
+  "alf_me0",
+  "wa_me0.1",
+  "alf_me0.1",
+  "wa_nomask",
+  "alf_nomask"
+ ],
+ "estimated_hours_per_arm": {
+  "basis": "R_k elapsed per task (5 trials) on the same server type, which ran under heavier load (8-12 streams); environment memory adds one scoring call per step. Upper estimates.",
+  "s5090": {
+   "kitchen": 25.7,
+   "bedroom": 5.2,
+   "bathroom": 7.6,
+   "living_room": 3.9
+  },
+  "a3090": {
+   "shopping_admin": 16.9,
+   "reddit": 6.9
+  },
+  "b3090": {
+   "gitlab": 13.8
+  },
+  "r4090": {
+   "shopping": "~14-19 (no R_k data)"
+  }
+ },
+ "servers": {
+  "s5090": {
+   "gpus": "RTX 5090 x2",
+   "vllm_ports": [
+    8000
+   ],
+   "wa_set": null,
+   "wa_sites": [],
+   "alf_rooms": [
+    "kitchen",
+    "bedroom",
+    "bathroom",
+    "living_room"
+   ],
+   "alf_ports": {
+    "kitchen": 8000,
+    "bedroom": 8000,
+    "bathroom": 8000,
+    "living_room": 8000
+   }
+  },
+  "a3090": {
+   "gpus": "RTX 3090 x4",
+   "vllm_ports": [
+    8000,
+    8002
+   ],
+   "wa_set": "a",
+   "wa_sites": [
+    "shopping_admin",
+    "reddit"
+   ],
+   "alf_rooms": [],
+   "alf_ports": {}
+  },
+  "b3090": {
+   "gpus": "RTX 3090 x4",
+   "vllm_ports": [
+    8000,
+    8002
+   ],
+   "wa_set": "a",
+   "wa_sites": [
+    "gitlab"
+   ],
+   "alf_rooms": [],
+   "alf_ports": {}
+  },
+  "r4090": {
+   "gpus": "RTX 4090 x2",
+   "vllm_ports": [
+    8000
+   ],
+   "wa_set": "a",
+   "wa_sites": [
+    "shopping"
+   ],
+   "alf_rooms": [],
+   "alf_ports": {}
+  }
+ }
+}

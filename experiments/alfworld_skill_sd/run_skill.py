@@ -14,6 +14,11 @@ boosting_exp port (imported from experiment_1, IMPORT_NOTES.md): ALFWorld/, data
 folder, so the path root is this folder. Added (defaults reproduce the imported runs): --task_ids (run exactly these
 plan indices, any room; replaces --room/--shard), --k (candidates, cfg.top_actions), --seed_llm (seed the proposal
 call with (trial seed, step)), --accum action_wmean and --mask_eps (specification_Rk_revision.md).
+
+--env_memory (specification_memory.md): one stream per room (= scene of valid_unseen), its games in plan-index order.
+D and F stay per game; the room keeps an environment ledger and the notes f_0 (experiments/env_memory.py, saved under
+<variant>/<room>/envmem/), updated after the last trial of each game and before the next game starts (also on resume).
+f_0 goes, whole, to the environment teacher q_0 (agent_skill.py, j = 0). --env_no_filter: no deletion filter.
 """
 import argparse
 import json
@@ -28,6 +33,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE  # imported layout: ALFWorld/, data/, experiments/ are in this folder (IMPORT_NOTES.md)
 for p in (ROOT, ROOT / 'ALFWorld'):
     sys.path.insert(0, str(p))
+sys.path.append(str(ROOT.parent))  # experiments/env_memory.py (appended: ALFWorld's own `experiments` package wins)
 
 import numpy as np
 import yaml
@@ -38,6 +44,7 @@ from experiments.alfworld_no_feedback.agent import without_outcome
 from agent_skill import ACCUM, MODES, SkillAgent
 from evidence import EvidenceTable
 from skills import TYPES, write_skills
+from src.openai_helpers import chat_completion_with_retries, response_text
 
 
 def now():
@@ -67,6 +74,7 @@ def variant_tag(a):
                             ('outcome', a.with_outcome)) if on]
     tag += [f'K{a.k}'] if a.k != 3 else []
     tag += ['seed'] if a.seed_llm else []
+    tag += [('envmem' + ('nf' if a.env_no_filter else ''))] if a.env_memory else []
     return '_'.join(tag)
 
 
@@ -106,6 +114,8 @@ def main():
     p.add_argument('--full_records', action='store_true', help='f_k from all records of trial k, not E_k')
     p.add_argument('--no_rules45', action='store_true')
     p.add_argument('--with_outcome', action='store_true', help='analysis upper bound: outcome to the writer')
+    p.add_argument('--env_memory', action='store_true', help='environment memory (specification_memory.md), --room only')
+    p.add_argument('--env_no_filter', action='store_true', help='with --env_memory: no deletion filter (ablation)')
     p.add_argument('--tag', default=None, help='override the auto variant directory name')
     p.add_argument('--print_tag', action='store_true', help='print the variant directory name and exit')
     args = p.parse_args()
@@ -133,11 +143,43 @@ def main():
     else:
         rows = [r for r in plan['splits'][args.split] if r['room_type'] == args.room][:args.limit_tasks]
         rows = rows[args.shard::args.shards]
+    mem = env_notes = None
+    if args.env_memory:
+        import env_memory as em
+        assert args.room and args.shards == 1 and args.mode == 'proposed', '--env_memory: --room, one shard, proposed'
+        assert len({r['scene_num'] for r in rows}) == 1, 'a room must be one scene'
+        rows = sorted(rows, key=lambda r: r['index'])  # spec 5.4: task number order
+        mem = em.EnvMemory(results_of(args.room).parent / 'envmem', filtering=not args.env_no_filter)
+
+        def filter_chat(prompt):
+            res = chat_completion_with_retries(model=cfg.llm_model, sys_prompt='', prompt=prompt, max_tokens=4096,
+                                               temperature=0.0, base_url=cfg.llm_base_url, enable_thinking=False)
+            return response_text(res)
+
+        def sync_memory(before=None):
+            for r0 in rows:
+                if r0['index'] == before:
+                    return
+                if r0['index'] in mem.tasks:
+                    continue
+                files = [results_of(r0['room_type']) / f"task_{r0['index']:04d}_run_{k:02d}.json"
+                         for k in range(1, trials + 1)]
+                if not all(q.exists() for q in files):
+                    return
+                lg = mem.update(r0['index'], em.alf_records([json.loads(q.read_text())['steps'] for q in files]),
+                                chat=filter_chat)
+                print(f"[{now()}] ENVMEM {tag} {args.room} after task={r0['index']} pairs={lg['n_pairs']} "
+                      f"eligible={lg['n_eligible']} removed={len(lg['removed'])} new={len(lg['new'])} "
+                      f"kept={sum(e['verdict'] == 'keep' for e in lg['new'])} "
+                      f"pending={sum(e['verdict'] == 'pending' for e in lg['new'])} f0={lg['n_f0']}", flush=True)
     agent = SkillAgent(cfg, beta=args.beta, mode=args.mode, accum=args.accum, lam=args.lam, eps=args.eps,
                        scoring=args.scoring, use_mask=not args.no_mask, state_retrieval=not args.no_state_retrieval,
                        mask_eps=args.mask_eps, seed_llm=args.seed_llm)
     print(f"[{now()}] stream {tag} tasks={len(rows)} trials={trials} port={args.port}", flush=True)
     for record in rows:
+        if mem is not None:  # spec 3.6: the memory changes only between tasks
+            sync_memory(before=record['index'])
+            env_notes = dict(block=mem.block(), index=mem.index(), n_tasks=len(mem.tasks))
         results = results_of(record['room_type'])
         paths = [results / f"task_{record['index']:04d}_run_{k:02d}.json" for k in range(1, trials + 1)]
         done = [q.exists() for q in paths]
@@ -160,7 +202,7 @@ def main():
             try:
                 observation, info = env.reset()
                 goal = info['goal_text']
-                agent.start_trial(trial, F, seed=seed)
+                agent.start_trial(trial, F, seed=seed, env_notes=env_notes)
                 steps = []
                 for i in range(plan['max_steps']):
                     node = StateNode(state=observation, goal=info['goal'], goal_text=goal, phase=info['phase'])
@@ -193,6 +235,9 @@ def main():
                               skills=f_k, n_skills_by_type=n_type, n_dropped=len(winfo['dropped']),
                               writer=winfo, frac_steps_with_skill=round(
                                   agent.counters['n_steps_with_skill'] / max(1, len(steps)), 4),
+                              env_memory=args.env_memory, env_filter=args.env_memory and not args.env_no_filter,
+                              env_tasks_in_memory=env_notes and env_notes['n_tasks'],
+                              env_f0=env_notes and sorted(em.line(e) for e in mem.f0),
                               actor_endpoint=cfg.llm_base_url, server=os.environ.get('WA_SERVER'),
                               elapsed_seconds=round(time.monotonic() - started, 3),
                               completed_utc=now()))
@@ -200,7 +245,11 @@ def main():
                   f"success={success} steps={len(steps)} E_k={len(new)} f_k={len(f_k)} "
                   f"dropped={len(winfo['dropped'])} skill_steps={agent.counters['n_steps_with_skill']} "
                   f"off={agent.counters['n_mask_events']} changed={agent.counters['n_teacher_changed']} "
-                  f"t={time.monotonic() - started:.0f}s", flush=True)
+                  + (f"f0={len(mem.f0)} env_calls={agent.counters['n_env_calls']} "
+                     f"env_hit={agent.counters['n_env_hit']} " if mem else '')
+                  + f"t={time.monotonic() - started:.0f}s", flush=True)
+    if mem is not None:
+        sync_memory()
 
 
 if __name__ == '__main__':

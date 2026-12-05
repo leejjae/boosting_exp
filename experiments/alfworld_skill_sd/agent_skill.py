@@ -20,6 +20,10 @@ Scoring (spec 5.3): label = one-token candidate-number logprob (the Method-1 pip
 shares the prompt prefix in the KV cache) | token = summed logprob of the action string
 tokens via /v1/completions echo (vLLM 0.9.2 bypasses the prefix cache for these).
 Both are renormalized over C_t.
+
+Environment memory (start_trial(env_notes=...), specification_memory.md 3.5): teacher j = 0 is pi_1 with the guidance
+sentence + all of f_0 (no lookup by state), accumulated and switched off exactly like a trial teacher, from trial 1 on
+when f_0 is not empty. Logged per step: env_n, env_hit (executed pair is an entry), env_match (same reaction).
 """
 import math
 from statistics import median
@@ -127,15 +131,18 @@ class SkillAgent(AceSelfDistillAgent):
         self.skills = {}
 
     # ── trial bookkeeping ────────────────────────────────────────────────────
-    def start_trial(self, trial, skills_by_trial, seed=None):
+    def start_trial(self, trial, skills_by_trial, seed=None, env_notes=None):
         super().start_trial('')
+        assert env_notes is None or self.mode == 'proposed', 'env notes: proposed mode only'
+        self.env_notes = env_notes if env_notes and env_notes.get('block') else None
+        self.env_n = len(env_notes['index']) if env_notes else None
         self.trial, self.seed = trial, seed
         self.skills = {j: list(v) for j, v in skills_by_trial.items() if j < trial}  # f_1..f_{k-1}
         self.mask_off = set()           # (j, s): m_j(s) = 0 for this trial only
         self.location = START
         self.executed = set()           # (s, a) executed in this trial
         self.counters.update(n_steps_with_skill=0, n_mask_events=0, n_repeat_steps=0, n_no_change=0,
-                             n_teacher_calls=0)
+                             n_teacher_calls=0, n_env_calls=0, n_env_hit=0, n_env_match=0)
 
     def skills_for(self, j, s):
         texts = {x['text'] for x in self.skills.get(j, []) if (not self.state_retrieval or x['key'] == s)}
@@ -145,9 +152,10 @@ class SkillAgent(AceSelfDistillAgent):
     def _context(self, user_prompt):
         return user_prompt.split('TASK:\n1. Analyze progress')[0]
 
-    def score(self, sys_prompt, context, candidates, skill_texts=None):
-        """log pi_1(a | h, f) over candidates, renormalized. f = skill_texts (None/[] = base)."""
-        block = (SKILL_BLOCK.format(skills='\n'.join(f'- {t}' for t in skill_texts)) + '\n') if skill_texts else ''
+    def score(self, sys_prompt, context, candidates, skill_texts=None, block=None):
+        """log pi_1(a | h, f) over candidates, renormalized. f = skill_texts (None/[] = base); block overrides."""
+        if block is None:
+            block = (SKILL_BLOCK.format(skills='\n'.join(f'- {t}' for t in skill_texts)) + '\n') if skill_texts else ''
         if self.scoring == 'label':
             tail = SCORING_TAIL.format(candidates='\n'.join(f'{i}. {a}' for i, a in enumerate(candidates, 1)),
                                        labels=', '.join(str(i) for i in range(1, len(candidates) + 1)))
@@ -209,8 +217,8 @@ class SkillAgent(AceSelfDistillAgent):
     def teacher_terms(self, sys_prompt, context, candidates, s, log_p):
         """Per-trial centered log-ratios at s. Returns ([(j, r_j or None)], {j: r_j}, masked list)."""
         ratios, r_all, masked = [], {}, []
-        for j in sorted(self.skills):
-            f = self.skills_for(j, s)
+        for j in ([0] if self.env_notes else []) + sorted(self.skills):
+            f = ['(f_0)'] if j == 0 else self.skills_for(j, s)
             if not f:
                 ratios.append((j, None))
                 continue
@@ -218,7 +226,11 @@ class SkillAgent(AceSelfDistillAgent):
                 masked.append(j)
                 ratios.append((j, None))
                 continue
-            r = centered(self.score(sys_prompt, context, candidates, f), log_p)
+            if j == 0:
+                r = centered(self.score(sys_prompt, context, candidates, block=self.env_notes['block']), log_p)
+                self.counters['n_env_calls'] += 1
+            else:
+                r = centered(self.score(sys_prompt, context, candidates, f), log_p)
             self.counters['n_teacher_calls'] += 1
             r_all[j] = r
             ratios.append((j, r))
@@ -232,6 +244,8 @@ class SkillAgent(AceSelfDistillAgent):
         candidates, proposal_raw = self.propose(sys_prompt, user_prompt, valid, goal)
         context = self._context(user_prompt)
         n_skill = {j: len(self.skills_for(j, s)) for j in sorted(self.skills)}
+        if self.env_notes:
+            n_skill = {0: self.env_n, **n_skill}
         if any(n_skill.values()):
             self.counters['n_steps_with_skill'] += 1
 
@@ -259,7 +273,7 @@ class SkillAgent(AceSelfDistillAgent):
         self.trace.append(dict(state_key=s, candidates=candidates, log_p=log_p,
                                r={str(j): r for j, r in r_all.items()}, masked_trials=masked, n_skills=n_skill,
                                R=R, cases=cases, ema_same_dir=same, log_q=log_q, scores=scores,
-                               chosen=j_best, base_choice=base_j, proposal_raw=proposal_raw))
+                               chosen=j_best, base_choice=base_j, proposal_raw=proposal_raw, env_n=self.env_n))
         return action, proposal_raw
 
     def observe(self, prev_observation, observation):
@@ -280,5 +294,11 @@ class SkillAgent(AceSelfDistillAgent):
         if repeat:
             self.counters['n_repeat_steps'] += 1
         tr.update(delta=d, no_change=d == NO_CHANGE, switched_off=off, repeat=repeat)
+        if self.env_n is not None:  # spec 6: executed pair in f_0, and the same reaction as the entry
+            from env_memory import pair_id
+            want = (self.env_notes or {}).get('index', {}).get(pair_id(s, action))
+            tr.update(env_hit=want is not None, env_match=None if want is None else want == norm(d))
+            self.counters['n_env_hit'] += want is not None
+            self.counters['n_env_match'] += bool(want is not None and want == norm(d))
         self.location = next_location(self.location, action, d)
         return d

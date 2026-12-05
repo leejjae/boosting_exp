@@ -14,6 +14,14 @@ task or trial recorded, and the skills of earlier tasks are given to the agent a
 teacher (agent_web.py). D and the site skills are rebuilt from the saved trials at every task
 switch, which makes a resumed stream identical to an uninterrupted one. Trial teachers stay per task.
 
+--env_memory (specification_memory.md): D and F stay per task; the site keeps an environment ledger and the notes f_0
+(experiments/env_memory.py, saved under <stream>/envmem/). After the last trial of a task, its records go into the
+ledger, f_0 is re-verified and the new entries go through the deletion filter (one LLM call, same model, T = 0).
+During a task f_0 is read only: all of it is given to the environment teacher q_0 (agent_web.py, j = 0). The ledger
+update for a finished task runs before the next task starts, also on resume, so f_0 at each task start is the same
+as in an uninterrupted stream. The stream must hold all tasks of the site in task_id order (no --task_ids split).
+--env_no_filter: ablation without the deletion filter (every eligible entry is kept).
+
   ACTOR_URL=http://localhost:8000/v1 python experiments/webarena_skill_sd/run_skill_web.py \
       --site reddit --site_set b --no_state_retrieval --limit_tasks 1 --trials 2 --skip_restore_check
 """
@@ -28,6 +36,7 @@ HERE = Path(__file__).resolve().parent
 BASE = HERE.parent / 'webarena_baselines'
 sys.path.insert(0, str(BASE))
 sys.path.insert(1, str(HERE))
+sys.path.insert(2, str(HERE.parent))  # experiments/env_memory.py
 
 from common import (SITE_HOST, ContextLimit, atomic, chat, configure_sites, load_plan, now, port, text_of,  # noqa: E402
                     trial_seed)
@@ -77,6 +86,8 @@ def option_tags(a):
         tag.append(a.scope)
     if a.gate != 'none':
         tag.append(f'gate{a.gate}')
+    if a.env_memory:
+        tag.append('envmem' + ('nf' if a.env_no_filter else ''))
     return tag
 
 
@@ -179,6 +190,9 @@ def main():
                    help='seed sampled calls with (trial seed, step, call) and show every set the set-a ports in prompts')
     p.add_argument('--gate', default='none', choices=('none', 'mention'),
                    help="'mention': a teacher speaks only if its skills name a candidate's element")
+    p.add_argument('--env_memory', action='store_true',
+                   help='environment memory (specification_memory.md): ledger + notes f_0 + environment teacher q_0')
+    p.add_argument('--env_no_filter', action='store_true', help='with --env_memory: no deletion filter (ablation)')
     p.add_argument('--tag', default=None)
     p.add_argument('--print_tag', action='store_true', help='print the variant directory name and exit')
     args = p.parse_args()
@@ -202,6 +216,9 @@ def main():
         keep = {int(x) for x in args.task_ids.split(',')}
         tasks = [t for t in tasks if t['task_id'] in keep]
     tasks = tasks[:args.limit_tasks]
+    if args.env_memory:
+        assert args.scope == 'task' and args.mode == 'proposed', '--env_memory: --scope task, --mode proposed'
+        tasks = sorted(tasks, key=lambda t: t['task_id'])  # spec 5.4: one stream per site, task number order
     stream_dir = args.out / tag / args.site
     results = stream_dir / 'results'
     pairs = [(t, k) for t in tasks for k in range(1, trials + 1)]
@@ -228,8 +245,34 @@ def main():
     site_boiler = wd.Boilerplate(stream_dir / 'boilerplate.json')
     site = args.scope == 'site'
     table, F, cur_task, site_skills, boost = None, {}, None, None, None
+    mem, env_notes = None, None
+    if args.env_memory:
+        import env_memory as em
+        mem = em.EnvMemory(stream_dir / 'envmem', filtering=not args.env_no_filter)
+
+    def sync_memory(before=None):
+        """Put every finished task that precedes `before` (all tasks if None) into the environment memory, in order."""
+        for t0 in tasks:
+            if t0['task_id'] == before:
+                return
+            if t0['task_id'] in mem.tasks:
+                continue
+            files = [results / f"task_{t0['task_id']:03d}_trial_{k}.json" for k in range(1, trials + 1)]
+            if not all(q.exists() for q in files):
+                return
+            bufs = [json.loads(q.read_text()).get('evidence_buffer') or [] for q in files]
+            watchdog.beat(f"envmem task {t0['task_id']}")
+            lg = mem.update(t0['task_id'], em.wa_records(bufs), chat=writer_chat)
+            base.log(f"ENVMEM {tag} {args.site} after task={t0['task_id']} pairs={lg['n_pairs']} "
+                     f"eligible={lg['n_eligible']} removed={len(lg['removed'])} new={len(lg['new'])} "
+                     f"kept={sum(e['verdict'] == 'keep' for e in lg['new'])} "
+                     f"pending={sum(e['verdict'] == 'pending' for e in lg['new'])} f0={lg['n_f0']}")
+
     for (task, trial), dest in zip(pairs, paths):
         tid = task['task_id']
+        if mem is not None and tid != cur_task:  # spec 3.6: the memory changes only between tasks
+            sync_memory(before=tid)
+            env_notes = dict(block=mem.block(), index=mem.index(), n_tasks=len(mem.tasks))
         if tid != cur_task:  # new task: fresh D and F, rebuilt from committed trials on resume
             cur_task, table, F = tid, EvidenceTable(window=args.W), {}
             boost = dict(B={}, w={})  # boosting: refutation events and weights of this task
@@ -262,7 +305,10 @@ def main():
                              lam=args.lam, eps=args.eps, mask_eps=agent.mask_eps, W=args.W, use_mask=not args.no_mask,
                              proposals=args.proposals, max_cands=agent.max_cands, mask=agent.mask,
                              seed_llm=args.seed_llm, terminal_evidence=args.terminal_evidence, scope=args.scope,
-                             n_site_skills=len(site_skills or []),
+                             n_site_skills=len(site_skills or []), env_memory=args.env_memory,
+                             env_filter=args.env_memory and not args.env_no_filter,
+                             env_tasks_in_memory=env_notes and env_notes['n_tasks'],
+                             env_f0=env_notes and sorted(em.line(e) for e in mem.f0),
                              # where the trial ran (multi-server runs; recorded only, never read by the agent)
                              server=os.environ.get('WA_SERVER'), actor_url=os.environ.get('ACTOR_URL'))
         if len(attempts.previous(key)) >= base.MAX_ATTEMPTS:
@@ -291,7 +337,7 @@ def main():
         try:
             goal = conf['intent']
             pre = live_check(env, cfg_path) if is_state else None
-            agent.start_trial(goal, trial, F, seed=seed, site_skills=site_skills, boost=boost)
+            agent.start_trial(goal, trial, F, seed=seed, site_skills=site_skills, boost=boost, env_notes=env_notes)
             for i in range(plan['max_steps']):
                 url_before = obs.get('url', '')
                 try:
@@ -380,7 +426,10 @@ def main():
                  f"end={end_reason} steps={len(steps)} pre={record['pre_score']} E_k={len(new)} f_k={len(f_k)} "
                  f"dropped={len(winfo['dropped'])} skill_steps={c['n_steps_with_skill']} teacher_calls={c['n_teacher_calls']} "
                  f"changed={c['n_teacher_changed']} off={c['n_mask_events']} invalid={c['n_invalid_candidates']} "
-                 f"t={time.monotonic() - started:.0f}s")
+                 + (f"f0={len(mem.f0)} env_calls={c['n_env_calls']} env_hit={c['n_env_hit']} " if mem else '')
+                 + f"t={time.monotonic() - started:.0f}s")
+    if mem is not None:
+        sync_memory()  # the last task too, so the saved f0 / logs cover the whole stream
 
 
 if __name__ == '__main__':
