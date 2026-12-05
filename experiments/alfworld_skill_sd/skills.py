@@ -7,6 +7,10 @@ No success, failure, self-judgement or completion signal is given (unless the
 Output: list of dict(key, type, text, evidence); sentences whose evidence is not
 in E_k, whose type is unknown, or whose text is empty are dropped.
 """
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.append(str(_Path(__file__).resolve().parents[1]))  # experiments/writer_json.py
+from writer_json import WRITER_MAX_TOKENS, parse_skills  # noqa: E402
 import json
 import re
 from collections import OrderedDict
@@ -128,17 +132,27 @@ def validate(items, new_records, trial):
 
 
 def write_skills(cfg, goal, new_records, existing, trial, rules45=True, outcome=None):
-    """Returns (skills f_k, info dict with raw outputs and dropped sentences)."""
+    """Returns (skills f_k, info dict with raw outputs and dropped sentences).
+
+    The answer is read with experiments/writer_json.py (invalid escapes fixed, a cut answer keeps its complete
+    objects; parse_modes logs how each answer was read) and may use WRITER_MAX_TOKENS (8192, was 4096). If the
+    server gives no answer at that cap (context overflow), the call is repeated at 4096.
+    """
     if not new_records:
-        return [], dict(prompts=[], raw=[], dropped=[], parse_failures=0)
+        return [], dict(prompts=[], raw=[], dropped=[], parse_failures=0, parse_modes=[], max_tokens=[])
     prompts = build_prompts(goal, new_records, existing, rules45=rules45, outcome=outcome)
-    skills, raws, dropped, fails = [], [], [], 0
+    skills, raws, dropped, fails, modes, caps = [], [], [], 0, [], []
     for p in prompts:
-        res = chat_completion_with_retries(model=cfg.llm_model, sys_prompt='', prompt=p, max_tokens=4096,
-                                           temperature=0.0, base_url=cfg.llm_base_url, enable_thinking=False)
-        raw = response_text(res)
+        for cap in (WRITER_MAX_TOKENS, 4096):
+            res = chat_completion_with_retries(model=cfg.llm_model, sys_prompt='', prompt=p, max_tokens=cap,
+                                               temperature=0.0, base_url=cfg.llm_base_url, enable_thinking=False)
+            raw = response_text(res) if res else ''
+            if raw:
+                break
+        caps.append(cap)
         raws.append(raw)
-        items = parse(raw)
+        items, mode = parse_skills(raw)
+        modes.append(mode)
         if items is None:
             fails += 1
             continue
@@ -150,4 +164,5 @@ def write_skills(cfg, goal, new_records, existing, trial, rules45=True, outcome=
         if (s['key'], s['text']) not in seen:
             seen.add((s['key'], s['text']))
             uniq.append(s)
-    return uniq, dict(prompts=prompts, raw=raws, dropped=dropped, parse_failures=fails)
+    return uniq, dict(prompts=prompts, raw=raws, dropped=dropped, parse_failures=fails, parse_modes=modes,
+                      max_tokens=caps)

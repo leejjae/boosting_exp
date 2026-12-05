@@ -91,14 +91,18 @@ def option_tags(a):
     return tag
 
 
-WRITER_TIMEOUT = 1200  # s per writer call; a 4096-token answer on a shared server can exceed the 300 s client default
+WRITER_TIMEOUT = 1200  # s per writer call (< the 1800 s stall watchdog); a long answer exceeds the 300 s default
 _beat = None  # set to the stream's watchdog.beat, so each writer call counts as progress
 
 
 def writer_chat(prompt):
     if _beat:
         _beat('writer call')
-    out = text_of(chat(prompt, temperature=0.0, max_tokens=4096, timeout=WRITER_TIMEOUT))
+    from writer_json import WRITER_MAX_TOKENS  # 8192 (was 4096); 4096 again if prompt + 8192 overflow the context
+    try:
+        out = text_of(chat(prompt, temperature=0.0, max_tokens=WRITER_MAX_TOKENS, timeout=WRITER_TIMEOUT))
+    except ContextLimit:
+        out = text_of(chat(prompt, temperature=0.0, max_tokens=4096, timeout=WRITER_TIMEOUT))
     if _beat:
         _beat('writer call done')
     return out

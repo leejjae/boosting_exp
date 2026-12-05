@@ -99,6 +99,21 @@ def webarena_reaction():
     print('reaction key checks passed')
 
 
+def writer_parsing():
+    import writer_json as wj
+    ok = '```json\n{"skills": [{"key": "k", "text": "a", "evidence": [1]}]}\n```'
+    assert wj.parse_skills(ok) == ([dict(key='k', text='a', evidence=[1])], 'ok')
+    esc = '{"skills": [{"key": "k", "text": "12\\xa0 Reviews", "evidence": [2]}]}'
+    items, mode = wj.parse_skills(esc)
+    assert mode == 'escape' and items[0]['text'] == '12\\xa0 Reviews', (mode, items)
+    cut = '{"skills": [{"key": "k", "text": "a", "evidence": [1]}, {"key": "k", "text": "b", "evid'
+    assert wj.parse_skills(cut) == ([dict(key='k', text='a', evidence=[1])], 'salvage')
+    quote = '{"skills": [{"text": "link \'"x" in y\'", "evidence": [1]}, {"text": "c", "evidence": [3]}]}'
+    assert wj.parse_skills(quote) == ([dict(text='c', evidence=[3])], 'salvage')
+    assert wj.parse_skills('no json')[1] == 'fail' and wj.parse_skills('[]') == ([], 'ok')
+    print('writer parsing checks passed')
+
+
 def webarena_agent():
     """q_0 is j = 0: it enters the |r|-weighted mean from trial 1 on and is switched off like a trial teacher."""
     sys.path[:0] = [str(HERE / 'webarena_baselines'), str(HERE / 'webarena_skill_sd')]
@@ -141,6 +156,7 @@ if __name__ == '__main__':
     filtering()
     persistence()
     webarena_reaction()
+    writer_parsing()
     if '--rules_only' not in sys.argv:
         webarena_agent()
     print('all environment-memory checks passed')

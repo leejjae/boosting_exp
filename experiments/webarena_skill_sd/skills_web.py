@@ -12,6 +12,9 @@ from collections import OrderedDict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+import sys as _sys  # noqa: E402
+_sys.path.insert(1, str(HERE.parent))  # experiments/writer_json.py
+from writer_json import parse_skills  # noqa: E402
 TEMPLATE = (HERE / 'prompts/skill_writer.txt').read_text()
 TYPES = ('present', 'no_effect', 'sequence')
 MAX_CHARS = 12000
@@ -194,15 +197,17 @@ def validate(items, new_records, trial):
 
 
 def write_skills(chat, goal, new_records, existing, trial, rules45=True, outcome=None):
-    """chat(prompt) -> raw text (T=0, thinking off). Returns (f_k, info)."""
+    """chat(prompt) -> raw text (T=0, thinking off). Returns (f_k, info).
+    The answer is read with experiments/writer_json.py (parse_modes logs how; see that module)."""
     if not new_records:
-        return [], dict(prompts=[], raw=[], dropped=[], parse_failures=0)
+        return [], dict(prompts=[], raw=[], dropped=[], parse_failures=0, parse_modes=[])
     prompts = build_prompts(goal, new_records, existing, rules45=rules45, outcome=outcome)
-    skills, raws, dropped, fails = [], [], [], 0
+    skills, raws, dropped, fails, modes = [], [], [], 0, []
     for p in prompts:
         raw = chat(p)
         raws.append(raw)
-        items = parse(raw)
+        items, mode = parse_skills(raw)
+        modes.append(mode)
         if items is None:
             fails += 1
             continue
@@ -214,4 +219,4 @@ def write_skills(chat, goal, new_records, existing, trial, rules45=True, outcome
         if (s['key'], s['text']) not in seen:
             seen.add((s['key'], s['text']))
             uniq.append(s)
-    return uniq, dict(prompts=prompts, raw=raws, dropped=dropped, parse_failures=fails)
+    return uniq, dict(prompts=prompts, raw=raws, dropped=dropped, parse_failures=fails, parse_modes=modes)

@@ -18,6 +18,7 @@
 | 6 | `alf_nomask` | ALFWorld | `proposed_label_wmean_b1_W2_nomask_nostate_K5_seed_envmem` |
 
 - 공통 조건: K=5, state retrieval 없음, seed 고정, `action_wmean`, `--env_memory`(지우기 필터 포함).
+- **R_k와 다른 점 하나 더 (skill writer 읽기, `experiments/writer_json.py`).** R_k에서는 writer 답이 JSON으로 읽히지 않아 그 trial의 skill이 모두 사라진 경우가 WebArena 4.2%, ALFWorld 0.3% trial에 있었다. 원인은 페이지의 `\xa0`를 Python 식으로 쓴 escape(85건), 4,096 token 한도에서 잘린 답(약 30건), escape하지 않은 따옴표였다. 이번에는 escape를 고쳐 읽고, 잘린 답은 끝까지 쓰인 항목을 살리고, 한도를 8,192 token으로 올렸다(context를 넘으면 4,096으로 다시 부른다). R_k·K5의 writer 출력 5,785개로 확인했다. 원래 읽히던 5,663개는 결과가 같고, 읽히지 않던 122개는 모두 읽힌다. 비교 대상인 R_k arm에는 이 수정이 없으므로 결과를 비교할 때 함께 적는다. trial JSON의 `writer.parse_modes`(`ok`/`escape`/`salvage`/`fail`)로 센다.
 - **환경 하나 = stream 하나.** spec 5.4절에 따라 한 환경(WebArena의 site, ALFWorld의 방 = scene)의 task는 번호 순서대로 한 stream에서 돈다. 환경 메모리가 task 순서대로 쌓이므로 **한 환경을 나눠 돌리면 안 된다.** 그래서 R_k 때처럼 task를 slot에 흩어 놓을 수 없다.
 - **환경별 서버 고정.** 한 환경의 세 arm은 같은 서버, 같은 vLLM에서 돈다. arm끼리 짝지어 비교하기 위해서다.
 - **큐 순서.** 서버마다 큐 하나가 1 → 6을 차례로 돈다. 이 서버에 환경이 없는 stage는 건너뛴다. 서버끼리 기다리지 않는다.
@@ -217,7 +218,8 @@ git pull
 | WebArena $q_0$ (j = 0, 누적과 항 끄기에 포함, step 로그 `env_n`/`env_hit`/`env_match`) | `experiments/webarena_skill_sd/agent_web.py` |
 | WebArena task 경계의 장부 갱신, `--env_memory`, `--env_no_filter` | `experiments/webarena_skill_sd/run_skill_web.py` |
 | ALFWorld $q_0$, 방 단위 stream | `experiments/alfworld_skill_sd/agent_skill.py`, `run_skill.py`, `launch_alf.py --env_memory` |
-| 검사 (부록 A의 세 성질, 필터 파싱, 재시작, agent 연결) | `experiments/test_env_memory.py` |
+| skill writer 답 읽기 (escape 수정, 잘린 답 복구, 8,192 token) | `experiments/writer_json.py` |
+| 검사 (부록 A의 세 성질, 필터 파싱, 재시작, agent 연결, writer 읽기) | `experiments/test_env_memory.py` |
 | spec 7절 사전 확인 재현 (필터 없이 규칙만) | `tools/em_offline.py` |
 | 큐, 진행, 취합 | `tools/em.sh`, `tools/em_status.py`, `tools/em_merge.py` |
 
