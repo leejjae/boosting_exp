@@ -64,6 +64,10 @@ def variant_tag(a):
         tag += ['wmean', f'b{a.beta:g}']
         if not a.no_mask:  # without switch-off the threshold means nothing ('nomask' below)
             tag.append(f'me{a.eps if a.mask_eps is None else a.mask_eps:g}')
+    elif a.mode == 'proposed' and a.accum == 'ema':  # plain EMA (GUIDE_TM.md): no eps in the rule
+        tag += ['ema', f'b{a.beta:g}', f'l{a.lam:g}']
+        if not a.no_mask:
+            tag.append(f'me{a.eps if a.mask_eps is None else a.mask_eps:g}')
     elif a.mode == 'proposed':
         tag += [a.accum, f'b{a.beta:g}', f'l{a.lam:g}', f'e{a.eps:g}']
         if a.mask_eps is not None:

@@ -62,6 +62,12 @@ assert min(0.9, -0.1, 0.3) <= R[0] <= max(0.9, -0.1, 0.3) and -0.2 <= R[1] <= 0.
 _, cases, same = accumulate([(1, [0.8, 0.0]), (2, [-0.3, 0.2])], 'action_wmean', 0.5, 0.1, 2)
 assert cases == [[0, 1, 1], [1, 1, 0]] and same == [[0, 1], [0, 0]]
 
+def em(rs):  # plain EMA (GUIDE_TM.md): R_0 = 0, R_k = (1 - lam) R_{k-1} + lam r_k, no eps, None skipped
+    return accumulate(list(enumerate(rs, 1)), 'ema', 0.5, 0.1, len(next(r for r in rs if r)))[0]
+assert close(em([[0.8]]), [0.4]) and close(em([[0.8], [0.09]]), [0.245])
+assert close(em([[0.8], None, [-0.4]]), [0.0]) and close(em([None, [0.6]]), [0.3])
+assert close(em([[0.8, 0.0], [0.0, 0.4]]), [0.2, 0.2])
+
 c = centered([-1.0, -0.2, -3.0], [-0.5, -0.5, -2.0])
 assert sorted(c)[1] == 0.0
 

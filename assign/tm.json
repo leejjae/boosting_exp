@@ -1,0 +1,709 @@
+{
+ "description": "Task-memory runs (GUIDE_TM.md): split WebArena-Lite (129 tasks) and ALFWorld valid_unseen (134 games) over four servers.",
+ "stages": [
+  "wa_ema_me0",
+  "alf_ema_me0",
+  "wa_wmean_me0",
+  "alf_wmean_me0",
+  "wa_ema_me0.1",
+  "alf_ema_me0.1",
+  "wa_wmean_me0.1",
+  "alf_wmean_me0.1",
+  "wa_ema_nomask",
+  "alf_ema_nomask",
+  "wa_wmean_nomask",
+  "alf_wmean_nomask"
+ ],
+ "layout": {
+  "s5090": {
+   "sets": "abc",
+   "sites": [
+    "shopping",
+    "shopping_admin",
+    "gitlab",
+    "reddit"
+   ],
+   "ports": [
+    8000
+   ],
+   "wa_sps": 17.5,
+   "alf_streams": 12,
+   "alf_sps": 16.7,
+   "restore_h": 0.1
+  },
+  "a3090": {
+   "sets": "ab",
+   "sites": [
+    "shopping",
+    "shopping_admin",
+    "gitlab",
+    "reddit"
+   ],
+   "ports": [
+    8000,
+    8002
+   ],
+   "wa_sps": 24.5,
+   "alf_streams": 12,
+   "alf_sps": 29.0,
+   "restore_h": 0.3
+  },
+  "b3090": {
+   "sets": "ab",
+   "sites": [
+    "gitlab"
+   ],
+   "ports": [
+    8000,
+    8002
+   ],
+   "wa_sps": 21.5,
+   "alf_streams": 12,
+   "alf_sps": 33.0,
+   "restore_h": 0.3
+  },
+  "r4090": {
+   "sets": "a",
+   "sites": [
+    "shopping",
+    "shopping_admin",
+    "reddit"
+   ],
+   "ports": [
+    8000
+   ],
+   "wa_sps": 24.0,
+   "alf_streams": 10,
+   "alf_sps": 30.0,
+   "restore_h": 0.3,
+   "assumed": true
+  }
+ },
+ "slots": {
+  "a3090-a": {
+   "gitlab": [
+    100,
+    124,
+    130,
+    163
+   ],
+   "reddit": [
+    98,
+    133,
+    153
+   ],
+   "shopping": [
+    4,
+    36,
+    55,
+    56,
+    65,
+    67,
+    119
+   ],
+   "shopping_admin": [
+    0,
+    2,
+    26,
+    70,
+    108,
+    110
+   ]
+  },
+  "a3090-b": {
+   "gitlab": [
+    34,
+    39,
+    81,
+    96
+   ],
+   "reddit": [
+    135,
+    141,
+    151
+   ],
+   "shopping": [
+    31,
+    58,
+    66,
+    72,
+    103,
+    109,
+    117
+   ],
+   "shopping_admin": [
+    51,
+    113,
+    115,
+    150,
+    160
+   ]
+  },
+  "b3090-a": {
+   "gitlab": [
+    9,
+    43,
+    63,
+    156
+   ]
+  },
+  "b3090-b": {
+   "gitlab": [
+    25,
+    49,
+    122,
+    143
+   ]
+  },
+  "r4090-a": {
+   "reddit": [
+    97,
+    138
+   ],
+   "shopping": [
+    10,
+    76,
+    77,
+    86,
+    93,
+    120,
+    123
+   ],
+   "shopping_admin": [
+    8,
+    32,
+    33,
+    59,
+    106,
+    125
+   ]
+  },
+  "s5090-a": {
+   "gitlab": [
+    62,
+    71,
+    99,
+    105,
+    128
+   ],
+   "reddit": [
+    5,
+    139,
+    152
+   ],
+   "shopping": [
+    28,
+    29,
+    78,
+    84,
+    95,
+    118,
+    142,
+    162
+   ],
+   "shopping_admin": [
+    13,
+    27,
+    40,
+    48,
+    88,
+    126
+   ]
+  },
+  "s5090-b": {
+   "gitlab": [
+    44,
+    45,
+    111,
+    112,
+    164
+   ],
+   "reddit": [
+    14,
+    131,
+    132,
+    137
+   ],
+   "shopping": [
+    37,
+    41,
+    42,
+    68,
+    74,
+    79,
+    94,
+    104
+   ],
+   "shopping_admin": [
+    50,
+    101,
+    107,
+    114,
+    145,
+    149
+   ]
+  },
+  "s5090-c": {
+   "gitlab": [
+    73,
+    75,
+    83,
+    157
+   ],
+   "reddit": [
+    134,
+    136,
+    140,
+    154
+   ],
+   "shopping": [
+    22,
+    46,
+    54,
+    82,
+    89,
+    121,
+    129,
+    148
+   ],
+   "shopping_admin": [
+    17,
+    21,
+    30,
+    47,
+    80,
+    116
+   ]
+  }
+ },
+ "servers": {
+  "s5090": {
+   "wa_slots": [
+    "s5090-a",
+    "s5090-b",
+    "s5090-c"
+   ],
+   "n_wa_tasks": 67,
+   "n_games": 53,
+   "est_hours_per_arm": {
+    "restore": 0.1,
+    "wa": 2.03,
+    "alf": 1.5,
+    "total": 3.63
+   },
+   "streams": [
+    {
+     "port": 8000,
+     "tasks": [
+      91,
+      32,
+      72,
+      40,
+      21
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      46,
+      129,
+      83,
+      31,
+      2
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      120,
+      36,
+      88,
+      17
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      45,
+      103,
+      110,
+      0,
+      26
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      66,
+      105,
+      39,
+      65,
+      9
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      76,
+      85,
+      102,
+      63
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      77,
+      96,
+      84,
+      28
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      3,
+      111,
+      56,
+      98
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      74,
+      117,
+      130,
+      12
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      92,
+      47,
+      69,
+      7,
+      20
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      119,
+      70,
+      24,
+      116
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      123,
+      121,
+      97,
+      29
+     ]
+    }
+   ]
+  },
+  "a3090": {
+   "wa_slots": [
+    "a3090-a",
+    "a3090-b"
+   ],
+   "n_wa_tasks": 39,
+   "n_games": 29,
+   "est_hours_per_arm": {
+    "restore": 0.3,
+    "wa": 2.04,
+    "alf": 1.28,
+    "total": 3.62
+   },
+   "streams": [
+    {
+     "port": 8000,
+     "tasks": [
+      52,
+      8
+     ]
+    },
+    {
+     "port": 8002,
+     "tasks": [
+      53,
+      43
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      101,
+      61
+     ]
+    },
+    {
+     "port": 8002,
+     "tasks": [
+      128,
+      80
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      107,
+      25
+     ]
+    },
+    {
+     "port": 8002,
+     "tasks": [
+      48,
+      106
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      132,
+      68,
+      16
+     ]
+    },
+    {
+     "port": 8002,
+     "tasks": [
+      78,
+      15
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      90,
+      60,
+      14
+     ]
+    },
+    {
+     "port": 8002,
+     "tasks": [
+      57,
+      114,
+      11
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      113,
+      59,
+      13
+     ]
+    },
+    {
+     "port": 8002,
+     "tasks": [
+      55,
+      115,
+      34
+     ]
+    }
+   ]
+  },
+  "b3090": {
+   "wa_slots": [
+    "b3090-a",
+    "b3090-b"
+   ],
+   "n_wa_tasks": 8,
+   "n_games": 29,
+   "est_hours_per_arm": {
+    "restore": 0.3,
+    "wa": 1.56,
+    "alf": 1.76,
+    "total": 3.62
+   },
+   "streams": [
+    {
+     "port": 8000,
+     "tasks": [
+      5,
+      19
+     ]
+    },
+    {
+     "port": 8002,
+     "tasks": [
+      54,
+      64
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      104,
+      62
+     ]
+    },
+    {
+     "port": 8002,
+     "tasks": [
+      73,
+      109
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      75,
+      108
+     ]
+    },
+    {
+     "port": 8002,
+     "tasks": [
+      133,
+      27
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      99,
+      42
+     ]
+    },
+    {
+     "port": 8002,
+     "tasks": [
+      50,
+      79,
+      23
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      41,
+      67,
+      10
+     ]
+    },
+    {
+     "port": 8002,
+     "tasks": [
+      127,
+      44,
+      30
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      124,
+      87,
+      1
+     ]
+    },
+    {
+     "port": 8002,
+     "tasks": [
+      122,
+      71,
+      33
+     ]
+    }
+   ]
+  },
+  "r4090": {
+   "wa_slots": [
+    "r4090-a"
+   ],
+   "n_wa_tasks": 15,
+   "n_games": 23,
+   "est_hours_per_arm": {
+    "restore": 0.3,
+    "wa": 2.03,
+    "alf": 1.28,
+    "total": 3.61
+   },
+   "streams": [
+    {
+     "port": 8000,
+     "tasks": [
+      4,
+      6
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      94,
+      38
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      125,
+      49
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      93,
+      82
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      58,
+      81
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      118,
+      100
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      126,
+      37
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      112,
+      51,
+      22
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      131,
+      95,
+      18
+     ]
+    },
+    {
+     "port": 8000,
+     "tasks": [
+      89,
+      86,
+      35
+     ]
+    }
+   ]
+  }
+ }
+}

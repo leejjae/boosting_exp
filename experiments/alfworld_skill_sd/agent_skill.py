@@ -33,7 +33,7 @@ from src.openai_helpers import chat_completion_with_retries, extract_json_from_r
 from experiments.alfworld_ace_sd.agent import SCORING_TAIL, AceSelfDistillAgent
 from evidence import NO_CHANGE, START, did_not_work, delta, next_location, norm, state_key
 
-ACCUM = ('action_ema', 'sum', 'global_ema', 'action_mean', 'action_wmean')
+ACCUM = ('action_ema', 'sum', 'global_ema', 'action_mean', 'action_wmean', 'ema')
 MODES = ('proposed', 'st_all', 'st_recent')
 
 SKILL_BLOCK = """FACTS OBSERVED IN YOUR PREVIOUS ATTEMPTS AT THIS TASK (at this location):
@@ -66,6 +66,24 @@ def accumulate(ratios, rule, lam, eps, n):
                 R, first = list(r), False
             else:
                 R = [(1 - lam) * x + lam * y for x, y in zip(R, r)]
+        return R, cases, same
+    if rule == 'ema':
+        # Plain EMA (GUIDE_TM.md): R_0 = 0, R_k = (1 - lam) R_{k-1} + lam r_k over the teachers k that speak at this
+        # state, every action (no silence threshold eps); a teacher with no skill here or switched off (None) is
+        # skipped. cases / same are filled as for action_wmean (silent = r_k[a] == 0) for the logs.
+        for _, r in ratios:
+            for a in range(n):
+                if r is None or r[a] == 0.0:
+                    cases[a][0] += 1
+                elif not spoken[a]:
+                    cases[a][1] += 1
+                else:
+                    cases[a][2] += 1
+                    same[a][0 if (R[a] > 0) == (r[a] > 0) else 1] += 1
+                if r is None:
+                    continue
+                spoken[a] += r[a] != 0.0
+                R[a] = (1 - lam) * R[a] + lam * r[a]
         return R, cases, same
     if rule == 'action_wmean':
         # specification_Rk_revision.md: R[a] = sum_j |r_j[a]| r_j[a] / sum_j |r_j[a]| (0 if nobody spoke).

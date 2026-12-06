@@ -82,3 +82,11 @@ assert near(wm([[-1.0, 0.0], [-1.0, 0.0], [0.0, 0.8]]), [-1.0, 0.8])
 assert near(wm([[0.8], [-1.2]]), [-0.4]) and near(wm([[0.8], [-0.3]]), [0.5])
 assert near(wm([[0.5], [0.0], None]), [0.5]) and near(wm([[0.4]] * 4), [0.4]) and wm([None, [0.0]]) == [0.0]
 print('wmean checks passed')
+
+# plain EMA (GUIDE_TM.md): R_0 = 0, R_k = (1 - lam) R_{k-1} + lam r_k, no eps, silent teachers (None) skipped
+def em(rs):
+    return accumulate(list(enumerate(rs, 1)), 'ema', 0.5, 0.1, len(next(r for r in rs if r)))[0]
+assert near(em([[0.8]]), [0.4]) and near(em([[0.8], [0.09]]), [0.245])                 # first term lam r_1; no eps
+assert near(em([[0.8], None, [-0.4]]), [0.0]) and near(em([None, [0.6]]), [0.3])       # None skipped
+assert near(em([[0.8, 0.0], [0.0, 0.4]]), [0.2, 0.2])                                   # r = 0 shrinks R
+print('ema checks passed')

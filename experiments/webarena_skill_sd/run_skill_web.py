@@ -58,9 +58,13 @@ def variant_tag(a):
         tag += ['wmean', f'b{a.beta:g}']
         if not a.no_mask and a.mask != 'off':  # without switch-off the threshold means nothing ('nomask' below)
             tag.append(f'me{a.eps if a.mask_eps is None else a.mask_eps:g}')
+    elif a.accum == 'ema':  # plain EMA (GUIDE_TM.md): no eps in the rule; the threshold only gates the switch-off
+        tag += ['ema', f'b{a.beta:g}', f'l{a.lam:g}']
+        if not a.no_mask and a.mask != 'off':
+            tag.append(f'me{a.eps if a.mask_eps is None else a.mask_eps:g}')
     elif (a.accum, a.beta, a.lam, a.eps) != ('action_ema', 1.0, 0.5, 0.1):
         tag += [a.accum, f'b{a.beta:g}', f'l{a.lam:g}', f'e{a.eps:g}']
-    if a.accum != 'action_wmean' and a.mask_eps is not None:
+    if a.accum not in ('action_wmean', 'ema') and a.mask_eps is not None:
         tag.append(f'me{a.mask_eps:g}')
     if a.W != 2:
         tag.append(f'W{a.W}')

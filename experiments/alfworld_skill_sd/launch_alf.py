@@ -8,6 +8,9 @@ and resume from the last saved trial (run_skill.py rebuilds D and F from the sav
 --env_memory (GUIDE_EM.md, specification_memory.md): the streams are the rooms that assign/em.json gives this server,
 one stream per room (`run_skill.py --room R --env_memory`, its games in index order), for the wmean arms selected with
 --arms (alf_wmean_me0, alf_wmean_me0.1, alf_wmean_nomask). Output defaults to runs/em/<server>.
+
+Task-memory runs (GUIDE_TM.md): --assign assign/tm.json --out runs/tm/<server> --arms <one arm>, with the plain EMA arms
+alf_ema_me0, alf_ema_me0.1, alf_ema_nomask (--accum ema) and the wmean arms.
 """
 import argparse
 import json
@@ -27,6 +30,9 @@ ARMS = [  # (name, extra arguments) in the order they run
     ('alf_wmean_me0', ['--accum', 'action_wmean', '--mask_eps', '0']),
     ('alf_wmean_me0.1', ['--accum', 'action_wmean', '--mask_eps', '0.1']),
     ('alf_wmean_nomask', ['--accum', 'action_wmean', '--no_mask']),
+    ('alf_ema_me0', ['--accum', 'ema', '--mask_eps', '0']),          # plain EMA arms (GUIDE_TM.md)
+    ('alf_ema_me0.1', ['--accum', 'ema', '--mask_eps', '0.1']),
+    ('alf_ema_nomask', ['--accum', 'ema', '--no_mask']),
 ]
 MAX_RESTARTS = 20       # per (stream, arm) without progress
 STALL_SECONDS = 3600    # no new trial for this long -> restart (longest trial seen ~25 min)
