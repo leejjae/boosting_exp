@@ -33,6 +33,7 @@ ARMS = [  # (name, extra arguments) in the order they run
     ('alf_ema_me0', ['--accum', 'ema', '--mask_eps', '0']),          # plain EMA arms (GUIDE_TM.md)
     ('alf_ema_me0.1', ['--accum', 'ema', '--mask_eps', '0.1']),
     ('alf_ema_nomask', ['--accum', 'ema', '--no_mask']),
+    ('alf_st_all', ['--mode', 'st_all']),                            # self-teacher baseline (GUIDE_ST.md)
 ]
 MAX_RESTARTS = 20       # per (stream, arm) without progress
 STALL_SECONDS = 3600    # no new trial for this long -> restart (longest trial seen ~25 min)

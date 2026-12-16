@@ -7,23 +7,27 @@
 """
 import argparse
 import json
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 KST = timezone(timedelta(hours=9))
-WA_OUT = REPO / 'experiments/webarena_skill_sd/runs/tm'
-ALF_OUT = REPO / 'experiments/alfworld_skill_sd/runs/tm'
-ASSIGN = REPO / 'assign/tm.json'
+_RUNS = 'st' if os.environ.get('TM_ASSIGN', '').endswith('st.json') else 'tm'
+WA_OUT = REPO / 'experiments/webarena_skill_sd/runs' / _RUNS
+ALF_OUT = REPO / 'experiments/alfworld_skill_sd/runs' / _RUNS
+ASSIGN = REPO / os.environ.get('TM_ASSIGN', 'assign/tm.json')  # assign/st.json for the self-teacher runs (GUIDE_ST.md)
 WA_TAG = {'ema_me0': 'skill_nostate_K5_ema_b1_l0.5_me0_seed', 'ema_me0.1': 'skill_nostate_K5_ema_b1_l0.5_me0.1_seed',
           'ema_nomask': 'skill_nostate_K5_ema_b1_l0.5_nomask_seed', 'wmean_me0': 'skill_nostate_K5_wmean_b1_me0_seed',
-          'wmean_me0.1': 'skill_nostate_K5_wmean_b1_me0.1_seed', 'wmean_nomask': 'skill_nostate_K5_wmean_b1_nomask_seed'}
+          'wmean_me0.1': 'skill_nostate_K5_wmean_b1_me0.1_seed', 'wmean_nomask': 'skill_nostate_K5_wmean_b1_nomask_seed',
+          'st_all': 'skill_nostate_K5_st_all_seed'}
 ALF_TAG = {'ema_me0': 'proposed_label_ema_b1_l0.5_me0_W2_nostate_K5_seed',
            'ema_me0.1': 'proposed_label_ema_b1_l0.5_me0.1_W2_nostate_K5_seed',
            'ema_nomask': 'proposed_label_ema_b1_l0.5_W2_nomask_nostate_K5_seed',
            'wmean_me0': 'proposed_label_wmean_b1_me0_W2_nostate_K5_seed',
            'wmean_me0.1': 'proposed_label_wmean_b1_me0.1_W2_nostate_K5_seed',
-           'wmean_nomask': 'proposed_label_wmean_b1_W2_nomask_nostate_K5_seed'}
+           'wmean_nomask': 'proposed_label_wmean_b1_W2_nomask_nostate_K5_seed',
+           'st_all': 'st_all_label_W2_nostate_K5_seed'}
 
 
 def tag_of(stage):
