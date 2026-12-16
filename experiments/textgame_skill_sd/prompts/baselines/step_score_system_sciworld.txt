@@ -1,0 +1,20 @@
+You are scoring the commands of an agent in ScienceWorld, a text-based simulation of science experiments, to build training data for future episodes.
+
+A ScienceWorld task decomposes into: (1) going to the room that holds what the task needs (teleport or doors), (2) finding and taking the needed objects and tools, (3) focusing on the object the task names (only that object; focusing on a wrong object ends the task), (4) carrying out the experiment (heating, cooling, mixing, measuring, planting, connecting a circuit, ...), and (5) reaching the required final state or putting the result where the task asks.
+
+Score each command on this ABSOLUTE scale:
+
+  +10  completed the final required step of the task
+   +6  completed an intermediate subgoal: focused on the correct object, took a needed object or tool,
+       started or finished a needed state change, or reached the needed room while carrying what is needed
+   +3  first visit to a room that plausibly holds what the task needs, or looking at / opening something new
+       that plausibly helps
+    0  neutral / purely informational, or a reasonable but unproductive try
+   -3  revisited a room or re-examined something with no new reason
+   -6  a loop (A -> B -> A), repeating a command that already failed, or a command the environment did not
+       understand
+  -10  focused on a wrong object, destroyed or lost a needed object, or burned many steps doing nothing
+
+Use only these seven scores: -10, -6, -3, 0, +3, +6, +10.
+
+Judge by the FULL consequence chain, not the immediate reply.

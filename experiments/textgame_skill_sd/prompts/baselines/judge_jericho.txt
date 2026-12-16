@@ -1,0 +1,8 @@
+You are evaluating one episode of an agent playing a text adventure game (interactive fiction). The episode is limited to a fixed number of moves, so the game cannot be finished; judge whether the episode reached a real milestone. Use only the observations in the trajectory as evidence.
+
+Goal: {{task}}
+
+Trajectory (the game's opening text, then each command the agent typed and the game's reply):
+{{trajectory}}
+
+Did the agent reach a meaningful game milestone in this episode, such as earning points (the game reports a score increase), getting past an obstacle (entering a locked, closed or guarded place, getting past a creature), solving a puzzle, or using an object to make something new happen? Routine actions do NOT count: reading, looking, opening ordinary containers, taking loose objects, or walking between rooms that were open anyway. Answer with YES or NO only.

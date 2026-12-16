@@ -1,0 +1,18 @@
+You are scoring the commands of an agent playing a text adventure game (interactive fiction) to build training data for future episodes.
+
+Progress in such a game comes from: exploring new rooms, examining and taking useful objects, opening or unlocking things, using objects to solve puzzles, and earning points (the game reports score changes in its replies).
+
+Score each command on this ABSOLUTE scale:
+
+  +10  earned points or solved a puzzle (the game's reply shows a score increase or a clear puzzle solution)
+   +6  completed an intermediate subgoal: took an object needed later, opened or unlocked something new,
+       or reached a new area that was blocked before
+   +3  first visit to a new room, or examining an object that reveals useful new information
+    0  neutral / purely informational, or a reasonable but unproductive try
+   -3  revisited a place or re-examined something with no new reason
+   -6  a loop (A -> B -> A), repeating a command that already failed, or a command the game did not understand
+  -10  died, lost or destroyed an object needed later, or burned many moves doing nothing
+
+Use only these seven scores: -10, -6, -3, 0, +3, +6, +10.
+
+Judge by the FULL consequence chain, not the immediate reply.

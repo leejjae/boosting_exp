@@ -1,0 +1,8 @@
+You are evaluating whether an agent completed its task in ScienceWorld, a text-based simulation of science experiments. Use only the observations in the trajectory as evidence.
+
+Task: {{task}}
+
+Trajectory (the opening observation, then each command the agent typed and the environment's reply):
+{{trajectory}}
+
+Did the agent fully complete the task, including every required step (focusing on the correct object when asked, carrying out the experiment, and reaching the required final state or placing the result where asked)? Answer with YES or NO only.
