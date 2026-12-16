@@ -162,6 +162,13 @@ class SkillAgent(AceSelfDistillAgent):
         self.counters.update(n_steps_with_skill=0, n_mask_events=0, n_repeat_steps=0, n_no_change=0,
                              n_teacher_calls=0, n_env_calls=0, n_env_hit=0, n_env_match=0)
 
+    # Environment hooks (experiments/textgame_skill_sd overrides them; these are the ALFWorld rules).
+    def state_of(self, info):
+        return state_key(self.location, info.get('inv'))
+
+    def delta_of(self, prev_observation, observation):
+        return delta(prev_observation, observation)
+
     def skills_for(self, j, s):
         texts = {x['text'] for x in self.skills.get(j, []) if (not self.state_retrieval or x['key'] == s)}
         return sorted(texts)
@@ -257,7 +264,7 @@ class SkillAgent(AceSelfDistillAgent):
     def generate_action(self, state_node, info=None):
         info = info or {}
         goal, valid = info.get('goal'), info.get('valid', [])
-        s = state_key(self.location, info.get('inv'))
+        s = self.state_of(info)
         sys_prompt, user_prompt, _ = self.get_prompts(state_node, info=info)
         candidates, proposal_raw = self.propose(sys_prompt, user_prompt, valid, goal)
         context = self._context(user_prompt)
@@ -298,7 +305,7 @@ class SkillAgent(AceSelfDistillAgent):
         """Call after env.step. Computes Δs, switches terms off (spec 3.5), moves the location key."""
         tr = self.trace[-1]
         s, action = tr['state_key'], tr['candidates'][tr['chosen']]
-        d = delta(prev_observation, observation)
+        d = self.delta_of(prev_observation, observation)
         off = []
         if did_not_work(d):
             self.counters['n_no_change'] += 1

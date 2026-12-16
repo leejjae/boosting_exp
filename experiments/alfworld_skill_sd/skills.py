@@ -61,7 +61,7 @@ def render_group(key, records, existing, mark_known=True, show_existing=True):
     return '\n'.join(lines)
 
 
-def build_prompts(goal, new_records, existing, rules45=True, outcome=None):
+def build_prompts(goal, new_records, existing, rules45=True, outcome=None, template=None):
     groups = OrderedDict()
     for r in new_records:
         groups.setdefault(r['key'], []).append(r)
@@ -75,7 +75,7 @@ def build_prompts(goal, new_records, existing, rules45=True, outcome=None):
     if cur:
         chunks.append(cur)
     out_line = '' if outcome is None else f"OUTCOME OF THIS ATTEMPT: {'success' if outcome else 'failure'}\n"
-    return [TEMPLATE.replace('{{rule4}}', RULE4 if rules45 else '').replace('{{rule5}}', RULE5 if rules45 else '')
+    return [(template or TEMPLATE).replace('{{rule4}}', RULE4 if rules45 else '').replace('{{rule5}}', RULE5 if rules45 else '')
             .replace('{{task}}', goal).replace('{{outcome}}', out_line).replace('{{groups}}', '\n\n'.join(c))
             for c in chunks]
 
@@ -131,16 +131,17 @@ def validate(items, new_records, trial):
     return kept, dropped
 
 
-def write_skills(cfg, goal, new_records, existing, trial, rules45=True, outcome=None):
+def write_skills(cfg, goal, new_records, existing, trial, rules45=True, outcome=None, template=None):
     """Returns (skills f_k, info dict with raw outputs and dropped sentences).
 
     The answer is read with experiments/writer_json.py (invalid escapes fixed, a cut answer keeps its complete
     objects; parse_modes logs how each answer was read) and may use WRITER_MAX_TOKENS (8192, was 4096). If the
     server gives no answer at that cap (context overflow), the call is repeated at 4096.
+    template: another writer prompt with the same {{...}} slots (experiments/textgame_skill_sd); default ALFWorld's.
     """
     if not new_records:
         return [], dict(prompts=[], raw=[], dropped=[], parse_failures=0, parse_modes=[], max_tokens=[])
-    prompts = build_prompts(goal, new_records, existing, rules45=rules45, outcome=outcome)
+    prompts = build_prompts(goal, new_records, existing, rules45=rules45, outcome=outcome, template=template)
     skills, raws, dropped, fails, modes, caps = [], [], [], 0, [], []
     for p in prompts:
         for cap in (WRITER_MAX_TOKENS, 4096):

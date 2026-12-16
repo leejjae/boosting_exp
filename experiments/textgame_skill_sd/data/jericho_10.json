@@ -1,0 +1,83 @@
+{
+ "bench": "jericho",
+ "description": "Jericho: the 10 games of the JitRL repository, 1 task each, 5 trials",
+ "jericho": "3.3.1",
+ "rom_source": "https://github.com/BYU-PCCL/z-machine-games/tree/master/jericho-game-suite",
+ "actor": "Qwen/Qwen3-32B-AWQ",
+ "seed": 42,
+ "max_steps": 50,
+ "eval_temperature": 0.7,
+ "eval_repeats": 5,
+ "tasks": [
+  {
+   "index": 0,
+   "game": "balances",
+   "rom": "balances.z5",
+   "sha256": "10e717578f85200c6aadc8149d95e43f7b6c09fb473770d309a0d6afe3b29538",
+   "max_score": 51
+  },
+  {
+   "index": 1,
+   "game": "deephome",
+   "rom": "deephome.z5",
+   "sha256": "fdae5bd090fda6fc1b0390051531190968e04355060153ad5b2ab6b75a387b31",
+   "max_score": 300
+  },
+  {
+   "index": 2,
+   "game": "detective",
+   "rom": "detective.z5",
+   "sha256": "f6b0b9b5f4ff8890ab481b11e63ea18350b43640c88a9b8c23d6a2b269f9a040",
+   "max_score": 360
+  },
+  {
+   "index": 3,
+   "game": "library",
+   "rom": "library.z5",
+   "sha256": "b3665eaf5e30520355a1f07657ffbd69e967ecb53942f86913d044e65fa30e11",
+   "max_score": 30
+  },
+  {
+   "index": 4,
+   "game": "ludicorp",
+   "rom": "ludicorp.z5",
+   "sha256": "b903da4b2f97117bea7814259a9df56d1e9b0f95d548c3a211dde2455e1fe2c8",
+   "max_score": 150
+  },
+  {
+   "index": 5,
+   "game": "pentari",
+   "rom": "pentari.z5",
+   "sha256": "bbc8b30fa17089166698ed22740ab15be179babebec5252d07eb5260f1aa1316",
+   "max_score": 70
+  },
+  {
+   "index": 6,
+   "game": "temple",
+   "rom": "temple.z5",
+   "sha256": "7378f6ce08153beb2f75b05054b70c4c4589a34c4f6f6295349115359dfb326f",
+   "max_score": 35
+  },
+  {
+   "index": 7,
+   "game": "zork1",
+   "rom": "zork1.z5",
+   "sha256": "0ae5ac229e79094ff368b6669356444af0f35e21d862a1baaa546989085c15fd",
+   "max_score": 350
+  },
+  {
+   "index": 8,
+   "game": "zork3",
+   "rom": "zork3.z5",
+   "sha256": "dce7e6f757fb8379dea9da9c13cdda5412ba03fa9b70d79fb6b8c7faf5970692",
+   "max_score": 7
+  },
+  {
+   "index": 9,
+   "game": "ztuu",
+   "rom": "ztuu.z5",
+   "sha256": "c5c120169e5b210dd462834439a76ba90e2c78f1c063af6caa9548eeebd7cee8",
+   "max_score": 100
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+You record facts about a text-based science experiment environment. Below are new records from one attempt at a task, grouped by state (the room where the action was taken). Each record is: action -> what the environment returned. "(no change)" means the environment returned the same thing as before or did not accept the command. Lines under "after:" are what came next in the same attempt.
+
+Write short skill sentences. Each sentence has one of three types:
+- present: an object or content confirmed at this state. e.g. "the kitchen has a stove and a metal pot."
+- no_effect: an action that had no effect here, and its reaction. e.g. "focus on lead here gives no change."
+- sequence: what actually followed an action, or an order that was needed. e.g. "activate stove with the metal pot on it makes the water in the pot heat up."
+
+Rules:
+1. One sentence = one claim about one object or one action.
+2. Use the exact object names and action strings.
+3. Do not judge. Never write "succeeded", "failed", "wrong", "good", "should". Write only what happened.
+{{rule4}}{{rule5}}
+TASK: {{task}}
+{{outcome}}
+{{groups}}
+
+Output JSON only:
+{"skills": [{"key": "<state exactly as written after [state: ...]>", "type": "present|no_effect|sequence", "text": "...", "evidence": [<record numbers>]}]}

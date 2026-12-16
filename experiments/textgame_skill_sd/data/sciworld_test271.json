@@ -1,0 +1,1638 @@
+{
+ "bench": "sciworld",
+ "description": "ScienceWorld 1.2.3 (easy): 30 task types x first 10 test variations, all where fewer, 5 trials",
+ "simplification": "easy",
+ "actor": "Qwen/Qwen3-32B-AWQ",
+ "seed": 42,
+ "max_steps": 50,
+ "eval_temperature": 0.7,
+ "eval_repeats": 5,
+ "tasks": [
+  {
+   "index": 0,
+   "task_name": "boil",
+   "task_num": 0,
+   "variation": 21
+  },
+  {
+   "index": 1,
+   "task_name": "boil",
+   "task_num": 0,
+   "variation": 22
+  },
+  {
+   "index": 2,
+   "task_name": "boil",
+   "task_num": 0,
+   "variation": 23
+  },
+  {
+   "index": 3,
+   "task_name": "boil",
+   "task_num": 0,
+   "variation": 24
+  },
+  {
+   "index": 4,
+   "task_name": "boil",
+   "task_num": 0,
+   "variation": 25
+  },
+  {
+   "index": 5,
+   "task_name": "boil",
+   "task_num": 0,
+   "variation": 26
+  },
+  {
+   "index": 6,
+   "task_name": "boil",
+   "task_num": 0,
+   "variation": 27
+  },
+  {
+   "index": 7,
+   "task_name": "boil",
+   "task_num": 0,
+   "variation": 28
+  },
+  {
+   "index": 8,
+   "task_name": "boil",
+   "task_num": 0,
+   "variation": 29
+  },
+  {
+   "index": 9,
+   "task_name": "change-the-state-of-matter-of",
+   "task_num": 1,
+   "variation": 21
+  },
+  {
+   "index": 10,
+   "task_name": "change-the-state-of-matter-of",
+   "task_num": 1,
+   "variation": 22
+  },
+  {
+   "index": 11,
+   "task_name": "change-the-state-of-matter-of",
+   "task_num": 1,
+   "variation": 23
+  },
+  {
+   "index": 12,
+   "task_name": "change-the-state-of-matter-of",
+   "task_num": 1,
+   "variation": 24
+  },
+  {
+   "index": 13,
+   "task_name": "change-the-state-of-matter-of",
+   "task_num": 1,
+   "variation": 25
+  },
+  {
+   "index": 14,
+   "task_name": "change-the-state-of-matter-of",
+   "task_num": 1,
+   "variation": 26
+  },
+  {
+   "index": 15,
+   "task_name": "change-the-state-of-matter-of",
+   "task_num": 1,
+   "variation": 27
+  },
+  {
+   "index": 16,
+   "task_name": "change-the-state-of-matter-of",
+   "task_num": 1,
+   "variation": 28
+  },
+  {
+   "index": 17,
+   "task_name": "change-the-state-of-matter-of",
+   "task_num": 1,
+   "variation": 29
+  },
+  {
+   "index": 18,
+   "task_name": "chemistry-mix",
+   "task_num": 2,
+   "variation": 24
+  },
+  {
+   "index": 19,
+   "task_name": "chemistry-mix",
+   "task_num": 2,
+   "variation": 25
+  },
+  {
+   "index": 20,
+   "task_name": "chemistry-mix",
+   "task_num": 2,
+   "variation": 26
+  },
+  {
+   "index": 21,
+   "task_name": "chemistry-mix",
+   "task_num": 2,
+   "variation": 27
+  },
+  {
+   "index": 22,
+   "task_name": "chemistry-mix",
+   "task_num": 2,
+   "variation": 28
+  },
+  {
+   "index": 23,
+   "task_name": "chemistry-mix",
+   "task_num": 2,
+   "variation": 29
+  },
+  {
+   "index": 24,
+   "task_name": "chemistry-mix",
+   "task_num": 2,
+   "variation": 30
+  },
+  {
+   "index": 25,
+   "task_name": "chemistry-mix",
+   "task_num": 2,
+   "variation": 31
+  },
+  {
+   "index": 26,
+   "task_name": "chemistry-mix-paint-secondary-color",
+   "task_num": 3,
+   "variation": 27
+  },
+  {
+   "index": 27,
+   "task_name": "chemistry-mix-paint-secondary-color",
+   "task_num": 3,
+   "variation": 28
+  },
+  {
+   "index": 28,
+   "task_name": "chemistry-mix-paint-secondary-color",
+   "task_num": 3,
+   "variation": 29
+  },
+  {
+   "index": 29,
+   "task_name": "chemistry-mix-paint-secondary-color",
+   "task_num": 3,
+   "variation": 30
+  },
+  {
+   "index": 30,
+   "task_name": "chemistry-mix-paint-secondary-color",
+   "task_num": 3,
+   "variation": 31
+  },
+  {
+   "index": 31,
+   "task_name": "chemistry-mix-paint-secondary-color",
+   "task_num": 3,
+   "variation": 32
+  },
+  {
+   "index": 32,
+   "task_name": "chemistry-mix-paint-secondary-color",
+   "task_num": 3,
+   "variation": 33
+  },
+  {
+   "index": 33,
+   "task_name": "chemistry-mix-paint-secondary-color",
+   "task_num": 3,
+   "variation": 34
+  },
+  {
+   "index": 34,
+   "task_name": "chemistry-mix-paint-secondary-color",
+   "task_num": 3,
+   "variation": 35
+  },
+  {
+   "index": 35,
+   "task_name": "chemistry-mix-paint-tertiary-color",
+   "task_num": 4,
+   "variation": 27
+  },
+  {
+   "index": 36,
+   "task_name": "chemistry-mix-paint-tertiary-color",
+   "task_num": 4,
+   "variation": 28
+  },
+  {
+   "index": 37,
+   "task_name": "chemistry-mix-paint-tertiary-color",
+   "task_num": 4,
+   "variation": 29
+  },
+  {
+   "index": 38,
+   "task_name": "chemistry-mix-paint-tertiary-color",
+   "task_num": 4,
+   "variation": 30
+  },
+  {
+   "index": 39,
+   "task_name": "chemistry-mix-paint-tertiary-color",
+   "task_num": 4,
+   "variation": 31
+  },
+  {
+   "index": 40,
+   "task_name": "chemistry-mix-paint-tertiary-color",
+   "task_num": 4,
+   "variation": 32
+  },
+  {
+   "index": 41,
+   "task_name": "chemistry-mix-paint-tertiary-color",
+   "task_num": 4,
+   "variation": 33
+  },
+  {
+   "index": 42,
+   "task_name": "chemistry-mix-paint-tertiary-color",
+   "task_num": 4,
+   "variation": 34
+  },
+  {
+   "index": 43,
+   "task_name": "chemistry-mix-paint-tertiary-color",
+   "task_num": 4,
+   "variation": 35
+  },
+  {
+   "index": 44,
+   "task_name": "find-animal",
+   "task_num": 5,
+   "variation": 225
+  },
+  {
+   "index": 45,
+   "task_name": "find-animal",
+   "task_num": 5,
+   "variation": 226
+  },
+  {
+   "index": 46,
+   "task_name": "find-animal",
+   "task_num": 5,
+   "variation": 227
+  },
+  {
+   "index": 47,
+   "task_name": "find-animal",
+   "task_num": 5,
+   "variation": 228
+  },
+  {
+   "index": 48,
+   "task_name": "find-animal",
+   "task_num": 5,
+   "variation": 229
+  },
+  {
+   "index": 49,
+   "task_name": "find-animal",
+   "task_num": 5,
+   "variation": 230
+  },
+  {
+   "index": 50,
+   "task_name": "find-animal",
+   "task_num": 5,
+   "variation": 231
+  },
+  {
+   "index": 51,
+   "task_name": "find-animal",
+   "task_num": 5,
+   "variation": 232
+  },
+  {
+   "index": 52,
+   "task_name": "find-animal",
+   "task_num": 5,
+   "variation": 233
+  },
+  {
+   "index": 53,
+   "task_name": "find-animal",
+   "task_num": 5,
+   "variation": 234
+  },
+  {
+   "index": 54,
+   "task_name": "find-living-thing",
+   "task_num": 6,
+   "variation": 225
+  },
+  {
+   "index": 55,
+   "task_name": "find-living-thing",
+   "task_num": 6,
+   "variation": 226
+  },
+  {
+   "index": 56,
+   "task_name": "find-living-thing",
+   "task_num": 6,
+   "variation": 227
+  },
+  {
+   "index": 57,
+   "task_name": "find-living-thing",
+   "task_num": 6,
+   "variation": 228
+  },
+  {
+   "index": 58,
+   "task_name": "find-living-thing",
+   "task_num": 6,
+   "variation": 229
+  },
+  {
+   "index": 59,
+   "task_name": "find-living-thing",
+   "task_num": 6,
+   "variation": 230
+  },
+  {
+   "index": 60,
+   "task_name": "find-living-thing",
+   "task_num": 6,
+   "variation": 231
+  },
+  {
+   "index": 61,
+   "task_name": "find-living-thing",
+   "task_num": 6,
+   "variation": 232
+  },
+  {
+   "index": 62,
+   "task_name": "find-living-thing",
+   "task_num": 6,
+   "variation": 233
+  },
+  {
+   "index": 63,
+   "task_name": "find-living-thing",
+   "task_num": 6,
+   "variation": 234
+  },
+  {
+   "index": 64,
+   "task_name": "find-non-living-thing",
+   "task_num": 7,
+   "variation": 225
+  },
+  {
+   "index": 65,
+   "task_name": "find-non-living-thing",
+   "task_num": 7,
+   "variation": 226
+  },
+  {
+   "index": 66,
+   "task_name": "find-non-living-thing",
+   "task_num": 7,
+   "variation": 227
+  },
+  {
+   "index": 67,
+   "task_name": "find-non-living-thing",
+   "task_num": 7,
+   "variation": 228
+  },
+  {
+   "index": 68,
+   "task_name": "find-non-living-thing",
+   "task_num": 7,
+   "variation": 229
+  },
+  {
+   "index": 69,
+   "task_name": "find-non-living-thing",
+   "task_num": 7,
+   "variation": 230
+  },
+  {
+   "index": 70,
+   "task_name": "find-non-living-thing",
+   "task_num": 7,
+   "variation": 231
+  },
+  {
+   "index": 71,
+   "task_name": "find-non-living-thing",
+   "task_num": 7,
+   "variation": 232
+  },
+  {
+   "index": 72,
+   "task_name": "find-non-living-thing",
+   "task_num": 7,
+   "variation": 233
+  },
+  {
+   "index": 73,
+   "task_name": "find-non-living-thing",
+   "task_num": 7,
+   "variation": 234
+  },
+  {
+   "index": 74,
+   "task_name": "find-plant",
+   "task_num": 8,
+   "variation": 225
+  },
+  {
+   "index": 75,
+   "task_name": "find-plant",
+   "task_num": 8,
+   "variation": 226
+  },
+  {
+   "index": 76,
+   "task_name": "find-plant",
+   "task_num": 8,
+   "variation": 227
+  },
+  {
+   "index": 77,
+   "task_name": "find-plant",
+   "task_num": 8,
+   "variation": 228
+  },
+  {
+   "index": 78,
+   "task_name": "find-plant",
+   "task_num": 8,
+   "variation": 229
+  },
+  {
+   "index": 79,
+   "task_name": "find-plant",
+   "task_num": 8,
+   "variation": 230
+  },
+  {
+   "index": 80,
+   "task_name": "find-plant",
+   "task_num": 8,
+   "variation": 231
+  },
+  {
+   "index": 81,
+   "task_name": "find-plant",
+   "task_num": 8,
+   "variation": 232
+  },
+  {
+   "index": 82,
+   "task_name": "find-plant",
+   "task_num": 8,
+   "variation": 233
+  },
+  {
+   "index": 83,
+   "task_name": "find-plant",
+   "task_num": 8,
+   "variation": 234
+  },
+  {
+   "index": 84,
+   "task_name": "freeze",
+   "task_num": 9,
+   "variation": 21
+  },
+  {
+   "index": 85,
+   "task_name": "freeze",
+   "task_num": 9,
+   "variation": 22
+  },
+  {
+   "index": 86,
+   "task_name": "freeze",
+   "task_num": 9,
+   "variation": 23
+  },
+  {
+   "index": 87,
+   "task_name": "freeze",
+   "task_num": 9,
+   "variation": 24
+  },
+  {
+   "index": 88,
+   "task_name": "freeze",
+   "task_num": 9,
+   "variation": 25
+  },
+  {
+   "index": 89,
+   "task_name": "freeze",
+   "task_num": 9,
+   "variation": 26
+  },
+  {
+   "index": 90,
+   "task_name": "freeze",
+   "task_num": 9,
+   "variation": 27
+  },
+  {
+   "index": 91,
+   "task_name": "freeze",
+   "task_num": 9,
+   "variation": 28
+  },
+  {
+   "index": 92,
+   "task_name": "freeze",
+   "task_num": 9,
+   "variation": 29
+  },
+  {
+   "index": 93,
+   "task_name": "grow-fruit",
+   "task_num": 10,
+   "variation": 93
+  },
+  {
+   "index": 94,
+   "task_name": "grow-fruit",
+   "task_num": 10,
+   "variation": 94
+  },
+  {
+   "index": 95,
+   "task_name": "grow-fruit",
+   "task_num": 10,
+   "variation": 95
+  },
+  {
+   "index": 96,
+   "task_name": "grow-fruit",
+   "task_num": 10,
+   "variation": 96
+  },
+  {
+   "index": 97,
+   "task_name": "grow-fruit",
+   "task_num": 10,
+   "variation": 97
+  },
+  {
+   "index": 98,
+   "task_name": "grow-fruit",
+   "task_num": 10,
+   "variation": 98
+  },
+  {
+   "index": 99,
+   "task_name": "grow-fruit",
+   "task_num": 10,
+   "variation": 99
+  },
+  {
+   "index": 100,
+   "task_name": "grow-fruit",
+   "task_num": 10,
+   "variation": 100
+  },
+  {
+   "index": 101,
+   "task_name": "grow-fruit",
+   "task_num": 10,
+   "variation": 101
+  },
+  {
+   "index": 102,
+   "task_name": "grow-fruit",
+   "task_num": 10,
+   "variation": 102
+  },
+  {
+   "index": 103,
+   "task_name": "grow-plant",
+   "task_num": 11,
+   "variation": 93
+  },
+  {
+   "index": 104,
+   "task_name": "grow-plant",
+   "task_num": 11,
+   "variation": 94
+  },
+  {
+   "index": 105,
+   "task_name": "grow-plant",
+   "task_num": 11,
+   "variation": 95
+  },
+  {
+   "index": 106,
+   "task_name": "grow-plant",
+   "task_num": 11,
+   "variation": 96
+  },
+  {
+   "index": 107,
+   "task_name": "grow-plant",
+   "task_num": 11,
+   "variation": 97
+  },
+  {
+   "index": 108,
+   "task_name": "grow-plant",
+   "task_num": 11,
+   "variation": 98
+  },
+  {
+   "index": 109,
+   "task_name": "grow-plant",
+   "task_num": 11,
+   "variation": 99
+  },
+  {
+   "index": 110,
+   "task_name": "grow-plant",
+   "task_num": 11,
+   "variation": 100
+  },
+  {
+   "index": 111,
+   "task_name": "grow-plant",
+   "task_num": 11,
+   "variation": 101
+  },
+  {
+   "index": 112,
+   "task_name": "grow-plant",
+   "task_num": 11,
+   "variation": 102
+  },
+  {
+   "index": 113,
+   "task_name": "identify-life-stages-1",
+   "task_num": 12,
+   "variation": 9
+  },
+  {
+   "index": 114,
+   "task_name": "identify-life-stages-1",
+   "task_num": 12,
+   "variation": 10
+  },
+  {
+   "index": 115,
+   "task_name": "identify-life-stages-1",
+   "task_num": 12,
+   "variation": 11
+  },
+  {
+   "index": 116,
+   "task_name": "identify-life-stages-1",
+   "task_num": 12,
+   "variation": 12
+  },
+  {
+   "index": 117,
+   "task_name": "identify-life-stages-1",
+   "task_num": 12,
+   "variation": 13
+  },
+  {
+   "index": 118,
+   "task_name": "identify-life-stages-2",
+   "task_num": 13,
+   "variation": 6
+  },
+  {
+   "index": 119,
+   "task_name": "identify-life-stages-2",
+   "task_num": 13,
+   "variation": 7
+  },
+  {
+   "index": 120,
+   "task_name": "identify-life-stages-2",
+   "task_num": 13,
+   "variation": 8
+  },
+  {
+   "index": 121,
+   "task_name": "identify-life-stages-2",
+   "task_num": 13,
+   "variation": 9
+  },
+  {
+   "index": 122,
+   "task_name": "inclined-plane-determine-angle",
+   "task_num": 14,
+   "variation": 126
+  },
+  {
+   "index": 123,
+   "task_name": "inclined-plane-determine-angle",
+   "task_num": 14,
+   "variation": 127
+  },
+  {
+   "index": 124,
+   "task_name": "inclined-plane-determine-angle",
+   "task_num": 14,
+   "variation": 128
+  },
+  {
+   "index": 125,
+   "task_name": "inclined-plane-determine-angle",
+   "task_num": 14,
+   "variation": 129
+  },
+  {
+   "index": 126,
+   "task_name": "inclined-plane-determine-angle",
+   "task_num": 14,
+   "variation": 130
+  },
+  {
+   "index": 127,
+   "task_name": "inclined-plane-determine-angle",
+   "task_num": 14,
+   "variation": 131
+  },
+  {
+   "index": 128,
+   "task_name": "inclined-plane-determine-angle",
+   "task_num": 14,
+   "variation": 132
+  },
+  {
+   "index": 129,
+   "task_name": "inclined-plane-determine-angle",
+   "task_num": 14,
+   "variation": 133
+  },
+  {
+   "index": 130,
+   "task_name": "inclined-plane-determine-angle",
+   "task_num": 14,
+   "variation": 134
+  },
+  {
+   "index": 131,
+   "task_name": "inclined-plane-determine-angle",
+   "task_num": 14,
+   "variation": 135
+  },
+  {
+   "index": 132,
+   "task_name": "inclined-plane-friction-named-surfaces",
+   "task_num": 15,
+   "variation": 1038
+  },
+  {
+   "index": 133,
+   "task_name": "inclined-plane-friction-named-surfaces",
+   "task_num": 15,
+   "variation": 1039
+  },
+  {
+   "index": 134,
+   "task_name": "inclined-plane-friction-named-surfaces",
+   "task_num": 15,
+   "variation": 1040
+  },
+  {
+   "index": 135,
+   "task_name": "inclined-plane-friction-named-surfaces",
+   "task_num": 15,
+   "variation": 1041
+  },
+  {
+   "index": 136,
+   "task_name": "inclined-plane-friction-named-surfaces",
+   "task_num": 15,
+   "variation": 1042
+  },
+  {
+   "index": 137,
+   "task_name": "inclined-plane-friction-named-surfaces",
+   "task_num": 15,
+   "variation": 1043
+  },
+  {
+   "index": 138,
+   "task_name": "inclined-plane-friction-named-surfaces",
+   "task_num": 15,
+   "variation": 1044
+  },
+  {
+   "index": 139,
+   "task_name": "inclined-plane-friction-named-surfaces",
+   "task_num": 15,
+   "variation": 1045
+  },
+  {
+   "index": 140,
+   "task_name": "inclined-plane-friction-named-surfaces",
+   "task_num": 15,
+   "variation": 1046
+  },
+  {
+   "index": 141,
+   "task_name": "inclined-plane-friction-named-surfaces",
+   "task_num": 15,
+   "variation": 1047
+  },
+  {
+   "index": 142,
+   "task_name": "inclined-plane-friction-unnamed-surfaces",
+   "task_num": 16,
+   "variation": 120
+  },
+  {
+   "index": 143,
+   "task_name": "inclined-plane-friction-unnamed-surfaces",
+   "task_num": 16,
+   "variation": 121
+  },
+  {
+   "index": 144,
+   "task_name": "inclined-plane-friction-unnamed-surfaces",
+   "task_num": 16,
+   "variation": 122
+  },
+  {
+   "index": 145,
+   "task_name": "inclined-plane-friction-unnamed-surfaces",
+   "task_num": 16,
+   "variation": 123
+  },
+  {
+   "index": 146,
+   "task_name": "inclined-plane-friction-unnamed-surfaces",
+   "task_num": 16,
+   "variation": 124
+  },
+  {
+   "index": 147,
+   "task_name": "inclined-plane-friction-unnamed-surfaces",
+   "task_num": 16,
+   "variation": 125
+  },
+  {
+   "index": 148,
+   "task_name": "inclined-plane-friction-unnamed-surfaces",
+   "task_num": 16,
+   "variation": 126
+  },
+  {
+   "index": 149,
+   "task_name": "inclined-plane-friction-unnamed-surfaces",
+   "task_num": 16,
+   "variation": 127
+  },
+  {
+   "index": 150,
+   "task_name": "inclined-plane-friction-unnamed-surfaces",
+   "task_num": 16,
+   "variation": 128
+  },
+  {
+   "index": 151,
+   "task_name": "inclined-plane-friction-unnamed-surfaces",
+   "task_num": 16,
+   "variation": 129
+  },
+  {
+   "index": 152,
+   "task_name": "lifespan-longest-lived",
+   "task_num": 17,
+   "variation": 93
+  },
+  {
+   "index": 153,
+   "task_name": "lifespan-longest-lived",
+   "task_num": 17,
+   "variation": 94
+  },
+  {
+   "index": 154,
+   "task_name": "lifespan-longest-lived",
+   "task_num": 17,
+   "variation": 95
+  },
+  {
+   "index": 155,
+   "task_name": "lifespan-longest-lived",
+   "task_num": 17,
+   "variation": 96
+  },
+  {
+   "index": 156,
+   "task_name": "lifespan-longest-lived",
+   "task_num": 17,
+   "variation": 97
+  },
+  {
+   "index": 157,
+   "task_name": "lifespan-longest-lived",
+   "task_num": 17,
+   "variation": 98
+  },
+  {
+   "index": 158,
+   "task_name": "lifespan-longest-lived",
+   "task_num": 17,
+   "variation": 99
+  },
+  {
+   "index": 159,
+   "task_name": "lifespan-longest-lived",
+   "task_num": 17,
+   "variation": 100
+  },
+  {
+   "index": 160,
+   "task_name": "lifespan-longest-lived",
+   "task_num": 17,
+   "variation": 101
+  },
+  {
+   "index": 161,
+   "task_name": "lifespan-longest-lived",
+   "task_num": 17,
+   "variation": 102
+  },
+  {
+   "index": 162,
+   "task_name": "lifespan-longest-lived-then-shortest-lived",
+   "task_num": 18,
+   "variation": 93
+  },
+  {
+   "index": 163,
+   "task_name": "lifespan-longest-lived-then-shortest-lived",
+   "task_num": 18,
+   "variation": 94
+  },
+  {
+   "index": 164,
+   "task_name": "lifespan-longest-lived-then-shortest-lived",
+   "task_num": 18,
+   "variation": 95
+  },
+  {
+   "index": 165,
+   "task_name": "lifespan-longest-lived-then-shortest-lived",
+   "task_num": 18,
+   "variation": 96
+  },
+  {
+   "index": 166,
+   "task_name": "lifespan-longest-lived-then-shortest-lived",
+   "task_num": 18,
+   "variation": 97
+  },
+  {
+   "index": 167,
+   "task_name": "lifespan-longest-lived-then-shortest-lived",
+   "task_num": 18,
+   "variation": 98
+  },
+  {
+   "index": 168,
+   "task_name": "lifespan-longest-lived-then-shortest-lived",
+   "task_num": 18,
+   "variation": 99
+  },
+  {
+   "index": 169,
+   "task_name": "lifespan-longest-lived-then-shortest-lived",
+   "task_num": 18,
+   "variation": 100
+  },
+  {
+   "index": 170,
+   "task_name": "lifespan-longest-lived-then-shortest-lived",
+   "task_num": 18,
+   "variation": 101
+  },
+  {
+   "index": 171,
+   "task_name": "lifespan-longest-lived-then-shortest-lived",
+   "task_num": 18,
+   "variation": 102
+  },
+  {
+   "index": 172,
+   "task_name": "lifespan-shortest-lived",
+   "task_num": 19,
+   "variation": 93
+  },
+  {
+   "index": 173,
+   "task_name": "lifespan-shortest-lived",
+   "task_num": 19,
+   "variation": 94
+  },
+  {
+   "index": 174,
+   "task_name": "lifespan-shortest-lived",
+   "task_num": 19,
+   "variation": 95
+  },
+  {
+   "index": 175,
+   "task_name": "lifespan-shortest-lived",
+   "task_num": 19,
+   "variation": 96
+  },
+  {
+   "index": 176,
+   "task_name": "lifespan-shortest-lived",
+   "task_num": 19,
+   "variation": 97
+  },
+  {
+   "index": 177,
+   "task_name": "lifespan-shortest-lived",
+   "task_num": 19,
+   "variation": 98
+  },
+  {
+   "index": 178,
+   "task_name": "lifespan-shortest-lived",
+   "task_num": 19,
+   "variation": 99
+  },
+  {
+   "index": 179,
+   "task_name": "lifespan-shortest-lived",
+   "task_num": 19,
+   "variation": 100
+  },
+  {
+   "index": 180,
+   "task_name": "lifespan-shortest-lived",
+   "task_num": 19,
+   "variation": 101
+  },
+  {
+   "index": 181,
+   "task_name": "lifespan-shortest-lived",
+   "task_num": 19,
+   "variation": 102
+  },
+  {
+   "index": 182,
+   "task_name": "measure-melting-point-known-substance",
+   "task_num": 20,
+   "variation": 327
+  },
+  {
+   "index": 183,
+   "task_name": "measure-melting-point-known-substance",
+   "task_num": 20,
+   "variation": 328
+  },
+  {
+   "index": 184,
+   "task_name": "measure-melting-point-known-substance",
+   "task_num": 20,
+   "variation": 329
+  },
+  {
+   "index": 185,
+   "task_name": "measure-melting-point-known-substance",
+   "task_num": 20,
+   "variation": 330
+  },
+  {
+   "index": 186,
+   "task_name": "measure-melting-point-known-substance",
+   "task_num": 20,
+   "variation": 331
+  },
+  {
+   "index": 187,
+   "task_name": "measure-melting-point-known-substance",
+   "task_num": 20,
+   "variation": 332
+  },
+  {
+   "index": 188,
+   "task_name": "measure-melting-point-known-substance",
+   "task_num": 20,
+   "variation": 333
+  },
+  {
+   "index": 189,
+   "task_name": "measure-melting-point-known-substance",
+   "task_num": 20,
+   "variation": 334
+  },
+  {
+   "index": 190,
+   "task_name": "measure-melting-point-known-substance",
+   "task_num": 20,
+   "variation": 335
+  },
+  {
+   "index": 191,
+   "task_name": "measure-melting-point-known-substance",
+   "task_num": 20,
+   "variation": 336
+  },
+  {
+   "index": 192,
+   "task_name": "measure-melting-point-unknown-substance",
+   "task_num": 21,
+   "variation": 225
+  },
+  {
+   "index": 193,
+   "task_name": "measure-melting-point-unknown-substance",
+   "task_num": 21,
+   "variation": 226
+  },
+  {
+   "index": 194,
+   "task_name": "measure-melting-point-unknown-substance",
+   "task_num": 21,
+   "variation": 227
+  },
+  {
+   "index": 195,
+   "task_name": "measure-melting-point-unknown-substance",
+   "task_num": 21,
+   "variation": 228
+  },
+  {
+   "index": 196,
+   "task_name": "measure-melting-point-unknown-substance",
+   "task_num": 21,
+   "variation": 229
+  },
+  {
+   "index": 197,
+   "task_name": "measure-melting-point-unknown-substance",
+   "task_num": 21,
+   "variation": 230
+  },
+  {
+   "index": 198,
+   "task_name": "measure-melting-point-unknown-substance",
+   "task_num": 21,
+   "variation": 231
+  },
+  {
+   "index": 199,
+   "task_name": "measure-melting-point-unknown-substance",
+   "task_num": 21,
+   "variation": 232
+  },
+  {
+   "index": 200,
+   "task_name": "measure-melting-point-unknown-substance",
+   "task_num": 21,
+   "variation": 233
+  },
+  {
+   "index": 201,
+   "task_name": "measure-melting-point-unknown-substance",
+   "task_num": 21,
+   "variation": 234
+  },
+  {
+   "index": 202,
+   "task_name": "melt",
+   "task_num": 22,
+   "variation": 21
+  },
+  {
+   "index": 203,
+   "task_name": "melt",
+   "task_num": 22,
+   "variation": 22
+  },
+  {
+   "index": 204,
+   "task_name": "melt",
+   "task_num": 22,
+   "variation": 23
+  },
+  {
+   "index": 205,
+   "task_name": "melt",
+   "task_num": 22,
+   "variation": 24
+  },
+  {
+   "index": 206,
+   "task_name": "melt",
+   "task_num": 22,
+   "variation": 25
+  },
+  {
+   "index": 207,
+   "task_name": "melt",
+   "task_num": 22,
+   "variation": 26
+  },
+  {
+   "index": 208,
+   "task_name": "melt",
+   "task_num": 22,
+   "variation": 27
+  },
+  {
+   "index": 209,
+   "task_name": "melt",
+   "task_num": 22,
+   "variation": 28
+  },
+  {
+   "index": 210,
+   "task_name": "melt",
+   "task_num": 22,
+   "variation": 29
+  },
+  {
+   "index": 211,
+   "task_name": "mendelian-genetics-known-plant",
+   "task_num": 23,
+   "variation": 90
+  },
+  {
+   "index": 212,
+   "task_name": "mendelian-genetics-known-plant",
+   "task_num": 23,
+   "variation": 91
+  },
+  {
+   "index": 213,
+   "task_name": "mendelian-genetics-known-plant",
+   "task_num": 23,
+   "variation": 92
+  },
+  {
+   "index": 214,
+   "task_name": "mendelian-genetics-known-plant",
+   "task_num": 23,
+   "variation": 93
+  },
+  {
+   "index": 215,
+   "task_name": "mendelian-genetics-known-plant",
+   "task_num": 23,
+   "variation": 94
+  },
+  {
+   "index": 216,
+   "task_name": "mendelian-genetics-known-plant",
+   "task_num": 23,
+   "variation": 95
+  },
+  {
+   "index": 217,
+   "task_name": "mendelian-genetics-known-plant",
+   "task_num": 23,
+   "variation": 96
+  },
+  {
+   "index": 218,
+   "task_name": "mendelian-genetics-known-plant",
+   "task_num": 23,
+   "variation": 97
+  },
+  {
+   "index": 219,
+   "task_name": "mendelian-genetics-known-plant",
+   "task_num": 23,
+   "variation": 98
+  },
+  {
+   "index": 220,
+   "task_name": "mendelian-genetics-known-plant",
+   "task_num": 23,
+   "variation": 99
+  },
+  {
+   "index": 221,
+   "task_name": "mendelian-genetics-unknown-plant",
+   "task_num": 24,
+   "variation": 360
+  },
+  {
+   "index": 222,
+   "task_name": "mendelian-genetics-unknown-plant",
+   "task_num": 24,
+   "variation": 361
+  },
+  {
+   "index": 223,
+   "task_name": "mendelian-genetics-unknown-plant",
+   "task_num": 24,
+   "variation": 362
+  },
+  {
+   "index": 224,
+   "task_name": "mendelian-genetics-unknown-plant",
+   "task_num": 24,
+   "variation": 363
+  },
+  {
+   "index": 225,
+   "task_name": "mendelian-genetics-unknown-plant",
+   "task_num": 24,
+   "variation": 364
+  },
+  {
+   "index": 226,
+   "task_name": "mendelian-genetics-unknown-plant",
+   "task_num": 24,
+   "variation": 365
+  },
+  {
+   "index": 227,
+   "task_name": "mendelian-genetics-unknown-plant",
+   "task_num": 24,
+   "variation": 366
+  },
+  {
+   "index": 228,
+   "task_name": "mendelian-genetics-unknown-plant",
+   "task_num": 24,
+   "variation": 367
+  },
+  {
+   "index": 229,
+   "task_name": "mendelian-genetics-unknown-plant",
+   "task_num": 24,
+   "variation": 368
+  },
+  {
+   "index": 230,
+   "task_name": "mendelian-genetics-unknown-plant",
+   "task_num": 24,
+   "variation": 369
+  },
+  {
+   "index": 231,
+   "task_name": "power-component",
+   "task_num": 25,
+   "variation": 15
+  },
+  {
+   "index": 232,
+   "task_name": "power-component",
+   "task_num": 25,
+   "variation": 16
+  },
+  {
+   "index": 233,
+   "task_name": "power-component",
+   "task_num": 25,
+   "variation": 17
+  },
+  {
+   "index": 234,
+   "task_name": "power-component",
+   "task_num": 25,
+   "variation": 18
+  },
+  {
+   "index": 235,
+   "task_name": "power-component",
+   "task_num": 25,
+   "variation": 19
+  },
+  {
+   "index": 236,
+   "task_name": "power-component-renewable-vs-nonrenewable-energy",
+   "task_num": 26,
+   "variation": 15
+  },
+  {
+   "index": 237,
+   "task_name": "power-component-renewable-vs-nonrenewable-energy",
+   "task_num": 26,
+   "variation": 16
+  },
+  {
+   "index": 238,
+   "task_name": "power-component-renewable-vs-nonrenewable-energy",
+   "task_num": 26,
+   "variation": 17
+  },
+  {
+   "index": 239,
+   "task_name": "power-component-renewable-vs-nonrenewable-energy",
+   "task_num": 26,
+   "variation": 18
+  },
+  {
+   "index": 240,
+   "task_name": "power-component-renewable-vs-nonrenewable-energy",
+   "task_num": 26,
+   "variation": 19
+  },
+  {
+   "index": 241,
+   "task_name": "test-conductivity",
+   "task_num": 27,
+   "variation": 675
+  },
+  {
+   "index": 242,
+   "task_name": "test-conductivity",
+   "task_num": 27,
+   "variation": 676
+  },
+  {
+   "index": 243,
+   "task_name": "test-conductivity",
+   "task_num": 27,
+   "variation": 677
+  },
+  {
+   "index": 244,
+   "task_name": "test-conductivity",
+   "task_num": 27,
+   "variation": 678
+  },
+  {
+   "index": 245,
+   "task_name": "test-conductivity",
+   "task_num": 27,
+   "variation": 679
+  },
+  {
+   "index": 246,
+   "task_name": "test-conductivity",
+   "task_num": 27,
+   "variation": 680
+  },
+  {
+   "index": 247,
+   "task_name": "test-conductivity",
+   "task_num": 27,
+   "variation": 681
+  },
+  {
+   "index": 248,
+   "task_name": "test-conductivity",
+   "task_num": 27,
+   "variation": 682
+  },
+  {
+   "index": 249,
+   "task_name": "test-conductivity",
+   "task_num": 27,
+   "variation": 683
+  },
+  {
+   "index": 250,
+   "task_name": "test-conductivity",
+   "task_num": 27,
+   "variation": 684
+  },
+  {
+   "index": 251,
+   "task_name": "test-conductivity-of-unknown-substances",
+   "task_num": 28,
+   "variation": 450
+  },
+  {
+   "index": 252,
+   "task_name": "test-conductivity-of-unknown-substances",
+   "task_num": 28,
+   "variation": 451
+  },
+  {
+   "index": 253,
+   "task_name": "test-conductivity-of-unknown-substances",
+   "task_num": 28,
+   "variation": 452
+  },
+  {
+   "index": 254,
+   "task_name": "test-conductivity-of-unknown-substances",
+   "task_num": 28,
+   "variation": 453
+  },
+  {
+   "index": 255,
+   "task_name": "test-conductivity-of-unknown-substances",
+   "task_num": 28,
+   "variation": 454
+  },
+  {
+   "index": 256,
+   "task_name": "test-conductivity-of-unknown-substances",
+   "task_num": 28,
+   "variation": 455
+  },
+  {
+   "index": 257,
+   "task_name": "test-conductivity-of-unknown-substances",
+   "task_num": 28,
+   "variation": 456
+  },
+  {
+   "index": 258,
+   "task_name": "test-conductivity-of-unknown-substances",
+   "task_num": 28,
+   "variation": 457
+  },
+  {
+   "index": 259,
+   "task_name": "test-conductivity-of-unknown-substances",
+   "task_num": 28,
+   "variation": 458
+  },
+  {
+   "index": 260,
+   "task_name": "test-conductivity-of-unknown-substances",
+   "task_num": 28,
+   "variation": 459
+  },
+  {
+   "index": 261,
+   "task_name": "use-thermometer",
+   "task_num": 29,
+   "variation": 405
+  },
+  {
+   "index": 262,
+   "task_name": "use-thermometer",
+   "task_num": 29,
+   "variation": 406
+  },
+  {
+   "index": 263,
+   "task_name": "use-thermometer",
+   "task_num": 29,
+   "variation": 407
+  },
+  {
+   "index": 264,
+   "task_name": "use-thermometer",
+   "task_num": 29,
+   "variation": 408
+  },
+  {
+   "index": 265,
+   "task_name": "use-thermometer",
+   "task_num": 29,
+   "variation": 409
+  },
+  {
+   "index": 266,
+   "task_name": "use-thermometer",
+   "task_num": 29,
+   "variation": 410
+  },
+  {
+   "index": 267,
+   "task_name": "use-thermometer",
+   "task_num": 29,
+   "variation": 411
+  },
+  {
+   "index": 268,
+   "task_name": "use-thermometer",
+   "task_num": 29,
+   "variation": 412
+  },
+  {
+   "index": 269,
+   "task_name": "use-thermometer",
+   "task_num": 29,
+   "variation": 413
+  },
+  {
+   "index": 270,
+   "task_name": "use-thermometer",
+   "task_num": 29,
+   "variation": 414
+  }
+ ]
+}

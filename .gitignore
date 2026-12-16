@@ -9,3 +9,5 @@ experiments/webarena_baselines/host/restore_report_*.json
 experiments/webarena_baselines/host/*_before_restore_*
 .venv_alf/
 experiments/alfworld_skill_sd/runs/
+.venv_tg/
+experiments/textgame_skill_sd/runs/

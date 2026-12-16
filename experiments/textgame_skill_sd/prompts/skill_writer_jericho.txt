@@ -1,0 +1,18 @@
+You record facts about a text adventure game. Below are new records from one attempt at the game, grouped by state (the location where the action was taken). Each record is: action -> what the game returned. "(no change)" means the game returned the same thing as before or the command did nothing. Lines under "after:" are what came next in the same attempt.
+
+Write short skill sentences. Each sentence has one of three types:
+- present: an object, exit or content confirmed at this state. e.g. "the mailbox contains a leaflet."
+- no_effect: an action that had no effect here, and its reaction. e.g. "open window here gives no change."
+- sequence: what actually followed an action, or an order that was needed. e.g. "after open trap door, down leads to the Cellar."
+
+Rules:
+1. One sentence = one claim about one object or one action.
+2. Use the exact object names and action strings.
+3. Do not judge. Never write "succeeded", "failed", "wrong", "good", "should". Write only what happened.
+{{rule4}}{{rule5}}
+TASK: {{task}}
+{{outcome}}
+{{groups}}
+
+Output JSON only:
+{"skills": [{"key": "<state exactly as written after [state: ...]>", "type": "present|no_effect|sequence", "text": "...", "evidence": [<record numbers>]}]}

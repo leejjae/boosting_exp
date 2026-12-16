@@ -1,0 +1,162 @@
+"""One text-game stream (GUIDE_TG.md): Jericho or ScienceWorld tasks, the skill self-teacher method of
+experiments/alfworld_skill_sd/run_skill.py with the same flags and the same trial protocol:
+
+  5 consecutive trials per task, seed = 42 + index * 101 + trial, Qwen3-32B-AWQ proposal T = 0.7, 50 steps.
+  After trial k: E_k = new records of trial k (evidence.EvidenceTable) -> skill writer (no outcome; the
+  benchmark's prompts/skill_writer_<bench>.txt) -> f_k. D and F are per task. One JSON per trial; reruns resume.
+
+  .venv_tg/bin/python experiments/textgame_skill_sd/run_text.py --bench sciworld --task_ids 0,1 --port 8000 \
+      --mode proposed --no_state_retrieval --k 5 --seed_llm --accum ema --no_mask
+
+Results: <out>/<bench>/<tag>/<game or task type>/results/task_<index:04d>_run_<trial:02d>.json, where <tag> is
+run_skill.variant_tag (the ALFWorld names, e.g. proposed_label_ema_b1_l0.5_W2_nomask_nostate_K5_seed).
+Reported per trial: score (Jericho: game score; ScienceWorld: max(0, score)), raw_score, max_score,
+norm_score = score / max_score, success (Jericho: victory; ScienceWorld: score 100).
+"""
+import argparse
+import json
+import os
+import random
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+ALF = REPO / 'experiments/alfworld_skill_sd'
+for p in (ALF, ALF / 'ALFWorld'):
+    sys.path.insert(0, str(p))
+sys.path.insert(0, str(HERE))
+sys.path.append(str(REPO / 'experiments'))
+
+import numpy as np  # noqa: E402
+from main import build_parser  # noqa: E402  ALFWorld/main.py: the cfg fields of the JitRL agent
+from src.evaluation import StateNode  # noqa: E402
+from agent_skill import ACCUM, MODES  # noqa: E402
+from evidence import EvidenceTable  # noqa: E402
+from skills import TYPES, write_skills  # noqa: E402
+from run_skill import atomic, buffer_of, now, variant_tag  # noqa: E402
+from agent_text import TextSkillAgent  # noqa: E402
+from envs_text import group_of, make_env  # noqa: E402
+
+PLANS = {'jericho': HERE / 'data/jericho_10.json', 'sciworld': HERE / 'data/sciworld_test271.json'}
+DEFAULT_ROMS = os.environ.get('JERICHO_ROMS', '/workspace/jericho_roms')  # tools/tg.sh setup; not in git
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('--bench', required=True, choices=tuple(PLANS))
+    p.add_argument('--task_ids', required=True, help='comma-separated plan indices, run in this order')
+    p.add_argument('--port', type=int, default=8000)
+    p.add_argument('--out', type=Path, default=HERE / 'runs')
+    p.add_argument('--plan', type=Path, default=None)
+    p.add_argument('--roms', default=DEFAULT_ROMS, help='Jericho ROM folder (JERICHO_ROMS)')
+    p.add_argument('--trials', type=int, default=None, help='smoke / pilot: fewer than 5 trials')
+    p.add_argument('--max_steps', type=int, default=None, help='pilot only: fewer steps')
+    # method: the run_skill.py flags (defaults as there)
+    p.add_argument('--mode', default='proposed', choices=MODES)
+    p.add_argument('--scoring', default='label', choices=('label',))
+    p.add_argument('--accum', default='action_ema', choices=ACCUM)
+    p.add_argument('--beta', type=float, default=1.0)
+    p.add_argument('--lam', type=float, default=0.5)
+    p.add_argument('--eps', type=float, default=0.1)
+    p.add_argument('--mask_eps', type=float, default=None)
+    p.add_argument('--k', type=int, default=3)
+    p.add_argument('--seed_llm', action='store_true')
+    p.add_argument('--W', type=int, default=2)
+    p.add_argument('--no_mask', action='store_true')
+    p.add_argument('--no_state_retrieval', action='store_true')
+    p.add_argument('--tag', default=None)
+    p.add_argument('--print_tag', action='store_true')
+    args = p.parse_args()
+    # run_skill.variant_tag reads these ALFWorld-only switches; they are off here
+    args.full_records = args.no_rules45 = args.with_outcome = args.env_memory = args.env_no_filter = False
+    tag = args.tag or variant_tag(args)
+    if args.print_tag:
+        print(tag)
+        return
+    args.out = args.out.resolve()
+
+    plan = json.loads((args.plan or PLANS[args.bench]).read_text())
+    assert plan['bench'] == args.bench
+    trials = args.trials or plan['eval_repeats']
+    max_steps = args.max_steps or plan['max_steps']
+    template = (HERE / f'prompts/skill_writer_{args.bench}.txt').read_text()
+    cfg = build_parser().parse_args(['--room_type', 'kitchen'])  # room_type: unused (no cross memory)
+    cfg.top_actions = args.k
+    cfg.llm_temperature = plan['eval_temperature']
+    cfg.llm_base_url = f'http://localhost:{args.port}/v1'
+    by_index = {t['index']: t for t in plan['tasks']}
+    rows = [by_index[int(x)] for x in args.task_ids.split(',')]
+    agent = TextSkillAgent(cfg, args.bench, beta=args.beta, mode=args.mode, accum=args.accum, lam=args.lam,
+                           eps=args.eps, scoring=args.scoring, use_mask=not args.no_mask,
+                           state_retrieval=not args.no_state_retrieval, mask_eps=args.mask_eps,
+                           seed_llm=args.seed_llm)
+    print(f"[{now()}] stream {args.bench} {tag} tasks={len(rows)} trials={trials} steps={max_steps} "
+          f"port={args.port}", flush=True)
+    for task in rows:
+        results = args.out / args.bench / tag / group_of(plan, task) / 'results'
+        paths = [results / f"task_{task['index']:04d}_run_{k:02d}.json" for k in range(1, trials + 1)]
+        done = [q.exists() for q in paths]
+        assert done == sorted(done, reverse=True), f"Non-contiguous trials for task {task['index']}"
+        table, F = EvidenceTable(window=args.W), {}
+        for k, q in enumerate(paths, 1):  # resume: rebuild D and F from the saved trials
+            if q.exists():
+                saved = json.loads(q.read_text())
+                table.add_trial(k, buffer_of(saved['steps']))
+                F[k] = saved['skills']
+        for trial, dest in enumerate(paths, 1):
+            if dest.exists():
+                continue
+            seed = plan['seed'] + task['index'] * 101 + trial
+            random.seed(seed)
+            np.random.seed(seed)
+            started = time.monotonic()
+            env = make_env(plan, task, seed, roms=args.roms)
+            try:
+                observation, info = env.reset()
+                goal = info['goal_text']
+                agent.start_trial(trial, F, seed=seed)
+                steps, done_env = [], False
+                for i in range(max_steps):
+                    node = StateNode(state=observation, goal=None, goal_text=goal, phase=None)
+                    action, _ = agent.generate_action(node, info=info)
+                    prev, prev_info = observation, info
+                    observation, reward, done_env, info = env.step(action)
+                    agent.observe(prev, observation)
+                    steps.append(dict(index=i, observation=prev, action=action, next_observation=observation,
+                                      inventory=prev_info['inv'], location=prev_info['look'], reward=reward,
+                                      score=info['score'], **agent.trace[-1]))
+                    if done_env:
+                        break
+            finally:
+                env.close()
+            score, raw_score, max_score, won = info['score'], info['raw_score'], info['max_score'], info['won']
+            success = bool(won)  # reporting only; never shown to any role
+            new = table.add_trial(trial, buffer_of(steps))
+            existing = [s for j in sorted(F) for s in F[j]]
+            f_k, winfo = write_skills(cfg, goal, new, existing, trial, template=template)
+            F[trial] = f_k
+            n_type = {t: sum(s['type'] == t for s in f_k) for t in TYPES}
+            atomic(dest, dict(status='complete', method='skill_self_distillation', bench=args.bench, variant=tag,
+                              mode=args.mode, scoring=args.scoring, accum=args.accum, beta=args.beta, lam=args.lam,
+                              eps=args.eps, mask_eps=agent.mask_eps, k=args.k, seed_llm=args.seed_llm, W=args.W,
+                              use_mask=not args.no_mask, state_retrieval=not args.no_state_retrieval,
+                              ablations=dict(no_mask=args.no_mask, no_state_retrieval=args.no_state_retrieval),
+                              task_index=task['index'], task=task, group=group_of(plan, task), repeat=trial,
+                              seed=seed, max_steps=max_steps, goal=goal, steps=steps, ended=bool(done_env),
+                              score=score, raw_score=raw_score, max_score=max_score,
+                              norm_score=round(score / max_score, 6) if max_score else None,
+                              success=success, outcome=float(success), counters=agent.counters,
+                              n_new_records=len(new), new_records=new, skills=f_k, n_skills_by_type=n_type,
+                              n_dropped=len(winfo['dropped']), writer=winfo,
+                              actor_endpoint=cfg.llm_base_url, server=os.environ.get('TG_SERVER'),
+                              elapsed_seconds=round(time.monotonic() - started, 3), completed_utc=now()))
+            print(f"COMMITTED {args.bench} {tag} {group_of(plan, task)} task={task['index']} trial={trial} "
+                  f"score={score}/{max_score} success={success} steps={len(steps)} E_k={len(new)} f_k={len(f_k)} "
+                  f"teacher_calls={agent.counters['n_teacher_calls']} changed={agent.counters['n_teacher_changed']} "
+                  f"offlist={agent.counters['n_offlist_candidates']} t={time.monotonic() - started:.0f}s", flush=True)
+
+
+if __name__ == '__main__':
+    main()

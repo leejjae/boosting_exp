@@ -1,0 +1,6 @@
+# Text-game venv (.venv_tg, GUIDE_TG.md): requirements_alfworld.txt (jericho, spacy, openai as the ALF runner)
+# plus what Jericho / ScienceWorld need on top. Java 17 (openjdk-17-jre-headless) is installed by apt.
+-r requirements_alfworld.txt
+click==8.3.1
+scienceworld==1.2.3
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
