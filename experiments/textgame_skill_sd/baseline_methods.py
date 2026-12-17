@@ -101,8 +101,8 @@ class Roles:
         p = 1.0 / (1.0 + math.exp(no - yes))
         return dict(p_success=p, judged_success=p > 0.5, label_missing=[k for k in ('YES', 'NO') if k not in found])
 
-    def step_scores(self, sys_prompt, user_prompt, actions, allowed=None, budgets=(6000, 12000), temperature=0.3,
-                    seed=None):
+    def step_scores(self, sys_prompt, user_prompt, actions, allowed=None, budgets=(6000, 12000, 18000),
+                    temperature=0.3, seed=None):
         """JitRL hindsight step scores (boosting/baselines/common.py step_scores). Returns (scores, reasons, log);
         scores is None when every budget failed (the episode then does not enter the memory)."""
         log = []
