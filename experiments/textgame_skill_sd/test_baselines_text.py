@@ -117,4 +117,24 @@ for bench in ('jericho', 'sciworld'):
 tr = transcript('Opening.', [dict(action='north', next_observation='North of House. ' + 'x' * 900)])
 assert tr.startswith('Opening.\n> north\nNorth of House.') and len(tr.splitlines()[-1]) == 500
 print('methods: state, guides, ACE operations, prompts ok')
+
+# ---- JitRL step judge: whitespace-free grammar and context fit --------------------------------------------------
+import baseline_methods as bmod  # noqa: E402
+g = bmod.step_score_grammar()
+assert g.startswith('root ::= "{\\"step_analysis\\":[" row ("," row)* "],\\"overall_assessment\\":" string "}"')
+assert '"\\n"' not in g and ' ws ' not in g and 'ws ::=' not in g  # no whitespace rule between tokens
+assert 'score ::= "-"?' in g
+from baseline_agents import ALLOWED  # noqa: E402
+ga = bmod.step_score_grammar(None, ALLOWED)
+assert 'score ::= "-10" | "-6" | "-3" | "10" | "0" | "3" | "6"' in ga, ga
+g3 = bmod.step_score_grammar(3)
+assert g3.splitlines()[0].count('row') == 3 and '*' not in g3.splitlines()[0]
+err = ("Error code: 400 - {'object': 'error', 'message': \"This model's maximum context length is 16384 tokens. "
+       "However, you requested 20260 tokens (2260 in the messages, 18000 in the completion).")
+assert bmod.fit_budget(err) == 16384 - 2260
+assert bmod.fit_budget('JSONDecodeError: Expecting value') is None
+assert bmod.fit_budget(err.replace('2260 in', '16384 in')) is None
+row = '{"step":0,"action":"open door","detailed_reasoning":"It opens.","score":3}'
+assert bmod.decode_scores('{"step_analysis":[' + row + '],"overall_assessment":"ok"}', 1)[0]['score'] == 3
+print('jitrl step judge: grammar, context fit ok')
 print('ALL BASELINE CHECKS PASSED')

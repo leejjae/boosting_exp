@@ -18,9 +18,9 @@ with only the environment wording changed (prompts/baselines/*.txt).
 No role ever sees the environment score or success: they read the transcript (commands and the environment's text).
 Every method keeps its state as a JSON-able dict so a stream resumes from the last saved trial.
 """
-import copy
 import json
 import math
+import re
 from pathlib import Path
 
 import ace_playbook as ace
@@ -68,13 +68,12 @@ class Roles:
     def __init__(self, base_url, model):
         self.client, self.model = get_client(base_url), model
 
-    def _chat(self, messages, retries=5, **kw):
+    def _chat(self, messages, retries=5, extra_body=None, **kw):
         last = None
+        body = dict(chat_template_kwargs=dict(enable_thinking=False), **(extra_body or {}))
         for _ in range(retries):
             try:
-                return self.client.chat.completions.create(
-                    model=self.model, messages=messages, extra_body=dict(chat_template_kwargs=dict(enable_thinking=False)),
-                    **kw)
+                return self.client.chat.completions.create(model=self.model, messages=messages, extra_body=body, **kw)
             except Exception as e:  # noqa: BLE001  transient server errors; context overflow is re-raised below
                 last = e
                 if 'maximum context length' in str(e):
@@ -104,29 +103,43 @@ class Roles:
     def step_scores(self, sys_prompt, user_prompt, actions, allowed=None, budgets=(6000, 12000, 18000),
                     temperature=0.3, seed=None):
         """JitRL hindsight step scores (boosting/baselines/common.py step_scores). Returns (scores, reasons, log);
-        scores is None when every budget failed (the episode then does not enter the memory)."""
+        scores is None when every budget failed (the episode then does not enter the memory).
+
+        The output follows STEP_SCORE_SCHEMA as a grammar with no whitespace between JSON tokens
+        (step_score_grammar): under the schema, xgrammar allows unbounded whitespace between tokens and the model
+        filled the budget with newlines (s5090, 12/18: 317 of 323 parse failures). A budget larger than the context
+        left after the prompt is cut to fit (fit_budget), as the server would otherwise reject the request."""
         log = []
         for attempt, budget in enumerate(budgets, 1):
-            fmt, prompt = copy.deepcopy(STEP_SCORE_SCHEMA), user_prompt
+            prompt = user_prompt
             if attempt > 1:
-                arr = fmt['json_schema']['schema']['properties']['step_analysis']
-                arr['minItems'] = arr['maxItems'] = len(actions)
                 prompt += ('\nFormatting correction: Return exactly one row for EVERY indexed action below. Repeated '
                            'identical actions are distinct executions; do not merge them. Keep each action at its '
                            'original step index.\n' + '\n'.join(f'{i}: {a}' for i, a in enumerate(actions)))
+            grammar = step_score_grammar(len(actions) if attempt > 1 else None, allowed)
+            messages = [{'role': 'system', 'content': sys_prompt}, {'role': 'user', 'content': prompt}]
             kw = dict(seed=seed) if seed is not None else {}
+            max_tokens = budget
             try:
-                res = self._chat([{'role': 'system', 'content': sys_prompt}, {'role': 'user', 'content': prompt}],
-                                 retries=2, temperature=temperature, max_tokens=budget, response_format=fmt, **kw)
+                try:
+                    res = self._chat(messages, retries=2, temperature=temperature, max_tokens=max_tokens,
+                                     extra_body=dict(guided_grammar=grammar), **kw)
+                except Exception as e:  # noqa: BLE001  only a context overflow is retried, with the budget that fits
+                    max_tokens = fit_budget(str(e))
+                    if max_tokens is None:
+                        raise
+                    res = self._chat(messages, retries=2, temperature=temperature, max_tokens=max_tokens,
+                                     extra_body=dict(guided_grammar=grammar), **kw)
                 ch = res.choices[0]
                 items = decode_scores(ch.message.content or '', len(actions))
                 scores = [max(-10.0, min(10.0, float(it['score']))) for it in items]
                 if allowed is not None and any(s not in allowed for s in scores):
                     raise ValueError('score outside the rubric')
-                log.append(dict(attempt=attempt, max_tokens=budget, ok=True, finish_reason=ch.finish_reason))
+                log.append(dict(attempt=attempt, max_tokens=max_tokens, ok=True, finish_reason=ch.finish_reason))
                 return scores, [it['detailed_reasoning'] for it in items], log
             except Exception as e:  # noqa: BLE001  context overflow, parse errors: next budget
-                log.append(dict(attempt=attempt, max_tokens=budget, ok=False, error=f'{type(e).__name__}: {str(e)[:300]}'))
+                log.append(dict(attempt=attempt, max_tokens=max_tokens, ok=False,
+                                error=f'{type(e).__name__}: {str(e)[:300]}'))
         return None, None, log
 
 
@@ -155,6 +168,38 @@ STEP_SCORE_SCHEMA = {
         },
     },
 }
+
+
+def step_score_grammar(n_rows=None, allowed=None):
+    """STEP_SCORE_SCHEMA as a GBNF grammar with no whitespace between JSON tokens. Strings are [^"\\\n]*: spaces
+    are kept, a quote, backslash or raw newline is not (the escape-aware string rule ran at 5 tok/s against 52 for
+    this one on an idle server, 12/18). n_rows fixes the number of rows, as minItems = maxItems on the retries.
+    allowed (the rubric levels) makes the score one of those values; without it, any number."""
+    rows = 'row ("," row)*' if n_rows is None else ' "," '.join(['row'] * n_rows)
+    if allowed is None:
+        score = 'score ::= "-"? ("0" | [1-9] [0-9]*) ("." [0-9]+)?'
+    else:
+        levels = {int(v) if float(v).is_integer() else float(v) for v in allowed}
+        score = 'score ::= ' + ' | '.join(f'"{v}"' for v in sorted(levels, key=lambda v: (-len(str(v)), v)))
+    return '\n'.join([
+        r'root ::= "{\"step_analysis\":[" ' + rows + r' "],\"overall_assessment\":" string "}"',
+        r'row ::= "{\"step\":" integer ",\"action\":" string ",\"detailed_reasoning\":" string ",\"score\":" score "}"',
+        r'string ::= "\"" [^"\\\n]* "\""',
+        r'integer ::= "-"? ("0" | [1-9] [0-9]*)',
+        score, ''])
+
+
+_CONTEXT_ERROR = re.compile(r'maximum context length is (\d+) tokens.*?\((\d+) in the messages', re.S)
+
+
+def fit_budget(error_text):
+    """The completion budget that fits the server's context after the prompt, from vLLM's overflow message;
+    None when the error is not an overflow or nothing fits."""
+    m = _CONTEXT_ERROR.search(error_text)
+    if not m:
+        return None
+    left = int(m.group(1)) - int(m.group(2))
+    return left if left > 0 else None
 
 
 def decode_scores(content, expected):
