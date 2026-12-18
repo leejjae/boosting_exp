@@ -140,3 +140,17 @@ git pull
   - Jericho: 게임별 원점수, 그리고 최대 점수 대비 % (Avg/Final)
   - ScienceWorld: type별 score, overall score와 success (macro/micro, Avg/Final)
 - 배정과 arm 인자도 함께 검사한다.
+
+## 6. JitRL 재실행 기록 (12/18–19)
+
+- **이유:** 처음 돈 JitRL은 step judge 출력이 context 한도에 걸려 잘리는 경우가 있었다. 커밋 542b586에서 judge를 다음처럼 바꿨다.
+  - 공백 없는 JSON 문법(GBNF)으로 출력하게 했다.
+  - 점수는 rubric 값(0.0~0.6, 0.1 단위)만 나오게 했다.
+  - 생성 길이를 남은 context에 맞췄다.
+  - 재시도 예산은 (6000, 12000, 18000)이다.
+- **처음 결과:** s5090의 이전 JitRL 결과는 `experiments/textgame_skill_sd/runs/tgb_discarded/`로 옮겼다(지우지 않음).
+- **r4090 몫:** s5090에서 대신 돌렸다(Jericho 게임 7–9, ScienceWorld 10 type 87 task, 12/18 17:16 → 12/19 02:21 KST).
+  - pack 파일: `results/tgb_{jer,sci}__r4090-jitrl.tar.gz`, `results/tgb__r4090-jitrl.ENV.txt`(host는 s5090).
+  - r4090은 JitRL을 돌리지 않고, 자기 pack(`tgb_*__r4090.tar.gz`)에는 jitrl 폴더가 없다. `tgb_merge.py`는 두 tarball을 같은 stage에 풀어서 합친다.
+- **a3090:** 542b586을 pull한 뒤 JitRL을 돌린다.
+- **나머지 arm:** st_all, react, reflexion, awm, ace는 966ce4c 이후 동작이 같다. 542b586은 JitRL step judge와 `Roles._chat`만 바꿨고, `_chat` 변경은 `extra_body` 인자를 추가한 것뿐이라 다른 역할의 요청은 그대로다. 그래서 s5090 ENV의 `git: 542b586`은 이 arm들에도 맞다.
