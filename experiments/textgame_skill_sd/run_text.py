@@ -12,6 +12,9 @@ Results: <out>/<bench>/<tag>/<game or task type>/results/task_<index:04d>_run_<t
 run_skill.variant_tag (the ALFWorld names, e.g. proposed_label_ema_b1_l0.5_W2_nomask_nostate_K5_seed).
 Reported per trial: score (Jericho: game score; ScienceWorld: max(0, score)), raw_score, max_score,
 norm_score = score / max_score, success (Jericho: victory; ScienceWorld: score 100).
+
+Pilot flags (GUIDE_TGP.md, agent_text.py): --inject M, --procedure, --k_after K' (tag suffixes _injM, _proc, _KaK').
+Each trial's skeleton is saved with it and rebuilt on resume, so a pilot run can start from a copied trial 1.
 """
 import argparse
 import json
@@ -36,7 +39,7 @@ from agent_skill import ACCUM, MODES  # noqa: E402
 from evidence import EvidenceTable  # noqa: E402
 from skills import TYPES, write_skills  # noqa: E402
 from run_skill import atomic, buffer_of, now, variant_tag  # noqa: E402
-from agent_text import TextSkillAgent  # noqa: E402
+from agent_text import TextSkillAgent, skeleton_of  # noqa: E402
 from envs_text import group_of, make_env  # noqa: E402
 
 PLANS = {'jericho': HERE / 'data/jericho_10.json', 'sciworld': HERE / 'data/sciworld_test271.json'}
@@ -66,12 +69,16 @@ def main():
     p.add_argument('--W', type=int, default=2)
     p.add_argument('--no_mask', action='store_true')
     p.add_argument('--no_state_retrieval', action='store_true')
+    p.add_argument('--inject', type=int, default=0, help='pilot (1): up to M skeleton actions added to the proposals')
+    p.add_argument('--procedure', action='store_true', help="pilot (2): teacher j reads trial j's skeleton")
+    p.add_argument('--k_after', type=int, default=None, help="pilot control: K' proposals from trial 2 on")
     p.add_argument('--tag', default=None)
     p.add_argument('--print_tag', action='store_true')
     args = p.parse_args()
     # run_skill.variant_tag reads these ALFWorld-only switches; they are off here
     args.full_records = args.no_rules45 = args.with_outcome = args.env_memory = args.env_no_filter = False
-    tag = args.tag or variant_tag(args)
+    tag = args.tag or (variant_tag(args) + (f'_Ka{args.k_after}' if args.k_after else '')
+                       + (f'_inj{args.inject}' if args.inject else '') + ('_proc' if args.procedure else ''))
     if args.print_tag:
         print(tag)
         return
@@ -91,7 +98,8 @@ def main():
     agent = TextSkillAgent(cfg, args.bench, beta=args.beta, mode=args.mode, accum=args.accum, lam=args.lam,
                            eps=args.eps, scoring=args.scoring, use_mask=not args.no_mask,
                            state_retrieval=not args.no_state_retrieval, mask_eps=args.mask_eps,
-                           seed_llm=args.seed_llm)
+                           seed_llm=args.seed_llm, inject=args.inject, procedure=args.procedure,
+                           k_after=args.k_after)
     print(f"[{now()}] stream {args.bench} {tag} tasks={len(rows)} trials={trials} steps={max_steps} "
           f"port={args.port}", flush=True)
     for task in rows:
@@ -99,12 +107,13 @@ def main():
         paths = [results / f"task_{task['index']:04d}_run_{k:02d}.json" for k in range(1, trials + 1)]
         done = [q.exists() for q in paths]
         assert done == sorted(done, reverse=True), f"Non-contiguous trials for task {task['index']}"
-        table, F = EvidenceTable(window=args.W), {}
-        for k, q in enumerate(paths, 1):  # resume: rebuild D and F from the saved trials
+        table, F, S = EvidenceTable(window=args.W), {}, {}
+        for k, q in enumerate(paths, 1):  # resume: rebuild D, F and the skeletons from the saved trials
             if q.exists():
                 saved = json.loads(q.read_text())
                 table.add_trial(k, buffer_of(saved['steps']))
                 F[k] = saved['skills']
+                S[k] = skeleton_of(saved['steps'])
         for trial, dest in enumerate(paths, 1):
             if dest.exists():
                 continue
@@ -116,7 +125,7 @@ def main():
             try:
                 observation, info = env.reset()
                 goal = info['goal_text']
-                agent.start_trial(trial, F, seed=seed)
+                agent.start_trial(trial, F, seed=seed, skeletons=S)
                 steps, done_env = [], False
                 for i in range(max_steps):
                     node = StateNode(state=observation, goal=None, goal_text=goal, phase=None)
@@ -124,6 +133,7 @@ def main():
                     prev, prev_info = observation, info
                     observation, reward, done_env, info = env.step(action)
                     agent.observe(prev, observation)
+                    agent.after_step(prev_info, info, done_env)
                     steps.append(dict(index=i, observation=prev, action=action, next_observation=observation,
                                       inventory=prev_info['inv'], location=prev_info['look'], reward=reward,
                                       score=info['score'], **agent.trace[-1]))
@@ -137,6 +147,7 @@ def main():
             existing = [s for j in sorted(F) for s in F[j]]
             f_k, winfo = write_skills(cfg, goal, new, existing, trial, template=template)
             F[trial] = f_k
+            S[trial] = skeleton_of(steps)
             n_type = {t: sum(s['type'] == t for s in f_k) for t in TYPES}
             atomic(dest, dict(status='complete', method='skill_self_distillation', bench=args.bench, variant=tag,
                               mode=args.mode, scoring=args.scoring, accum=args.accum, beta=args.beta, lam=args.lam,
@@ -150,12 +161,16 @@ def main():
                               success=success, outcome=float(success), counters=agent.counters,
                               n_new_records=len(new), new_records=new, skills=f_k, n_skills_by_type=n_type,
                               n_dropped=len(winfo['dropped']), writer=winfo,
+                              inject=args.inject, procedure=args.procedure, k_after=args.k_after,
+                              skeleton=S[trial],
                               actor_endpoint=cfg.llm_base_url, server=os.environ.get('TG_SERVER'),
                               elapsed_seconds=round(time.monotonic() - started, 3), completed_utc=now()))
             print(f"COMMITTED {args.bench} {tag} {group_of(plan, task)} task={task['index']} trial={trial} "
                   f"score={score}/{max_score} success={success} steps={len(steps)} E_k={len(new)} f_k={len(f_k)} "
                   f"teacher_calls={agent.counters['n_teacher_calls']} changed={agent.counters['n_teacher_changed']} "
-                  f"offlist={agent.counters['n_offlist_candidates']} t={time.monotonic() - started:.0f}s", flush=True)
+                  f"offlist={agent.counters['n_offlist_candidates']} "
+                  f"injected={agent.counters.get('n_injected', 0)}/{agent.counters.get('n_injected_chosen', 0)} "
+                  f"t={time.monotonic() - started:.0f}s", flush=True)
 
 
 if __name__ == '__main__':

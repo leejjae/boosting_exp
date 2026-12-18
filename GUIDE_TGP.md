@@ -1,0 +1,65 @@
+# GUIDE: text-game 파일럿 — ① skeleton 행동 주입, ② 절차 skill (ScienceWorld, s5090)
+
+- 사용자에게는 **한국어로**, 시각은 **KST(UTC+9)**로 보고한다.
+- 문서와 다른 상황이 생기면 추측해서 고치지 말고 사용자에게 보고한다.
+- 프로토콜은 `GUIDE_TG.md`와 같다: task마다 연속 5 trial, trial당 50 step, Qwen3-32B-AWQ, seed = 42 + index·101 + trial.
+  **환경 점수나 성공 여부는 어떤 역할에도 주지 않는다.**
+
+---
+
+## 0. 무엇을, 왜
+
+ScienceWorld에서는 어느 arm도 trial을 거듭해도 나아지지 않았다. s5090 몫 120 task 기준으로 T2~5 평균 − T1이 −0.85~+2.02점이다. 원인을 분석한 결과는 다음과 같다.
+
+- 5 trial 중 최고 trial만 재현해도 score가 13~17점 오른다.
+- 성공했던 trial 다음 trial에서 실패한 경우, 처음 빠뜨린 단계를 나누면 다음과 같다.
+  - 57%: 그 단계가 **후보로 한 번도 제안되지 않았다.**
+  - 29%: 후보에는 있었지만 **고르지 않았다.**
+- 다시 한 단계끼리는 순서가 85% 유지됐다. 즉 순서를 틀린 것이 아니라 단계를 빠뜨린 것이다.
+
+두 방법 모두 같은 재료를 쓴다. trial j의 **skeleton**이다.
+- skeleton = trial j에서 환경 상태(look 또는 inventory probe)를 실제로 바꾼 행동을 순서대로 모은 것이다. 같은 (state, 행동)은 처음 한 번만 넣는다.
+- 규칙으로만 만든다. LLM, 결과 정보, 판단을 쓰지 않는다.
+- 이번 trial이 skeleton j의 어느 단계까지 재현했는지(진행 위치)도 규칙으로 구한다.
+
+| | ① 주입 (`--inject 2`) | ② 절차 skill (`--procedure`) |
+|---|---|---|
+| 바꾸는 곳 | 후보 집합. π_1의 제안 K=5개 뒤에 최대 2개를 붙인다 | teacher j의 skill 목록. trial j의 skeleton 문장 한 줄을 더한다 |
+| 내용 | 이전 trial마다(최근 trial부터) 진행 위치 다음 단계 중 지금 실행할 수 있는 것을 넣는다. 지금 실행할 수 있다는 것은 그 trial에서 같은 state였거나 valid 목록에 있다는 뜻이다. 그다음 같은 state에서 했던 단계를 trial 수 순서로 채운다 | "attempt j에서 상태가 바뀐 순서: 1…n. 이번 시도는 a, b단계를 이미 했다. attempt j의 다음 단계는 m: X였다" |
+| 선택 | 다른 후보와 똑같이 log p, teacher r_j, argmax를 거친다 | 같다 |
+
+①에서 빼는 행동은 세 가지다.
+- 이번 trial에 그 state에서 이미 해 본 행동
+- 이미 제안된 행동
+- 지금 state로 들어오는 이동
+
+### 0.1 arm
+
+모든 arm은 `wmean_nomask`(`--accum action_wmean --no_mask`)를 바탕으로 한다.
+
+| arm | 설정 | tag 접미사 |
+|---|---|---|
+| `wmean_inj2` | ①만 | `_inj2` |
+| `wmean_proc` | ②만 | `_proc` |
+| `wmean_proc_inj2` | ① + ② | `_inj2_proc` |
+| `wmean_ka7` (2차, ①에 효과가 있을 때) | 대조군: trial 2부터 제안 K=7, 주입 없음 | `_Ka7` |
+
+**trial 1은 공유한다.** 모든 arm의 trial 1은 TG `wmean_nomask` 실행(`runs/tg/<server>/sciworld`)의 trial 1 파일을 바이트 그대로 복사한 것이다(`tools/tgp_seed.py`). 그래서 arm끼리, 그리고 기존 `wmean_nomask`와도 trial 2~5만 다르다. trial 1이 같으면 trial 1 운에서 오는 노이즈가 사라진다. 기존 분석에서 T1과 T2~5 평균의 상관은 0.73~0.78이었다.
+
+---
+
+## 1. 실행 (s5090, 이 서버의 TG ScienceWorld 120 task, `assign/tg.json`)
+
+```bash
+bash tools/tgp.sh s5090 check            # 코드 해시, 오프라인 테스트, vLLM. 아무것도 바꾸지 않는다
+bash tools/tgp.sh s5090 run              # trial 1 복사 후 세 arm을 백그라운드로 동시에 시작한다(다시 실행하면 이어서 돈다)
+bash tools/tgp.sh s5090 status
+bash tools/tgp.sh s5090 compare          # 기존 wmean_nomask와 비교한다(두 자리, 쌍대 bootstrap 95% CI)
+bash tools/tgp.sh s5090 run wmean_ka7    # 2차 대조군
+```
+
+- 결과: `experiments/textgame_skill_sd/runs/tgp/s5090/sciworld/<tag>/<type>/results/task_<index>_run_<trial>.json`
+  - 각 trial에 `skeleton`, `inject`, `procedure`, `k_after`를 저장한다.
+  - 각 step에 `world_change`, `n_proposed`, `injected`, `injected_chosen`을 저장한다.
+- 로그: `logs/tgp/sci_<arm>.log`, `runs/tgp/s5090/streams/`
+- 소요 시간: arm 하나가 120 task × trial 4개 = 480 trial이다. 세 arm을 동시에 돌리면 약 6~7시간 걸린다. JitRL 실행과 vLLM을 함께 쓰지 않을 때 기준이다.

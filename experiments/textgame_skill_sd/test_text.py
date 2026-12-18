@@ -38,6 +38,68 @@ assert close(em([[0.8, 0], [0, 0.4]]), [0.2, 0.2])
 assert close(wm([[0.8], [-0.4]]), [(0.8 * 0.8 - 0.4 * 0.4) / 1.2])
 print('rule checks passed (ema, wmean)')
 
+# pilot (GUIDE_TGP.md): skeleton, progress, injected actions, procedure sentence
+from agent_text import memory_candidates, procedure_text, progress, skeleton_of, world_changed  # noqa: E402
+
+
+def st(s, a, look, inv='nothing', **kw):
+    return dict(state_key=s, action=a, location=look, inventory=inv, delta=f'{a} done', **kw)
+
+
+# old trials (no world_change field): probes of consecutive steps; look / focus leave them as they were
+old = [st('hallway', 'look around', 'L0'), st('hallway', 'teleport to kitchen', 'L0'),
+       st('kitchen', 'open fridge', 'K0'), st('kitchen', 'focus on lead', 'K1'),
+       st('kitchen', 'move lead to metal pot', 'K1'), st('kitchen', 'open fridge', 'K2'),
+       st('kitchen', 'activate stove', 'K2')]
+sk = skeleton_of(old)
+assert [x['a'] for x in sk] == ['teleport to kitchen', 'open fridge', 'move lead to metal pot'], sk
+assert sk[0] == dict(s='hallway', a='teleport to kitchen', d='teleport to kitchen done', to='kitchen')
+assert skeleton_of([st('k', 'open a', 'L0', world_change=True)])[0]['to'] is None
+# saved world_change wins (pilot runs), including the last step
+new = [st('kitchen', 'activate stove', 'K', world_change=True), st('kitchen', 'look', 'K', world_change=False)]
+assert [x['a'] for x in skeleton_of(new)] == ['activate stove']
+assert world_changed(dict(look='a', inv='x'), dict(look='a', inv='y'))
+assert not world_changed(dict(look='a', inv='x'), dict(look='a', inv='x'))
+assert progress(sk, set()) == -1
+assert progress(sk, {('kitchen', 'open fridge')}) == 1
+assert progress(sk, {('kitchen', 'move lead to metal pot')}) == 2  # the last repeated step, order not required
+S = {1: sk, 2: [dict(s='kitchen', a='open fridge', d=''), dict(s='kitchen', a='move metal pot to stove', d=''),
+                dict(s='kitchen', a='activate stove', d='')]}
+done = {('kitchen', 'open fridge')}
+# per trial, latest first: trial 2's next step after 'open fridge', then trial 1's
+got = memory_candidates(S, done, {('kitchen', 'open fridge')}, 'kitchen', [], ['look around'], 2)
+assert got == ['move metal pot to stove', 'move lead to metal pot'], got
+# already proposed or already tried here: skipped; m caps the list; another state: only valid-list actions
+assert memory_candidates(S, done, {('kitchen', 'open fridge'), ('kitchen', 'move metal pot to stove')}, 'kitchen',
+                         [], ['move lead to metal pot'], 2) == ['activate stove']
+assert memory_candidates(S, done, set(), 'kitchen', [], [], 1) == ['move metal pot to stove']
+assert memory_candidates(S, set(), set(), 'workshop', [], [], 2) == []
+assert memory_candidates(S, set(), set(), 'workshop', ['teleport to kitchen'], [], 2) == ['teleport to kitchen']
+# next steps first (trial 1's 'b'; trials 2 and 3 have none after their progress point), then by frequency ('c')
+S3 = {1: [dict(s='k', a='b', d=''), dict(s='k', a='c', d='')], 2: [dict(s='k', a='c', d=''), dict(s='k', a='x', d='')],
+      3: [dict(s='k', a='z', d='')]}
+assert memory_candidates(S3, {('k', 'z'), ('k', 'x')}, {('k', 'z'), ('k', 'x')}, 'k', [], [], 3) == ['b', 'c']
+# frequency fill alone (both progress points at the end): two skeletons before one, then the earlier trial
+e = lambda a: dict(s='k', a=a, d='')  # noqa: E731
+S4 = {1: [e('a1'), e('c'), e('e')], 2: [e('c'), e('a2'), e('e')]}
+assert memory_candidates(S4, {('k', 'e')}, {('k', 'e')}, 'k', [], [], 3) == ['c', 'a1', 'a2']
+# never a move into the current state; the valid list admits next steps only, not the frequency fill
+S5 = {1: [dict(s='bathroom', a='teleport to kitchen', d='', to='kitchen'), dict(s='kitchen', a='open oven', d='', to='kitchen'),
+          dict(s='kitchen', a='teleport to hallway', d='', to='hallway'), dict(s='hallway', a='wait', d='', to='hallway')]}
+assert memory_candidates(S5, set(), set(), 'kitchen', ['teleport to kitchen', 'open oven'], [], 2) == \
+    ['open oven', 'teleport to hallway']
+assert memory_candidates(S5, {('kitchen', 'teleport to hallway')}, set(), 'kitchen', ['wait'], [], 2) == ['wait', 'open oven']
+assert memory_candidates(S5, {('hallway', 'wait')}, set(), 'kitchen', ['wait'], [], 2) == ['open oven', 'teleport to hallway']
+t = procedure_text(2, S[2], done)
+assert t.startswith('in attempt 2, the environment changed after these actions, in this order: 1. open fridge (kitchen)')
+assert 'already done step 1.' in t and 'The next step in attempt 2 was step 2: move metal pot to stove (kitchen).' in t
+t = procedure_text(2, S[2], set())
+assert 'done none of these steps yet' in t and 'was step 1: open fridge' in t
+assert 'every later step' in procedure_text(2, S[2], {('kitchen', 'activate stove')})
+assert procedure_text(1, [], done) is None
+assert not any(w in procedure_text(2, S[2], done).lower() for w in ('success', 'fail', 'score', 'reward', 'won'))
+print('pilot checks passed (skeleton, progress, injection, procedure)')
+
 # delta / state key
 assert delta_text('You are in a room.', 'You are in a room.') == NO_CHANGE
 assert delta_text('x', 'No known action matches that input.') == NO_CHANGE

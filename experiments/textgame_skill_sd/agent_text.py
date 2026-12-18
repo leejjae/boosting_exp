@@ -14,7 +14,24 @@ with --accum ema / action_wmean, a_t = argmax log p + beta R). Only the environm
                n_offlist_candidates counts options that are not in info['valid'] (logs only).
   state_of     info['state_key'] = the location (envs_text.py).
   delta_of     envs_text.delta_text (also maps "No known action matches that input." to (no change)).
+
+Pilot options (GUIDE_TGP.md; all off by default, the runs above are unchanged). They read the skeleton of each
+earlier trial j: the ordered actions after which the environment changed (the look or inventory probe differs;
+output-only actions such as look, examine or focus are not in it), first occurrence only, written by rule from
+the trial's own steps (no LLM, no outcome). The progress point in trial j = the last skeleton step the current
+trial has already repeated.
+  inject M     (1) after the K proposals, add up to M skeleton actions: per earlier trial (latest first) its
+               first step after the progress point that is executable here (done at this state in that trial,
+               or in the valid list), then other skeleton steps done at this state, by the number of trials;
+               never an action already tried at this state in this trial, already proposed, or one that led
+               into this state from another (a move to where the agent is). They are scored like the proposals
+               (log p, teacher terms, argmax).
+  procedure    (2) teacher j also reads one sentence: the skeleton of trial j, the steps already repeated in
+               this trial, and the next step of trial j.
+  k_after K'   the control of (1): K' proposals from trial 2 on (trial 1 keeps K).
 """
+from collections import Counter
+
 from evidence import norm
 from agent_skill import SkillAgent
 from envs_text import delta_text
@@ -39,16 +56,141 @@ def clean(text):
     return ' '.join(str(text or '').split()).strip().rstrip('.')
 
 
+# ── pilot: skeletons of earlier trials (GUIDE_TGP.md) ─────────────────────────
+SKELETON_DELTA_CHARS = 80
+PROCEDURE_MAX_STEPS = 25
+
+
+def world_changed(before, after):
+    """The environment changed: the look or the inventory probe differs (text games)."""
+    return (before.get('look'), before.get('inv')) != (after.get('look'), after.get('inv'))
+
+
+def skeleton_of(steps):
+    """[{'s', 'a', 'd', 'to'}] of one trial: the actions after which the environment changed, in order, first
+    occurrence of each (state, action); 'to' = the state after it (None after the last step). A step's
+    'world_change' is used when saved; older trials compare the probes of consecutive steps (the last step then
+    counts as unchanged)."""
+    out, seen = [], set()
+    for i, s in enumerate(steps):
+        if 'world_change' in s:
+            changed = bool(s['world_change'])
+        elif i + 1 < len(steps):
+            n = steps[i + 1]
+            changed = (s['location'], s['inventory']) != (n['location'], n['inventory'])
+        else:
+            changed = False
+        key = (s['state_key'], norm(s['action']))
+        if changed and key not in seen:
+            seen.add(key)
+            out.append(dict(s=s['state_key'], a=s['action'], d=clean(s.get('delta'))[:SKELETON_DELTA_CHARS],
+                            to=steps[i + 1]['state_key'] if i + 1 < len(steps) else None))
+    return out
+
+
+def progress(sk, done):
+    """Index of the last step of skeleton sk already repeated in this trial (done = {(state, norm action)}), or -1."""
+    p = -1
+    for i, x in enumerate(sk):
+        if (x['s'], norm(x['a'])) in done:
+            p = i
+    return p
+
+
+def memory_candidates(skeletons, done, tried, s, valid, proposals, m):
+    """Up to m skeleton actions for state s (see the module docstring, inject). A next step may come from another
+    state when it is in the valid list; the fill by frequency takes steps done at s only. A step that led into s
+    from another state (a move to where the agent already is) is never taken."""
+    valid_n = {norm(v) for v in valid or []}
+    taken = {norm(c) for c in proposals}
+    out = []
+
+    def usable(x, anywhere):
+        a = norm(x['a'])
+        here = x['s'] == s or (anywhere and a in valid_n)
+        into_s = x.get('to') == s and x['s'] != s
+        return (here and not into_s and (s, a) not in tried and a not in taken
+                and a not in {norm(o) for o in out})
+
+    for j in sorted(skeletons, reverse=True):  # the next step of each earlier trial, latest trial first
+        sk = skeletons[j]
+        nxt = next((x for x in sk[progress(sk, done) + 1:] if usable(x, True)), None)
+        if nxt is not None and len(out) < m:
+            out.append(nxt['a'])
+    count, first, text = Counter(), {}, {}
+    for j in sorted(skeletons):
+        for i, x in enumerate(skeletons[j]):
+            if usable(x, False):
+                a = norm(x['a'])
+                count[a] += 1
+                first.setdefault(a, (j, i))
+                text.setdefault(a, x['a'])
+    for a in sorted(count, key=lambda a: (-count[a], first[a])):
+        if len(out) >= m:
+            break
+        if a not in {norm(o) for o in out}:
+            out.append(text[a])
+    return out[:m]
+
+
+def procedure_text(j, sk, done):
+    """Teacher j's procedure sentence (see the module docstring, procedure), or None for an empty skeleton."""
+    if not sk:
+        return None
+    shown = sk[:PROCEDURE_MAX_STEPS]
+    steps = '; '.join(f"{i}. {x['a']} ({x['s']})" + (f" -> {x['d']}" if x['d'] else '')
+                      for i, x in enumerate(shown, 1))
+    did = [i for i, x in enumerate(shown, 1) if (x['s'], norm(x['a'])) in done]
+    p = progress(shown, done)
+    nxt = next(((i, x) for i, x in enumerate(shown, 1) if i - 1 > p and (x['s'], norm(x['a'])) not in done), None)
+    text = f'in attempt {j}, the environment changed after these actions, in this order: {steps}.'
+    text += (f" In this attempt you have already done step{'s' if len(did) > 1 else ''} {', '.join(map(str, did))}."
+             if did else ' In this attempt you have done none of these steps yet.')
+    text += (f" The next step in attempt {j} was step {nxt[0]}: {nxt[1]['a']} ({nxt[1]['s']})." if nxt
+             else f' This attempt has already done every later step of attempt {j}.')
+    return text
+
+
 class TextSkillAgent(SkillAgent):
-    def __init__(self, args, bench, **kw):
+    def __init__(self, args, bench, inject=0, procedure=False, k_after=None, **kw):
         super().__init__(args, **kw)
         assert bench in SYS, bench
         self.bench = bench
+        self.inject, self.procedure, self.k_after = inject, procedure, k_after
+        self.k_first = args.top_actions
+        self.skeletons, self.done_changed, self._info = {}, set(), {}
+        self._n_base, self._injected = None, []
 
-    def start_trial(self, trial, skills_by_trial, seed=None, env_notes=None):
+    def start_trial(self, trial, skills_by_trial, seed=None, env_notes=None, skeletons=None):
         super().start_trial(trial, skills_by_trial, seed=seed, env_notes=env_notes)
         self.recent = []  # (action, reaction) of this trial
         self.counters.update(n_offlist_candidates=0)
+        self.skeletons = {j: v for j, v in (skeletons or {}).items() if j < trial}
+        self.done_changed = set()  # (state, norm action) after which the environment changed, this trial
+        if self.k_after:
+            self.args.top_actions = self.k_after if trial > 1 else self.k_first
+        if self.inject or self.procedure or self.k_after:
+            self.counters.update(n_injected=0, n_injected_chosen=0, n_world_change=0)
+
+    def skills_for(self, j, s):
+        texts = super().skills_for(j, s)
+        if self.procedure and j in self.skeletons:
+            t = procedure_text(j, self.skeletons[j], self.done_changed)
+            if t:
+                texts = texts + [t]
+        return texts
+
+    def after_step(self, prev_info, info, done):
+        """Pilot bookkeeping after env.step and observe: the world change of the executed action, the injection."""
+        tr = self.trace[-1]
+        changed = (not done) and world_changed(prev_info, info)
+        if changed:
+            self.done_changed.add((tr['state_key'], norm(tr['candidates'][tr['chosen']])))
+            self.counters['n_world_change'] += 1
+        chose_injected = self._n_base is not None and tr['chosen'] >= self._n_base
+        self.counters['n_injected_chosen'] += chose_injected
+        tr.update(world_change=changed, n_proposed=self._n_base, injected=list(self._injected),
+                  injected_chosen=chose_injected)
 
     # ── environment hooks ───────────────────────────────────────────────────
     def state_of(self, info):
@@ -69,6 +211,7 @@ class TextSkillAgent(SkillAgent):
     # ── prompt ──────────────────────────────────────────────────────────────
     def get_prompts(self, state_node, info=None):
         info = info or {}
+        self._info = info
         k = self.args.top_actions
         start = max(0, len(self.recent) - RECENT)
         recent = '\n'.join(f'Step {start + i}: {a} -> {clean(o)[:OBS_CHARS]}'
@@ -136,4 +279,10 @@ IMPORTANT:
             self.counters['n_json_parse_failures'] += 1
         if not candidates:
             candidates = [FALLBACK[self.bench]]
+        self._n_base, self._injected = len(candidates), []
+        if self.inject and self.skeletons:
+            self._injected = memory_candidates(self.skeletons, self.done_changed, self.executed,
+                                               self._info.get('state_key'), valid, candidates, self.inject)
+            candidates = candidates + self._injected
+            self.counters['n_injected'] += len(self._injected)
         return candidates, proposal_raw
