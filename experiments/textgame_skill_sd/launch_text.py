@@ -27,6 +27,9 @@ ARMS.update({'wmean_inj2': [*WMEAN, '--inject', '2'], 'wmean_proc': [*WMEAN, '--
 EMA = ARMS['ema_nomask']
 ARMS.update({'ema_inj2': [*EMA, '--inject', '2'], 'ema_proc': [*EMA, '--procedure'],
              'ema_proc_inj2': [*EMA, '--procedure', '--inject', '2'], 'ema_ka7': [*EMA, '--k_after', '7']})
+# beta = 1.5 follow-up on ema_nomask (tools/tgbeta.sh, ScienceWorld only)
+ARMS.update({'ema_b1.5_l0.5_nomask': [*EMA, '--beta', '1.5', '--lam', '0.5'],
+             'ema_b1.5_l1_nomask': [*EMA, '--beta', '1.5', '--lam', '1.0']})
 MAX_RESTARTS = 20       # per stream without progress
 STALL_SECONDS = 3600    # no new trial for this long -> restart
 

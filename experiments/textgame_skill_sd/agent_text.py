@@ -169,8 +169,8 @@ class TextSkillAgent(SkillAgent):
         self.done_changed = set()  # (state, norm action) after which the environment changed, this trial
         if self.k_after:
             self.args.top_actions = self.k_after if trial > 1 else self.k_first
-        if self.inject or self.procedure or self.k_after:
-            self.counters.update(n_injected=0, n_injected_chosen=0, n_world_change=0)
+        # after_step runs for every arm, so its counters are set for every arm (not only the pilot ones)
+        self.counters.update(n_injected=0, n_injected_chosen=0, n_world_change=0)
 
     def skills_for(self, j, s):
         texts = super().skills_for(j, s)

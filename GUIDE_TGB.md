@@ -153,4 +153,6 @@ git pull
   - pack 파일: `results/tgb_{jer,sci}__r4090-jitrl.tar.gz`, `results/tgb__r4090-jitrl.ENV.txt`(host는 s5090).
   - r4090은 JitRL을 돌리지 않고, 자기 pack(`tgb_*__r4090.tar.gz`)에는 jitrl 폴더가 없다. `tgb_merge.py`는 두 tarball을 같은 stage에 풀어서 합친다.
 - **a3090:** 542b586을 pull한 뒤 JitRL을 돌린다.
+  - **아직 안 됨 (12/19 기록).** a3090의 JitRL은 542b586 이전 코드(97e7cb3)로 돌았다(12/18 21:32 → 12/19 12:46 KST, judge 실패로 memory 미저장 74/358 trial). 이 결과가 a3090 pack(5694a7a, `tgb_*__a3090.tar.gz`)에 들어 있으므로 **취합할 때 a3090 jitrl은 쓰지 않는다.**
+  - 할 일: β=1.5 실험(`tools/tgbeta.sh`)이 a3090에서 끝난 뒤, 기존 결과를 `runs/tgb_discarded/a3090/`로 옮기고 542b586 이후 코드로 JitRL을 다시 돌린 다음 다시 pack한다.
 - **나머지 arm:** st_all, react, reflexion, awm, ace는 966ce4c 이후 동작이 같다. 542b586은 JitRL step judge와 `Roles._chat`만 바꿨고, `_chat` 변경은 `extra_body` 인자를 추가한 것뿐이라 다른 역할의 요청은 그대로다. 그래서 s5090 ENV의 `git: 542b586`은 이 arm들에도 맞다.
