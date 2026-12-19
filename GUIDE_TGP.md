@@ -42,9 +42,16 @@ ScienceWorld에서는 어느 arm도 trial을 거듭해도 나아지지 않았다
 | `wmean_inj2` | ①만 | `_inj2` |
 | `wmean_proc` | ②만 | `_proc` |
 | `wmean_proc_inj2` | ① + ② | `_inj2_proc` |
-| `wmean_ka7` (2차, ①에 효과가 있을 때) | 대조군: trial 2부터 제안 K=7, 주입 없음 | `_Ka7` |
+| `wmean_ka7` (2차) | 대조군: trial 2부터 제안 K=7, 주입 없음 | `_Ka7` |
 
-**trial 1은 공유한다.** 모든 arm의 trial 1은 TG `wmean_nomask` 실행(`runs/tg/<server>/sciworld`)의 trial 1 파일을 바이트 그대로 복사한 것이다(`tools/tgp_seed.py`). 그래서 arm끼리, 그리고 기존 `wmean_nomask`와도 trial 2~5만 다르다. trial 1이 같으면 trial 1 운에서 오는 노이즈가 사라진다. 기존 분석에서 T1과 T2~5 평균의 상관은 0.73~0.78이었다.
+**EMA arm**(2차): 같은 설정을 `ema_nomask`(`--accum ema --no_mask`) 위에 얹은 것이다. 이름은 `ema_inj2`, `ema_proc`, `ema_proc_inj2`, `ema_ka7`이다. trial 1은 TG `ema_nomask` 실행에서 복사하고, `ema_nomask`와 비교한다(`launch_text.base_of`).
+
+- **1차(12/19 02:42~):** `wmean_inj2`, `wmean_proc`, `wmean_proc_inj2`
+- **2차(1차 직후):** `wmean_ka7`, `ema_inj2`, `ema_ka7`
+  - 1차 부분 결과(92 task)에서 ①은 T5가 +7.11 [+0.67, +13.93]이었고, ②는 효과가 없었다.
+  - 그래서 2차는 ①의 대조군과, ①을 EMA에서 다시 확인하는 것으로 정했다.
+
+**trial 1은 공유한다.** wmean arm의 trial 1은 TG `wmean_nomask` 실행(`runs/tg/<server>/sciworld`)의 trial 1 파일을 바이트 그대로 복사한 것이다(`tools/tgp_seed.py`). 그래서 arm끼리, 그리고 기존 `wmean_nomask`와도 trial 2~5만 다르다. trial 1이 같으면 trial 1 운에서 오는 노이즈가 사라진다. 기존 분석에서 T1과 T2~5 평균의 상관은 0.73~0.78이었다.
 
 ---
 
@@ -54,12 +61,13 @@ ScienceWorld에서는 어느 arm도 trial을 거듭해도 나아지지 않았다
 bash tools/tgp.sh s5090 check            # 코드 해시, 오프라인 테스트, vLLM. 아무것도 바꾸지 않는다
 bash tools/tgp.sh s5090 run              # trial 1 복사 후 세 arm을 백그라운드로 동시에 시작한다(다시 실행하면 이어서 돈다)
 bash tools/tgp.sh s5090 status
-bash tools/tgp.sh s5090 compare          # 기존 wmean_nomask와 비교한다(두 자리, 쌍대 bootstrap 95% CI)
-bash tools/tgp.sh s5090 run wmean_ka7    # 2차 대조군
+bash tools/tgp.sh s5090 compare          # 각 arm의 base(wmean_nomask 또는 ema_nomask)와 비교한다(두 자리, 쌍대 bootstrap 95% CI)
+bash tools/tgp.sh s5090 run wmean_ka7,ema_inj2,ema_ka7       # 2차
+bash tools/tgp.sh s5090 compare wmean_inj2,wmean_proc,wmean_proc_inj2,wmean_ka7,ema_inj2,ema_ka7
 ```
 
 - 결과: `experiments/textgame_skill_sd/runs/tgp/s5090/sciworld/<tag>/<type>/results/task_<index>_run_<trial>.json`
   - 각 trial에 `skeleton`, `inject`, `procedure`, `k_after`를 저장한다.
   - 각 step에 `world_change`, `n_proposed`, `injected`, `injected_chosen`을 저장한다.
 - 로그: `logs/tgp/sci_<arm>.log`, `runs/tgp/s5090/streams/`
-- 소요 시간: arm 하나가 120 task × trial 4개 = 480 trial이다. 세 arm을 동시에 돌리면 약 6~7시간 걸린다. JitRL 실행과 vLLM을 함께 쓰지 않을 때 기준이다.
+- 소요 시간: arm 하나가 120 task × trial 4개 = 480 trial이다. 세 arm을 동시에 돌리면 실제로 약 11시간 걸렸다(1차, vLLM 하나를 같이 씀).

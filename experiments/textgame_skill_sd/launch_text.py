@@ -18,10 +18,15 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 COMMON = ['--mode', 'proposed', '--no_state_retrieval', '--k', '5', '--seed_llm']
 ARMS = {'ema_nomask': ['--accum', 'ema', '--no_mask'], 'wmean_nomask': ['--accum', 'action_wmean', '--no_mask']}
-# pilot arms (GUIDE_TGP.md): wmean_nomask + (1) injection, (2) procedure, both, and the K' = 7 control of (1)
+# pilot arms (GUIDE_TGP.md): wmean_nomask + (1) injection, (2) procedure, both, and the K' = 7 control of (1);
+# base_of(arm) is the TG arm whose trial 1 a pilot arm copies and is compared with
 WMEAN = ARMS['wmean_nomask']
 ARMS.update({'wmean_inj2': [*WMEAN, '--inject', '2'], 'wmean_proc': [*WMEAN, '--procedure'],
              'wmean_proc_inj2': [*WMEAN, '--procedure', '--inject', '2'], 'wmean_ka7': [*WMEAN, '--k_after', '7']})
+# the same on ema_nomask (trial 1 copied from the TG ema_nomask run)
+EMA = ARMS['ema_nomask']
+ARMS.update({'ema_inj2': [*EMA, '--inject', '2'], 'ema_proc': [*EMA, '--procedure'],
+             'ema_proc_inj2': [*EMA, '--procedure', '--inject', '2'], 'ema_ka7': [*EMA, '--k_after', '7']})
 MAX_RESTARTS = 20       # per stream without progress
 STALL_SECONDS = 3600    # no new trial for this long -> restart
 
@@ -32,6 +37,10 @@ def now():
 
 def log(msg):
     print(f'[{now()}] {msg}', flush=True)
+
+
+def base_of(arm):
+    return 'ema_nomask' if arm.startswith('ema') else 'wmean_nomask'
 
 
 def tag_of(py, bench, arm):

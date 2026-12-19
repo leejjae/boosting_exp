@@ -7,7 +7,7 @@
 #   bash tools/tgp.sh <server> run [arm,arm,...]     # copy trial 1, start the arms in the background (resumable)
 #   bash tools/tgp.sh <server> status
 #   bash tools/tgp.sh <server> compare [arm,...]     # table vs wmean_nomask (two decimals)
-# default arms: wmean_inj2,wmean_proc,wmean_proc_inj2 (the K' = 7 control: wmean_ka7)
+# default arms: wmean_inj2,wmean_proc,wmean_proc_inj2 (the K' = 7 control: wmean_ka7; the same on ema_nomask: ema_*)
 set -uo pipefail
 SERVER=${1:?server}
 PHASE=${2:?phase: check | run | status | compare}
