@@ -1,0 +1,17 @@
+{
+  "basis": "50-episode Jericho learning curves (tools/tgep50.sh), as JitRL's Figure 3: Library, Zork1, Zork3, one game per stream, 50 trials each; arm ema_b1.5_l0.5_nomask on r4090",
+  "servers": {
+    "r4090": {
+      "arm": "ema_b1.5_l0.5_nomask",
+      "trials": 50,
+      "jericho": {
+        "n_tasks": 3,
+        "streams": [
+          {"tasks": [3], "port": 8000, "games": ["library"]},
+          {"tasks": [7], "port": 8000, "games": ["zork1"]},
+          {"tasks": [8], "port": 8000, "games": ["zork3"]}
+        ]
+      }
+    }
+  }
+}

@@ -59,13 +59,14 @@ def main():
     p.add_argument('--arm', required=True, choices=tuple(ARMS))
     p.add_argument('--assign', type=Path, default=REPO / 'assign/tg.json')
     p.add_argument('--out', type=Path, default=HERE / 'runs/tg')
+    p.add_argument('--trials', type=int, default=None, help="episodes per task (default: the plan's eval_repeats)")
     a = p.parse_args()
     py = sys.executable
     out = (a.out / a.server).resolve()
     plan = json.loads((HERE / ('data/jericho_10.json' if a.bench == 'jericho' else 'data/sciworld_test271.json'))
                       .read_text())
     group = {t['index']: (t['game'] if a.bench == 'jericho' else t['task_name']) for t in plan['tasks']}
-    trials = plan['eval_repeats']
+    trials = a.trials or plan['eval_repeats']
     streams = json.loads(a.assign.read_text())['servers'][a.server][a.bench]['streams']
     tag = tag_of(py, a.bench, a.arm)
     log(f'{a.server} {a.bench} {a.arm}: {len(streams)} streams, tag {tag}, out {out}')
@@ -82,7 +83,8 @@ def main():
     def start(b):
         s = streams[b]
         cmd = [py, '-u', str(HERE / 'run_text.py'), '--bench', a.bench, '--task_ids', ','.join(map(str, s['tasks'])),
-               '--port', str(s['port']), '--out', str(out), *COMMON, *ARMS[a.arm]]
+               '--port', str(s['port']), '--out', str(out), *COMMON, *ARMS[a.arm],
+               *(['--trials', str(a.trials)] if a.trials else [])]
         f = (logs / f'{a.bench}_{a.arm}_{b:02d}.log').open('a')
         state[b]['proc'] = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, cwd=str(REPO),
                                             start_new_session=True)

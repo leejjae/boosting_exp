@@ -54,7 +54,7 @@ def main():
     p.add_argument('--out', type=Path, default=HERE / 'runs')
     p.add_argument('--plan', type=Path, default=None)
     p.add_argument('--roms', default=DEFAULT_ROMS, help='Jericho ROM folder (JERICHO_ROMS)')
-    p.add_argument('--trials', type=int, default=None, help='smoke / pilot: fewer than 5 trials')
+    p.add_argument('--trials', type=int, default=None, help="smoke / pilot / episode runs: trials per task instead of the plan's eval_repeats")
     p.add_argument('--max_steps', type=int, default=None, help='pilot only: fewer steps')
     # method: the run_skill.py flags (defaults as there)
     p.add_argument('--mode', default='proposed', choices=MODES)
