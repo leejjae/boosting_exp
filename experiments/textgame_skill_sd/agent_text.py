@@ -29,6 +29,10 @@ trial has already repeated.
   procedure    (2) teacher j also reads one sentence: the skeleton of trial j, the steps already repeated in
                this trial, and the next step of trial j.
   k_after K'   the control of (1): K' proposals from trial 2 on (trial 1 keeps K).
+  rule_noeffect  (a) the no_effect facts of trial k are written by rule, not by the writer: one sentence per record
+               of E_k (first seen in trial k) whose reaction is (no change), `in the <state>, typing "<action>"
+               returned: "<the environment's reply>"`; the writer's own no_effect sentences are dropped (its
+               present / sequence sentences are kept). run_text.py applies it (rule_no_effect).
 
 Score options (tools/tgab.sh; all off by default). They read the score events of each earlier trial j: its steps that
 changed the game score (score_events: step, location, action, change, total, the actions that changed the world just
@@ -48,7 +52,7 @@ before it at the same location, whether the game ended there), written by rule f
 import math
 from collections import Counter
 
-from evidence import norm
+from evidence import NO_CHANGE, norm
 from agent_skill import SKILL_BLOCK, SkillAgent, centered
 from envs_text import delta_text
 from src.openai_helpers import chat_completion_with_retries, extract_json_from_response, response_text
@@ -75,6 +79,30 @@ def clean(text):
 # ── pilot: skeletons of earlier trials (GUIDE_TGP.md) ─────────────────────────
 SKELETON_DELTA_CHARS = 80
 PROCEDURE_MAX_STEPS = 25
+RULE_REPLY_CHARS = 120
+
+
+def rule_no_effect(skills, records, steps, trial):
+    """(a) Trial k's skills with the no_effect type written by rule (module docstring, rule_noeffect).
+
+    skills: the writer's f_k (or a saved f_k: applying this again gives the same list); records: E_k; steps: the
+    trial's saved steps (the reply text). No LLM and no outcome: the reaction (no change) is the evidence rule's own.
+    """
+    reply = {}
+    for s in steps:
+        if s.get('no_change'):
+            reply.setdefault((s['state_key'], norm(s['action'])),
+                             ' '.join(str(s.get('next_observation') or '').split())[:RULE_REPLY_CHARS])
+    out = [x for x in skills if x['type'] != 'no_effect']
+    seen = {x['text'] for x in out}
+    for r in records:
+        if r['delta'] != NO_CHANGE:
+            continue
+        text = f'in the {r["key"]}, typing "{r["action"]}" returned: "{reply.get((r["key"], norm(r["action"])), NO_CHANGE)}"'
+        if text not in seen:
+            seen.add(text)
+            out.append(dict(key=r['key'], type='no_effect', text=text, evidence=[r['id']], trial=trial, source='rule'))
+    return out
 
 
 def world_changed(before, after):

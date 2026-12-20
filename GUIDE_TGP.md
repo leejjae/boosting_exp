@@ -50,6 +50,25 @@ ScienceWorld에서는 어느 arm도 trial을 거듭해도 나아지지 않았다
 - **2차(1차 직후):** `wmean_ka7`, `ema_inj2`, `ema_ka7`
   - 1차 부분 결과(92 task)에서 ①은 T5가 +7.11 [+0.67, +13.93]이었고, ②는 효과가 없었다.
   - 그래서 2차는 ①의 대조군과, ①을 EMA에서 다시 확인하는 것으로 정했다.
+- **3차(12/20~):** `ema_rne`, `wmean_rne`, `ema_inj2_rne`, `wmean_inj2_rne` (태그 접미사 `_rne`, `_inj2_rne`)
+  - 무엇: **(a) no_effect를 규칙으로 쓴다**(`--rule_noeffect`).
+    - trial k의 writer는 지금처럼 호출하지만, writer가 쓴 no_effect 문장은 버린다.
+    - 대신 E_k(trial k에서 처음 나온 기록) 중 반응이 `(no change)`인 기록마다 다음 문장 하나를 넣는다.
+      `in the <state>, typing "<action>" returned: "<환경 응답 120자>"`
+    - present와 sequence는 writer 것을 그대로 둔다. LLM도 결과 정보도 쓰지 않는다.
+    - 중복 기록은 다시 넣지 않는다는 원래 규칙(E_k만)도 그대로다.
+  - 왜:
+    - 1·2차 trajectory에서, trial 2~5 step의 13%(trial당 4.26개)가 이전 trial에서 같은 방에서 거부된 action을 다시 고른 경우였다.
+    - writer는 거부된 기록의 25~29%를 no_effect로 쓰지 않았다.
+    - writer가 쓴 경우에도 teacher가 그 후보를 낮춘 비율은 58%(평균 r −0.88)에 그쳤다.
+  - 측정(EMA run의 219 step을 ScienceWorld에서 재실행해 teacher만 다시 채점, 12/20):
+    - 거부된 action을 다시 고른 113 step에서 다른 action으로 바뀐 비율
+      - 지금 형식: EMA 1.77%, wmean 26.55%
+      - 규칙 문장: EMA 25.66%, wmean 46.02%
+    - 받아들여진 action을 고른 106 step에서 그 선택을 떠난 비율
+      - 지금 형식: EMA 2.83%, wmean 17.92%
+      - 규칙 문장: EMA 11.32%, wmean 21.70%
+  - trial 1은 1·2차처럼 base run에서 복사한다. 복사한 trial 1의 skill도 이어서 돌 때(`run_text.py` resume) 같은 규칙으로 바꾼다(`rule_no_effect`, 여러 번 적용해도 결과가 같다). 그래서 기존 arm과 trial 2~5만 다르다.
 
 **trial 1은 공유한다.** wmean arm의 trial 1은 TG `wmean_nomask` 실행(`runs/tg/<server>/sciworld`)의 trial 1 파일을 바이트 그대로 복사한 것이다(`tools/tgp_seed.py`). 그래서 arm끼리, 그리고 기존 `wmean_nomask`와도 trial 2~5만 다르다. trial 1이 같으면 trial 1 운에서 오는 노이즈가 사라진다. 기존 분석에서 T1과 T2~5 평균의 상관은 0.73~0.78이었다.
 
@@ -64,6 +83,8 @@ bash tools/tgp.sh s5090 status
 bash tools/tgp.sh s5090 compare          # 각 arm의 base(wmean_nomask 또는 ema_nomask)와 비교한다(두 자리, 쌍대 bootstrap 95% CI)
 bash tools/tgp.sh s5090 run wmean_ka7,ema_inj2,ema_ka7       # 2차
 bash tools/tgp.sh s5090 compare wmean_inj2,wmean_proc,wmean_proc_inj2,wmean_ka7,ema_inj2,ema_ka7
+bash tools/tgp.sh s5090 run ema_rne,wmean_rne,ema_inj2_rne,wmean_inj2_rne     # 3차 (네 arm 동시, 약 12시간)
+bash tools/tgp.sh s5090 compare wmean_inj2,ema_inj2,wmean_rne,wmean_inj2_rne,ema_rne,ema_inj2_rne
 ```
 
 - 결과: `experiments/textgame_skill_sd/runs/tgp/s5090/sciworld/<tag>/<type>/results/task_<index>_run_<trial>.json`

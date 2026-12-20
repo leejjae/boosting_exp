@@ -8,6 +8,7 @@
 #   bash tools/tgp.sh <server> status
 #   bash tools/tgp.sh <server> compare [arm,...]     # table vs wmean_nomask (two decimals)
 # default arms: wmean_inj2,wmean_proc,wmean_proc_inj2 (the K' = 7 control: wmean_ka7; the same on ema_nomask: ema_*)
+# third batch: (a) rule-written no_effect, alone and with (1): ema_rne,wmean_rne,ema_inj2_rne,wmean_inj2_rne
 set -uo pipefail
 SERVER=${1:?server}
 PHASE=${2:?phase: check | run | status | compare}

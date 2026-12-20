@@ -13,7 +13,8 @@ run_skill.variant_tag (the ALFWorld names, e.g. proposed_label_ema_b1_l0.5_W2_no
 Reported per trial: score (Jericho: game score; ScienceWorld: max(0, score)), raw_score, max_score,
 norm_score = score / max_score, success (Jericho: victory; ScienceWorld: score 100).
 
-Pilot flags (GUIDE_TGP.md, agent_text.py): --inject M, --procedure, --k_after K' (tag suffixes _injM, _proc, _KaK').
+Pilot flags (GUIDE_TGP.md, agent_text.py): --inject M, --procedure, --k_after K', --rule_noeffect (tag suffixes
+_injM, _proc, _KaK', _rne).
 Each trial's skeleton is saved with it and rebuilt on resume, so a pilot run can start from a copied trial 1.
 
 --score_in_skills (tag suffix _score; tools/tgep50.sh): after the skill writer, f_k also gets one sentence per
@@ -47,7 +48,7 @@ from agent_skill import ACCUM, MODES  # noqa: E402
 from evidence import EvidenceTable  # noqa: E402
 from skills import TYPES, write_skills  # noqa: E402
 from run_skill import atomic, buffer_of, now, variant_tag  # noqa: E402
-from agent_text import TextSkillAgent, score_events, score_weights, skeleton_of  # noqa: E402
+from agent_text import TextSkillAgent, rule_no_effect, score_events, score_weights, skeleton_of  # noqa: E402
 from envs_text import group_of, make_env  # noqa: E402
 
 PLANS = {'jericho': HERE / 'data/jericho_10.json', 'sciworld': HERE / 'data/sciworld_test271.json'}
@@ -100,6 +101,7 @@ def main():
                    help="every teacher also reads the earlier trials' score events and final scores (tag _sblk)")
     p.add_argument('--inject_score', type=int, default=0,
                    help='up to M actions from the earlier score events at this location added to the proposals (_iscM)')
+    p.add_argument('--rule_noeffect', action='store_true', help='pilot (a): no_effect facts written by rule')
     p.add_argument('--tag', default=None)
     p.add_argument('--print_tag', action='store_true')
     args = p.parse_args()
@@ -112,6 +114,7 @@ def main():
         args.accum = 'score_w'
     tag = args.tag or (base_tag + (f'_Ka{args.k_after}' if args.k_after else '')
                        + (f'_inj{args.inject}' if args.inject else '') + ('_proc' if args.procedure else '')
+                       + ('_rne' if args.rule_noeffect else '')
                        + ('_score' if args.score_in_skills else '') + ('_sblk' if args.score_block else '')
                        + (f'_isc{args.inject_score}' if args.inject_score else ''))
     if args.print_tag:
@@ -146,8 +149,10 @@ def main():
         for k, q in enumerate(paths, 1):  # resume: rebuild D, F and the skeletons from the saved trials
             if q.exists():
                 saved = json.loads(q.read_text())
-                table.add_trial(k, buffer_of(saved['steps']))
+                new_k = table.add_trial(k, buffer_of(saved['steps']))
                 F[k] = saved['skills']
+                if args.rule_noeffect:  # also turns a copied trial 1 (writer f_1) into the rule form
+                    F[k] = rule_no_effect(saved['skills'], new_k, saved['steps'], k)
                 S[k] = skeleton_of(saved['steps'])
                 EV[k] = score_events(saved['steps'], saved['ended'])
                 SC[k] = saved['score']
@@ -185,6 +190,9 @@ def main():
             f_k, winfo = write_skills(cfg, goal, new, existing, trial, template=template)
             if args.score_in_skills:
                 f_k = f_k + score_skills(steps)
+            if args.rule_noeffect:
+                winfo['writer_no_effect'] = [s['text'] for s in f_k if s['type'] == 'no_effect']
+                f_k = rule_no_effect(f_k, new, steps, trial)
             F[trial] = f_k
             S[trial] = skeleton_of(steps)
             EV[trial], SC[trial] = score_events(steps, done_env), score
@@ -206,6 +214,7 @@ def main():
                               inject_score=args.inject_score, score_events=EV[trial],
                               teacher_weights=None if agent.trial_weights is None else
                               {str(j): round(w, 6) for j, w in agent.trial_weights.items()},
+                              rule_noeffect=args.rule_noeffect,
                               skeleton=S[trial],
                               actor_endpoint=cfg.llm_base_url, server=os.environ.get('TG_SERVER'),
                               elapsed_seconds=round(time.monotonic() - started, 3), completed_utc=now()))

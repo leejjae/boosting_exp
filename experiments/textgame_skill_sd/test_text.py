@@ -39,7 +39,7 @@ assert close(wm([[0.8], [-0.4]]), [(0.8 * 0.8 - 0.4 * 0.4) / 1.2])
 print('rule checks passed (ema, wmean)')
 
 # pilot (GUIDE_TGP.md): skeleton, progress, injected actions, procedure sentence
-from agent_text import memory_candidates, procedure_text, progress, skeleton_of, world_changed  # noqa: E402
+from agent_text import memory_candidates, procedure_text, progress, rule_no_effect, skeleton_of, world_changed  # noqa: E402
 
 
 def st(s, a, look, inv='nothing', **kw):
@@ -99,6 +99,21 @@ assert 'every later step' in procedure_text(2, S[2], {('kitchen', 'activate stov
 assert procedure_text(1, [], done) is None
 assert not any(w in procedure_text(2, S[2], done).lower() for w in ('success', 'fail', 'score', 'reward', 'won'))
 print('pilot checks passed (skeleton, progress, injection, procedure)')
+
+# (a) rule_noeffect: writer no_effect dropped, one rule sentence per (no change) record of E_k, idempotent
+st = [dict(state_key='kitchen', action='focus on lead', no_change=True, next_observation='No known action matches that input.'),
+      dict(state_key='kitchen', action='open cupboard', no_change=False, next_observation='The cupboard is now open.')]
+recs = [dict(id=1, key='kitchen', action='focus on lead', delta=NO_CHANGE), dict(id=2, key='kitchen', action='open cupboard',
+        delta='The cupboard is now open.')]
+writer = [dict(key='kitchen', type='no_effect', text='focus on lead here gives no change', evidence=[1]),
+          dict(key='kitchen', type='sequence', text='open cupboard opens the cupboard', evidence=[2])]
+f = rule_no_effect(writer, recs, st, 2)
+assert [x['text'] for x in f] == ['open cupboard opens the cupboard',
+                                  'in the kitchen, typing "focus on lead" returned: "No known action matches that input."'], f
+assert f[1]['type'] == 'no_effect' and f[1]['evidence'] == [1] and f[1]['trial'] == 2
+assert rule_no_effect(f, recs, st, 2) == f
+assert not any(w in f[1]['text'] for w in ('succe', 'fail', 'score', 'reward', 'won'))
+print('rule_noeffect checks passed')
 
 # delta / state key
 assert delta_text('You are in a room.', 'You are in a room.') == NO_CHANGE

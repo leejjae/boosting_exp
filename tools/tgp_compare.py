@@ -18,7 +18,8 @@ sys.path.insert(0, str(TG))
 from launch_text import ARMS, base_of, tag_of  # noqa: E402
 
 BASES = ('wmean_nomask', 'ema_nomask')
-PILOT = ('wmean_inj2', 'wmean_proc', 'wmean_proc_inj2', 'wmean_ka7', 'ema_inj2', 'ema_proc', 'ema_proc_inj2', 'ema_ka7')
+PILOT = ('wmean_inj2', 'wmean_proc', 'wmean_proc_inj2', 'wmean_ka7', 'ema_inj2', 'ema_proc', 'ema_proc_inj2', 'ema_ka7',
+         'wmean_rne', 'wmean_inj2_rne', 'ema_rne', 'ema_inj2_rne')
 
 
 def mean(xs):

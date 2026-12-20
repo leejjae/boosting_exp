@@ -27,6 +27,9 @@ ARMS.update({'wmean_inj2': [*WMEAN, '--inject', '2'], 'wmean_proc': [*WMEAN, '--
 EMA = ARMS['ema_nomask']
 ARMS.update({'ema_inj2': [*EMA, '--inject', '2'], 'ema_proc': [*EMA, '--procedure'],
              'ema_proc_inj2': [*EMA, '--procedure', '--inject', '2'], 'ema_ka7': [*EMA, '--k_after', '7']})
+# (a) no_effect facts by rule, alone and with (1) (GUIDE_TGP.md, third batch)
+ARMS.update({'wmean_rne': [*WMEAN, '--rule_noeffect'], 'wmean_inj2_rne': [*WMEAN, '--inject', '2', '--rule_noeffect'],
+             'ema_rne': [*EMA, '--rule_noeffect'], 'ema_inj2_rne': [*EMA, '--inject', '2', '--rule_noeffect']})
 # beta = 1.5 follow-up on ema_nomask (tools/tgbeta.sh, ScienceWorld only)
 ARMS.update({'ema_b1.5_l0.5_nomask': [*EMA, '--beta', '1.5', '--lam', '0.5'],
              'ema_b1.5_l1_nomask': [*EMA, '--beta', '1.5', '--lam', '1.0']})
