@@ -15,7 +15,10 @@ except ImportError:
 
 
 class CrossEpisodeMemory:
-    def __init__(self, base_dir: str, gamma: float = 0.95, llm_model: str = "gpt-4", eval_llm_model: str = None, vector_dim: int = 1536, embedding_model: str = "text-embedding-ada-002"):
+    # [boosting_exp patch] the embedding model and its dimension can come from the environment (Qwen3-Embedding-8B: 4096)
+    def __init__(self, base_dir: str, gamma: float = 0.95, llm_model: str = "gpt-4", eval_llm_model: str = None,
+                 vector_dim: int = int(os.getenv("JITRL_EMBED_DIM", "1536")),
+                 embedding_model: str = os.getenv("JITRL_EMBED_MODEL", "text-embedding-ada-002")):
         self.base_dir = base_dir
         self.gamma = gamma
         self.llm_model = llm_model
