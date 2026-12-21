@@ -30,6 +30,9 @@ ARMS.update({'ema_inj2': [*EMA, '--inject', '2'], 'ema_proc': [*EMA, '--procedur
 # beta = 1.5 follow-up on ema_nomask (tools/tgbeta.sh, ScienceWorld only)
 ARMS.update({'ema_b1.5_l0.5_nomask': [*EMA, '--beta', '1.5', '--lam', '0.5'],
              'ema_b1.5_l1_nomask': [*EMA, '--beta', '1.5', '--lam', '1.0']})
+# 50-episode Jericho (tools/tgep50.sh): the same with the score change in the skill writer's records
+ARMS.update({'ema_b1.5_l0.5_nomask_score': [*ARMS['ema_b1.5_l0.5_nomask'], '--score_in_skills'],
+             'wmean_b1.5_nomask_score': [*WMEAN, '--beta', '1.5', '--score_in_skills']})
 MAX_RESTARTS = 20       # per stream without progress
 STALL_SECONDS = 3600    # no new trial for this long -> restart
 

@@ -15,6 +15,10 @@ norm_score = score / max_score, success (Jericho: victory; ScienceWorld: score 1
 
 Pilot flags (GUIDE_TGP.md, agent_text.py): --inject M, --procedure, --k_after K' (tag suffixes _injM, _proc, _KaK').
 Each trial's skeleton is saved with it and rebuilt on resume, so a pilot run can start from a copied trial 1.
+
+--score_in_skills (tag suffix _score; tools/tgep50.sh): after the skill writer, f_k also gets one sentence per
+(location, action, score change) of trial k whose step changed the game score: "at <location>, <action> gives score +N."
+(type sequence, source score). The writer itself is unchanged and does not see these sentences or any score.
 """
 import argparse
 import json
@@ -46,6 +50,20 @@ PLANS = {'jericho': HERE / 'data/jericho_10.json', 'sciworld': HERE / 'data/sciw
 DEFAULT_ROMS = os.environ.get('JERICHO_ROMS', '/workspace/jericho_roms')  # tools/tg.sh setup; not in git
 
 
+def score_skills(steps):
+    """--score_in_skills: one skill per (location, action, score change) of the trial's steps that changed the score."""
+    out, seen = [], set()
+    for s in steps:
+        if not s.get('reward'):
+            continue
+        k = (s['state_key'], s['action'], s['reward'])
+        if k not in seen:
+            seen.add(k)
+            out.append(dict(key=s['state_key'], type='sequence', source='score', evidence=[s['index']],
+                            text=f"at {s['state_key']}, {s['action']} gives score {s['reward']:+g}."))
+    return out
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--bench', required=True, choices=tuple(PLANS))
@@ -72,13 +90,16 @@ def main():
     p.add_argument('--inject', type=int, default=0, help='pilot (1): up to M skeleton actions added to the proposals')
     p.add_argument('--procedure', action='store_true', help="pilot (2): teacher j reads trial j's skeleton")
     p.add_argument('--k_after', type=int, default=None, help="pilot control: K' proposals from trial 2 on")
+    p.add_argument('--score_in_skills', action='store_true',
+                   help="f_k also gets the trial's score-changing (location, action, change) as sentences (tag _score)")
     p.add_argument('--tag', default=None)
     p.add_argument('--print_tag', action='store_true')
     args = p.parse_args()
     # run_skill.variant_tag reads these ALFWorld-only switches; they are off here
     args.full_records = args.no_rules45 = args.with_outcome = args.env_memory = args.env_no_filter = False
     tag = args.tag or (variant_tag(args) + (f'_Ka{args.k_after}' if args.k_after else '')
-                       + (f'_inj{args.inject}' if args.inject else '') + ('_proc' if args.procedure else ''))
+                       + (f'_inj{args.inject}' if args.inject else '') + ('_proc' if args.procedure else '')
+                       + ('_score' if args.score_in_skills else ''))
     if args.print_tag:
         print(tag)
         return
@@ -144,8 +165,10 @@ def main():
             score, raw_score, max_score, won = info['score'], info['raw_score'], info['max_score'], info['won']
             success = bool(won)  # reporting only; never shown to any role
             new = table.add_trial(trial, buffer_of(steps))
-            existing = [s for j in sorted(F) for s in F[j]]
+            existing = [s for j in sorted(F) for s in F[j] if s.get('source') != 'score']
             f_k, winfo = write_skills(cfg, goal, new, existing, trial, template=template)
+            if args.score_in_skills:
+                f_k = f_k + score_skills(steps)
             F[trial] = f_k
             S[trial] = skeleton_of(steps)
             n_type = {t: sum(s['type'] == t for s in f_k) for t in TYPES}
@@ -162,6 +185,7 @@ def main():
                               n_new_records=len(new), new_records=new, skills=f_k, n_skills_by_type=n_type,
                               n_dropped=len(winfo['dropped']), writer=winfo,
                               inject=args.inject, procedure=args.procedure, k_after=args.k_after,
+                              score_in_skills=args.score_in_skills,
                               skeleton=S[trial],
                               actor_endpoint=cfg.llm_base_url, server=os.environ.get('TG_SERVER'),
                               elapsed_seconds=round(time.monotonic() - started, 3), completed_utc=now()))
