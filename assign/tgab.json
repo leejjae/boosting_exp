@@ -1,0 +1,24 @@
+{
+  "basis": "Score A / B on 50-episode Jericho (tools/tgab.sh): both arms on every game, split by game so that each game's A and B run on the same server; r4090 Library (the longest stream), s5090 (about 1.4x faster) Zork1 and Zork3",
+  "arms": ["ema_b1.5_l0.5_nomask_sblk_isc2", "scorew_b1.5_nomask_isc2"],
+  "trials": 50,
+  "servers": {
+    "r4090": {
+      "jericho": {
+        "n_tasks": 1,
+        "streams": [
+          {"tasks": [3], "port": 8000, "games": ["library"]}
+        ]
+      }
+    },
+    "s5090": {
+      "jericho": {
+        "n_tasks": 2,
+        "streams": [
+          {"tasks": [7], "port": 8000, "games": ["zork1"]},
+          {"tasks": [8], "port": 8000, "games": ["zork3"]}
+        ]
+      }
+    }
+  }
+}

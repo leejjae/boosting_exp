@@ -33,6 +33,10 @@ ARMS.update({'ema_b1.5_l0.5_nomask': [*EMA, '--beta', '1.5', '--lam', '0.5'],
 # 50-episode Jericho (tools/tgep50.sh): the same with the score change in the skill writer's records
 ARMS.update({'ema_b1.5_l0.5_nomask_score': [*ARMS['ema_b1.5_l0.5_nomask'], '--score_in_skills'],
              'wmean_b1.5_nomask_score': [*WMEAN, '--beta', '1.5', '--score_in_skills']})
+# score A / B (tools/tgab.sh): A = the EMA arm with the score block and score-action candidates, B = score-weighted
+# teachers (accum score_w) with the same candidates and no score text
+ARMS.update({'ema_b1.5_l0.5_nomask_sblk_isc2': [*ARMS['ema_b1.5_l0.5_nomask'], '--score_block', '--inject_score', '2'],
+             'scorew_b1.5_nomask_isc2': ['--accum', 'score_w', '--no_mask', '--beta', '1.5', '--inject_score', '2']})
 MAX_RESTARTS = 20       # per stream without progress
 STALL_SECONDS = 3600    # no new trial for this long -> restart
 

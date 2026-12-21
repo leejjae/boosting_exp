@@ -29,11 +29,27 @@ trial has already repeated.
   procedure    (2) teacher j also reads one sentence: the skeleton of trial j, the steps already repeated in
                this trial, and the next step of trial j.
   k_after K'   the control of (1): K' proposals from trial 2 on (trial 1 keeps K).
+
+Score options (tools/tgab.sh; all off by default). They read the score events of each earlier trial j: its steps that
+changed the game score (score_events: step, location, action, change, total, the actions that changed the world just
+before it at the same location, whether the game ended there), written by rule from the trial's own steps (no LLM).
+  score_block      every teacher j also reads one block before its facts: the union of the score events of trials
+                   1..k-1 (score_union: one line per location and change, with its preceding actions, the other
+                   actions that did it and in how many attempts; ordered by their mean step), then the final score of
+                   attempt j and of the best attempt so far. pi_1 does not read it.
+  inject_score M   after the K proposals (and the skeleton actions of inject), add up to M actions from the union of
+                   earlier score events with a positive change at this location: per event (largest change first, then
+                   the most attempts) its action while not yet tried here in this trial, then the first of (preceding
+                   actions, action, other actions that did it) not yet done here (done = changed the world here, or
+                   tried twice here); none for a (location, change) this trial already got. Scored like the proposals.
+  accum score_w    (agent_skill.accumulate) R = sum_j w_j r_j / sum_j w_j with w_j = exp(z_j), z_j = the final score of
+                   trial j standardized over trials 1..k-1 (all w_j = 1 when they are equal).
 """
+import math
 from collections import Counter
 
 from evidence import norm
-from agent_skill import SkillAgent
+from agent_skill import SKILL_BLOCK, SkillAgent, centered
 from envs_text import delta_text
 from src.openai_helpers import chat_completion_with_retries, extract_json_from_response, response_text
 
@@ -151,46 +167,183 @@ def procedure_text(j, sk, done):
     return text
 
 
+ROOM_CHARS = 40
+SCORE_BLOCK_MAX = 25
+
+
+def room_of(step):
+    """The location's full name: the first line of the look probe ('Living Room'), or the state key when that line is
+    not a name (dark rooms: 'It is pitch black. ...')."""
+    first = (step.get('location') or '').strip().split('\n')[0].strip()
+    return first if first and len(first) <= ROOM_CHARS and not first.endswith(('.', '!', '?')) else step['state_key']
+
+
+def score_events(steps, ended):
+    """The steps of one trial that changed the score, in order (see the module docstring, score options). pre = the
+    world-changing actions done since the agent came to that location (first occurrence each, in order)."""
+    out, seg = [], []  # seg: world-changing actions since the agent came to the current state
+    for i, s in enumerate(steps):
+        if i and steps[i - 1]['state_key'] != s['state_key']:
+            seg = []
+        if s.get('reward'):
+            out.append(dict(step=s['index'], s=s['state_key'], room=room_of(s), a=s['action'], r=s['reward'],
+                            total=s.get('score'), pre=[a for a in seg if norm(a) != norm(s['action'])],
+                            end=bool(ended and i == len(steps) - 1)))
+        if s.get('world_change') and norm(s['action']) not in {norm(a) for a in seg}:
+            seg.append(s['action'])
+    return out
+
+
+PRE_MAX = 2
+ALSO_MAX = 2
+
+
+def score_union(events_by_trial, scores):
+    """Union of the score events of the earlier trials, one entry per (location, score change): the same location and
+    change is taken as the same puzzle solved with other words ('ask technician about gates' / '... about security').
+    a = its most frequent action (ties: from the best trial), also = the other actions that did it, pre = the actions
+    done before it at that location in at least 2 and at least half of its occurrences (at most the last PRE_MAX, in
+    the order of the best occurrence), trials = the attempts it occurred in, end = it ended the game."""
+    by = {}
+    for j in sorted(events_by_trial):
+        for e in events_by_trial[j]:
+            u = by.setdefault((e['s'], e['r']), dict(s=e['s'], r=e['r'], occ=[]))
+            u['occ'].append((j, e))
+    out = []
+    for u in by.values():
+        occ = u.pop('occ')
+        best = max(occ, key=lambda x: (scores.get(x[0], 0), x[0]))[1]
+        n_a, text = Counter(), {}
+        for j, e in occ:
+            n_a[norm(e['a'])] += 1
+            text.setdefault(norm(e['a']), e['a'])
+        text[norm(best['a'])] = best['a']
+        acts = sorted(n_a, key=lambda a: (-n_a[a], a != norm(best['a'])))
+        n_pre = Counter(norm(a) for _, e in occ for a in {norm(x): x for x in e['pre']}.values())
+        keep = {a for a, c in n_pre.items() if c >= 2 and 2 * c >= len(occ) and a not in n_a}
+        pre = [a for a in best['pre'] if norm(a) in keep]
+        if len(pre) < len(keep):  # kept actions missing from the best occurrence: from the others, in their order
+            for _, e in occ:
+                pre += [a for a in e['pre'] if norm(a) in keep and norm(a) not in {norm(x) for x in pre}]
+        out.append(dict(u, room=best['room'], a=text[acts[0]], also=[text[a] for a in acts[1:]],
+                        pre=pre[-PRE_MAX:], trials=sorted({j for j, _ in occ}), end=any(e['end'] for _, e in occ),
+                        mean_step=sum(e['step'] for _, e in occ) / len(occ)))
+    return out
+
+
+def score_block_text(union, n_trials, j, scores):
+    """The score block of teacher j (see the module docstring, score_block)."""
+    if not union:
+        return ''
+    keep = sorted(union, key=lambda u: (-len(u['trials']), -u['r']))[:SCORE_BLOCK_MAX]
+    lines = []
+    for u in sorted(keep, key=lambda u: u['mean_step']):
+        acts = (', '.join(u['pre']) + ', then ' if u['pre'] else '') + u['a']
+        also = f" (also worked: {', '.join(u['also'][:ALSO_MAX])})" if u['also'] else ''
+        end = ', the game ended' if u['end'] else ''
+        lines.append(f"- {u['room']}: {acts}{also} -> {u['r']:+g}{end} (in {len(u['trials'])} of {n_trials} attempts)")
+    best = max(scores, key=lambda x: (scores[x], x))
+    return ('POINTS SCORED IN YOUR PREVIOUS ATTEMPTS AT THIS TASK (location: actions -> score change; in the order '
+            'they usually happen):\n' + '\n'.join(lines) +
+            f"\nAttempt {j}, whose facts follow, ended with score {scores[j]:g}; the best attempt so far (attempt "
+            f"{best}) scored {scores[best]:g}.\n\n")
+
+
+def score_weights(scores):
+    """accum score_w: w_j = exp(z_j), z_j = (score_j - mean) / std over the earlier trials (all 1 if std = 0)."""
+    if not scores:
+        return {}
+    v = list(scores.values())
+    m = sum(v) / len(v)
+    sd = math.sqrt(sum((x - m) ** 2 for x in v) / len(v))
+    return {j: math.exp((x - m) / sd) if sd > 0 else 1.0 for j, x in scores.items()}
+
+
 class TextSkillAgent(SkillAgent):
-    def __init__(self, args, bench, inject=0, procedure=False, k_after=None, **kw):
+    def __init__(self, args, bench, inject=0, procedure=False, k_after=None, score_block=False, inject_score=0, **kw):
         super().__init__(args, **kw)
         assert bench in SYS, bench
         self.bench = bench
         self.inject, self.procedure, self.k_after = inject, procedure, k_after
+        self.score_block, self.inject_score = score_block, inject_score
         self.k_first = args.top_actions
         self.skeletons, self.done_changed, self._info = {}, set(), {}
-        self._n_base, self._injected = None, []
+        self._n_base, self._injected, self._score_injected = None, [], []
+        self.trial_weights, self.trial_scores, self.union = None, {}, []
 
-    def start_trial(self, trial, skills_by_trial, seed=None, env_notes=None, skeletons=None):
+    def start_trial(self, trial, skills_by_trial, seed=None, env_notes=None, skeletons=None, events=None,
+                    scores=None):
         super().start_trial(trial, skills_by_trial, seed=seed, env_notes=env_notes)
         self.recent = []  # (action, reaction) of this trial
         self.counters.update(n_offlist_candidates=0)
         self.skeletons = {j: v for j, v in (skeletons or {}).items() if j < trial}
         self.done_changed = set()  # (state, norm action) after which the environment changed, this trial
+        self.done_scored, self.tries = set(), Counter()  # (state, score change) / (state, norm action) tries, this trial
+        self.trial_scores = {j: x for j, x in (scores or {}).items() if j < trial}
+        self.union = score_union({j: v for j, v in (events or {}).items() if j < trial}, self.trial_scores)
+        self.trial_weights = score_weights(self.trial_scores) if self.accum == 'score_w' else None
         if self.k_after:
             self.args.top_actions = self.k_after if trial > 1 else self.k_first
         # after_step runs for every arm, so its counters are set for every arm (not only the pilot ones)
-        self.counters.update(n_injected=0, n_injected_chosen=0, n_world_change=0)
+        self.counters.update(n_injected=0, n_injected_chosen=0, n_world_change=0,
+                             n_score_injected=0, n_score_injected_chosen=0)
 
-    def skills_for(self, j, s):
-        texts = super().skills_for(j, s)
-        if self.procedure and j in self.skeletons:
-            t = procedure_text(j, self.skeletons[j], self.done_changed)
-            if t:
-                texts = texts + [t]
-        return texts
+    def teacher_terms(self, sys_prompt, context, candidates, s, log_p):
+        if not self.score_block:
+            return super().teacher_terms(sys_prompt, context, candidates, s, log_p)
+        assert not self.env_notes
+        ratios, r_all, masked = [], {}, []
+        for j in sorted(self.skills):
+            f = self.skills_for(j, s)
+            if not f:
+                ratios.append((j, None))
+                continue
+            if self.use_mask and (j, s) in self.mask_off:
+                masked.append(j)
+                ratios.append((j, None))
+                continue
+            block = (score_block_text(self.union, len(self.trial_scores), j, self.trial_scores)
+                     + SKILL_BLOCK.format(skills='\n'.join(f'- {t}' for t in f)) + '\n')
+            r = centered(self.score(sys_prompt, context, candidates, block=block), log_p)
+            self.counters['n_teacher_calls'] += 1
+            r_all[j] = r
+            ratios.append((j, r))
+        return ratios, r_all, masked
+
+    def score_candidates(self, s, proposals):
+        """inject_score: up to M actions from the earlier score events at s (see the module docstring)."""
+        taken, out = {norm(c) for c in proposals}, []
+        done = lambda a: (s, norm(a)) in self.done_changed or self.tries[(s, norm(a))] >= 2  # noqa: E731
+        for u in sorted((u for u in self.union if u['s'] == s and u['r'] > 0), key=lambda u: (-u['r'], -len(u['trials']))):
+            if len(out) >= self.inject_score:
+                break
+            if (s, u['r']) in self.done_scored:  # this trial already got this change here
+                continue
+            first = not self.tries[(s, norm(u['a']))] and not done(u['a'])
+            x = u['a'] if first else next((a for a in u['pre'] + [u['a']] + u['also'] if not done(a)), None)
+            if x is not None and norm(x) not in taken and norm(x) not in {norm(o) for o in out}:
+                out.append(x)
+        return out
 
     def after_step(self, prev_info, info, done):
         """Pilot bookkeeping after env.step and observe: the world change of the executed action, the injection."""
         tr = self.trace[-1]
         changed = (not done) and world_changed(prev_info, info)
+        key = (tr['state_key'], norm(tr['candidates'][tr['chosen']]))
         if changed:
-            self.done_changed.add((tr['state_key'], norm(tr['candidates'][tr['chosen']])))
+            self.done_changed.add(key)
             self.counters['n_world_change'] += 1
-        chose_injected = self._n_base is not None and tr['chosen'] >= self._n_base
+        if info.get('score') != prev_info.get('score') and None not in (info.get('score'), prev_info.get('score')):
+            self.done_scored.add((tr['state_key'], info['score'] - prev_info['score']))
+        self.tries[key] += 1
+        n_sk = (self._n_base or 0) + len(self._injected) - len(self._score_injected)  # score injections come last
+        chose_injected = self._n_base is not None and self._n_base <= tr['chosen'] < n_sk  # skeleton actions (inject)
         self.counters['n_injected_chosen'] += chose_injected
+        chose_score = bool(self._score_injected) and tr['chosen'] >= n_sk
+        self.counters['n_score_injected_chosen'] += chose_score
         tr.update(world_change=changed, n_proposed=self._n_base, injected=list(self._injected),
-                  injected_chosen=chose_injected)
+                  injected_chosen=chose_injected, score_injected=list(self._score_injected),
+                  score_injected_chosen=chose_score)
 
     # ── environment hooks ───────────────────────────────────────────────────
     def state_of(self, info):
@@ -279,10 +432,15 @@ IMPORTANT:
             self.counters['n_json_parse_failures'] += 1
         if not candidates:
             candidates = [FALLBACK[self.bench]]
-        self._n_base, self._injected = len(candidates), []
+        self._n_base, self._injected, self._score_injected = len(candidates), [], []
         if self.inject and self.skeletons:
             self._injected = memory_candidates(self.skeletons, self.done_changed, self.executed,
                                                self._info.get('state_key'), valid, candidates, self.inject)
             candidates = candidates + self._injected
             self.counters['n_injected'] += len(self._injected)
+        if self.inject_score and self.union:
+            self._score_injected = self.score_candidates(self._info.get('state_key'), candidates)
+            candidates = candidates + self._score_injected
+            self._injected = self._injected + self._score_injected
+            self.counters['n_score_injected'] += len(self._score_injected)
         return candidates, proposal_raw

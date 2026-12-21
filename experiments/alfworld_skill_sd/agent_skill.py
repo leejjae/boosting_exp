@@ -33,7 +33,7 @@ from src.openai_helpers import chat_completion_with_retries, extract_json_from_r
 from experiments.alfworld_ace_sd.agent import SCORING_TAIL, AceSelfDistillAgent
 from evidence import NO_CHANGE, START, did_not_work, delta, next_location, norm, state_key
 
-ACCUM = ('action_ema', 'sum', 'global_ema', 'action_mean', 'action_wmean', 'ema')
+ACCUM = ('action_ema', 'sum', 'global_ema', 'action_mean', 'action_wmean', 'ema', 'score_w')
 MODES = ('proposed', 'st_all', 'st_recent')
 
 SKILL_BLOCK = """FACTS OBSERVED IN YOUR PREVIOUS ATTEMPTS AT THIS TASK (at this location):
@@ -48,8 +48,9 @@ TOKEN_TAIL = """CANDIDATE ACTIONS:
 Which candidate is the best next action? Answer with the action text exactly as written."""
 
 
-def accumulate(ratios, rule, lam, eps, n):
+def accumulate(ratios, rule, lam, eps, n, weights=None):
     """ratios: [(j, r_j or None)] oldest first; None = trial j says nothing here (no skill / switched off).
+    weights: {j: w_j > 0}, rule 'score_w' only (the text games' score-weighted teachers, tools/tgab.sh).
 
     Returns (R, cases, ema_same_dir) where cases[a] = [n_silent, n_first, n_ema] and
     ema_same_dir[a] = [n_same, n_opposite] for EMA updates (spec 6).
@@ -58,6 +59,26 @@ def accumulate(ratios, rule, lam, eps, n):
     spoken = [0] * n
     cases = [[0, 0, 0] for _ in range(n)]
     same = [[0, 0] for _ in range(n)]
+    if rule == 'score_w':
+        # R[a] = sum_j w_j r_j[a] / sum_j w_j over the teachers that speak (r_j not None), every action (no eps).
+        # cases / same are filled as for action_wmean (silent = r_j[a] == 0) for the logs.
+        num, den = [0.0] * n, 0.0
+        for j, r in ratios:
+            for a in range(n):
+                if r is None or r[a] == 0.0:
+                    cases[a][0] += 1
+                elif not spoken[a]:
+                    cases[a][1] += 1
+                else:
+                    cases[a][2] += 1
+                    same[a][0 if (num[a] > 0) == (r[a] > 0) else 1] += 1
+            if r is None:
+                continue
+            for a in range(n):
+                spoken[a] += r[a] != 0.0
+                num[a] += weights[j] * r[a]
+            den += weights[j]
+        return [x / den if den > 0 else 0.0 for x in num], cases, same
     if rule == 'global_ema':
         first = True
         for _, r in ratios:
@@ -278,7 +299,8 @@ class SkillAgent(AceSelfDistillAgent):
         r_all, masked, R, cases, same, log_q = {}, [], [0.0] * len(candidates), None, None, None
         if self.mode == 'proposed':
             ratios, r_all, masked = self.teacher_terms(sys_prompt, context, candidates, s, log_p)
-            R, cases, same = accumulate(ratios, self.accum, self.lam, self.eps, len(candidates))
+            R, cases, same = accumulate(ratios, self.accum, self.lam, self.eps, len(candidates),
+                                        weights=getattr(self, 'trial_weights', None))
             scores = [lp + self.beta * x for lp, x in zip(log_p, R)]
         else:
             js = sorted(self.skills) if self.mode == 'st_all' else ([max(self.skills)] if self.skills else [])

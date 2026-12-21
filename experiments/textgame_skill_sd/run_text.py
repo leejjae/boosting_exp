@@ -19,6 +19,10 @@ Each trial's skeleton is saved with it and rebuilt on resume, so a pilot run can
 --score_in_skills (tag suffix _score; tools/tgep50.sh): after the skill writer, f_k also gets one sentence per
 (location, action, score change) of trial k whose step changed the game score: "at <location>, <action> gives score +N."
 (type sequence, source score). The writer itself is unchanged and does not see these sentences or any score.
+
+Score options (tools/tgab.sh, agent_text.py): --score_block (tag suffix _sblk), --inject_score M (_iscM) and
+--accum score_w (tag ..._scorew_b<beta>_...). Each trial saves its score events (score_events) and they are rebuilt
+from the saved steps on resume, as the skeletons.
 """
 import argparse
 import json
@@ -43,7 +47,7 @@ from agent_skill import ACCUM, MODES  # noqa: E402
 from evidence import EvidenceTable  # noqa: E402
 from skills import TYPES, write_skills  # noqa: E402
 from run_skill import atomic, buffer_of, now, variant_tag  # noqa: E402
-from agent_text import TextSkillAgent, skeleton_of  # noqa: E402
+from agent_text import TextSkillAgent, score_events, score_weights, skeleton_of  # noqa: E402
 from envs_text import group_of, make_env  # noqa: E402
 
 PLANS = {'jericho': HERE / 'data/jericho_10.json', 'sciworld': HERE / 'data/sciworld_test271.json'}
@@ -92,14 +96,24 @@ def main():
     p.add_argument('--k_after', type=int, default=None, help="pilot control: K' proposals from trial 2 on")
     p.add_argument('--score_in_skills', action='store_true',
                    help="f_k also gets the trial's score-changing (location, action, change) as sentences (tag _score)")
+    p.add_argument('--score_block', action='store_true',
+                   help="every teacher also reads the earlier trials' score events and final scores (tag _sblk)")
+    p.add_argument('--inject_score', type=int, default=0,
+                   help='up to M actions from the earlier score events at this location added to the proposals (_iscM)')
     p.add_argument('--tag', default=None)
     p.add_argument('--print_tag', action='store_true')
     args = p.parse_args()
     # run_skill.variant_tag reads these ALFWorld-only switches; they are off here
     args.full_records = args.no_rules45 = args.with_outcome = args.env_memory = args.env_no_filter = False
-    tag = args.tag or (variant_tag(args) + (f'_Ka{args.k_after}' if args.k_after else '')
+    base_tag = variant_tag(args)
+    if args.accum == 'score_w':  # no lam / eps in the rule: the action_wmean name with scorew
+        args.accum = 'action_wmean'
+        base_tag = variant_tag(args).replace('_wmean_', '_scorew_', 1)
+        args.accum = 'score_w'
+    tag = args.tag or (base_tag + (f'_Ka{args.k_after}' if args.k_after else '')
                        + (f'_inj{args.inject}' if args.inject else '') + ('_proc' if args.procedure else '')
-                       + ('_score' if args.score_in_skills else ''))
+                       + ('_score' if args.score_in_skills else '') + ('_sblk' if args.score_block else '')
+                       + (f'_isc{args.inject_score}' if args.inject_score else ''))
     if args.print_tag:
         print(tag)
         return
@@ -120,7 +134,7 @@ def main():
                            eps=args.eps, scoring=args.scoring, use_mask=not args.no_mask,
                            state_retrieval=not args.no_state_retrieval, mask_eps=args.mask_eps,
                            seed_llm=args.seed_llm, inject=args.inject, procedure=args.procedure,
-                           k_after=args.k_after)
+                           k_after=args.k_after, score_block=args.score_block, inject_score=args.inject_score)
     print(f"[{now()}] stream {args.bench} {tag} tasks={len(rows)} trials={trials} steps={max_steps} "
           f"port={args.port}", flush=True)
     for task in rows:
@@ -128,13 +142,15 @@ def main():
         paths = [results / f"task_{task['index']:04d}_run_{k:02d}.json" for k in range(1, trials + 1)]
         done = [q.exists() for q in paths]
         assert done == sorted(done, reverse=True), f"Non-contiguous trials for task {task['index']}"
-        table, F, S = EvidenceTable(window=args.W), {}, {}
+        table, F, S, EV, SC = EvidenceTable(window=args.W), {}, {}, {}, {}
         for k, q in enumerate(paths, 1):  # resume: rebuild D, F and the skeletons from the saved trials
             if q.exists():
                 saved = json.loads(q.read_text())
                 table.add_trial(k, buffer_of(saved['steps']))
                 F[k] = saved['skills']
                 S[k] = skeleton_of(saved['steps'])
+                EV[k] = score_events(saved['steps'], saved['ended'])
+                SC[k] = saved['score']
         for trial, dest in enumerate(paths, 1):
             if dest.exists():
                 continue
@@ -146,7 +162,7 @@ def main():
             try:
                 observation, info = env.reset()
                 goal = info['goal_text']
-                agent.start_trial(trial, F, seed=seed, skeletons=S)
+                agent.start_trial(trial, F, seed=seed, skeletons=S, events=EV, scores=SC)
                 steps, done_env = [], False
                 for i in range(max_steps):
                     node = StateNode(state=observation, goal=None, goal_text=goal, phase=None)
@@ -171,6 +187,7 @@ def main():
                 f_k = f_k + score_skills(steps)
             F[trial] = f_k
             S[trial] = skeleton_of(steps)
+            EV[trial], SC[trial] = score_events(steps, done_env), score
             n_type = {t: sum(s['type'] == t for s in f_k) for t in TYPES}
             atomic(dest, dict(status='complete', method='skill_self_distillation', bench=args.bench, variant=tag,
                               mode=args.mode, scoring=args.scoring, accum=args.accum, beta=args.beta, lam=args.lam,
@@ -185,7 +202,10 @@ def main():
                               n_new_records=len(new), new_records=new, skills=f_k, n_skills_by_type=n_type,
                               n_dropped=len(winfo['dropped']), writer=winfo,
                               inject=args.inject, procedure=args.procedure, k_after=args.k_after,
-                              score_in_skills=args.score_in_skills,
+                              score_in_skills=args.score_in_skills, score_block=args.score_block,
+                              inject_score=args.inject_score, score_events=EV[trial],
+                              teacher_weights=None if agent.trial_weights is None else
+                              {str(j): round(w, 6) for j, w in agent.trial_weights.items()},
                               skeleton=S[trial],
                               actor_endpoint=cfg.llm_base_url, server=os.environ.get('TG_SERVER'),
                               elapsed_seconds=round(time.monotonic() - started, 3), completed_utc=now()))
@@ -194,6 +214,7 @@ def main():
                   f"teacher_calls={agent.counters['n_teacher_calls']} changed={agent.counters['n_teacher_changed']} "
                   f"offlist={agent.counters['n_offlist_candidates']} "
                   f"injected={agent.counters.get('n_injected', 0)}/{agent.counters.get('n_injected_chosen', 0)} "
+                  f"score_injected={agent.counters.get('n_score_injected', 0)}/{agent.counters.get('n_score_injected_chosen', 0)} "
                   f"t={time.monotonic() - started:.0f}s", flush=True)
 
 
