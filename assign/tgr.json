@@ -1,0 +1,26 @@
+{
+  "basis": "Route pilot on 50-episode Jericho (tools/tgr.sh, experiments/textgame_skill_sd/run_route.py): one stream per (arm, game), 50 trials, episode 1 copied from the tgab arm A run of that game. Split by arm family: s5090 the EMA arms (started by hand on 2026-12-22 before this file existed, results in logs/jr_pilot/runs), r4090 the wmean route arm and one EMA arm, a3090 the one-teacher arms (one teacher call per step)",
+  "trials": 50,
+  "seed_tag": "proposed_label_ema_b1.5_l0.5_W2_nomask_nostate_K5_seed_sblk_isc2",
+  "seed_packs": {
+    "3": ["results/tgab_jer__r4090.tar.gz", "r4090"],
+    "7": ["results/tgab_jer__s5090.tar.gz", "s5090"],
+    "8": ["results/tgab_jer__s5090.tar.gz", "s5090"]
+  },
+  "arms": {
+    "ema_route": {"variant": "route", "flags": [], "tag": "proposed_label_ema_b1.5_l0.5_W2_nomask_nostate_K5_seed_sblk_isc2_route"},
+    "ema_cand": {"variant": "cand", "flags": [], "tag": "proposed_label_ema_b1.5_l0.5_W2_nomask_nostate_K5_seed_sblk_isc2_cand"},
+    "ema_text": {"variant": "text", "flags": [], "tag": "proposed_label_ema_b1.5_l0.5_W2_nomask_nostate_K5_seed_sblk_isc2_text"},
+    "ema_textonly": {"variant": "text", "flags": ["--inject_score", "0"], "tag": "proposed_label_ema_b1.5_l0.5_W2_nomask_nostate_K5_seed_sblk_textonly"},
+    "wmean_route": {"variant": "route", "flags": ["--accum", "action_wmean"], "tag": "proposed_label_wmean_b1.5_W2_nomask_nostate_K5_seed_sblk_isc2_route"},
+    "stall_route": {"variant": "route", "flags": ["--mode", "st_all"], "tag": "st_all_label_W2_nostate_K5_seed_sblk_isc2_route"},
+    "stall_none": {"variant": "none", "flags": ["--mode", "st_all"], "tag": "st_all_label_W2_nostate_K5_seed_sblk_isc2"}
+  },
+  "by_hand": {
+    "s5090": [["ema_route", 7], ["ema_route", 3], ["ema_route", 8], ["ema_cand", 7], ["ema_text", 7], ["ema_textonly", 3]]
+  },
+  "servers": {
+    "r4090": {"streams": [["wmean_route", 7], ["wmean_route", 3], ["wmean_route", 8], ["ema_textonly", 8]]},
+    "a3090": {"streams": [["stall_route", 7], ["stall_route", 3], ["stall_route", 8], ["stall_none", 7], ["stall_none", 3], ["stall_none", 8]]}
+  }
+}
