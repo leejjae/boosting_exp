@@ -1,0 +1,32 @@
+{
+ "passed": true,
+ "passed_rules": [
+  "C beta=2"
+ ],
+ "penalty_c": 0.4368,
+ "run_penalty": true,
+ "unknown_games": [
+  5,
+  24,
+  27,
+  32,
+  41,
+  53,
+  54,
+  60,
+  66,
+  73,
+  75,
+  76,
+  77,
+  78,
+  91,
+  94,
+  104
+ ],
+ "arms": [
+  "alf_er_b1",
+  "alf_er_b2",
+  "alf_er_pen"
+ ]
+}
