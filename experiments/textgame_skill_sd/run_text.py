@@ -49,7 +49,7 @@ from evidence import EvidenceTable  # noqa: E402
 from skills import TYPES, write_skills  # noqa: E402
 from run_skill import atomic, buffer_of, now, variant_tag  # noqa: E402
 from agent_text import TextSkillAgent, rule_no_effect, score_events, score_weights, skeleton_of  # noqa: E402
-from envs_text import group_of, make_env  # noqa: E402
+from envs_text import SCORE_TEXT, buffer_with_score_text, group_of, make_env, score_text  # noqa: E402
 from env_reward import RULES  # noqa: E402
 
 PLANS = {'jericho': HERE / 'data/jericho_10.json', 'sciworld': HERE / 'data/sciworld_test271.json'}
@@ -105,6 +105,8 @@ def main():
     p.add_argument('--rule_noeffect', action='store_true', help='pilot (a): no_effect facts written by rule')
     p.add_argument('--rule', default='self_teacher', choices=RULES, help='mode records (GUIDE_ERV.md)')
     p.add_argument('--penalty_c', type=float, default=0.0)
+    p.add_argument('--score_text', default='as_is', choices=SCORE_TEXT, help='GUIDE_ERSC.md (tag _sc0 / _sc1)')
+    p.add_argument('--record_limit', type=int, default=None, help='characters of the record block (tag _rlN)')
     p.add_argument('--tag', default=None)
     p.add_argument('--print_tag', action='store_true')
     args = p.parse_args()
@@ -119,7 +121,9 @@ def main():
                        + (f'_inj{args.inject}' if args.inject else '') + ('_proc' if args.procedure else '')
                        + ('_rne' if args.rule_noeffect else '')
                        + ('_score' if args.score_in_skills else '') + ('_sblk' if args.score_block else '')
-                       + (f'_isc{args.inject_score}' if args.inject_score else ''))
+                       + (f'_isc{args.inject_score}' if args.inject_score else '')
+                       + dict(as_is='', hide='_sc0', show='_sc1')[args.score_text]
+                       + (f'_rl{args.record_limit}' if args.record_limit else ''))
     if args.print_tag:
         print(tag)
         return
@@ -142,6 +146,7 @@ def main():
                            seed_llm=args.seed_llm, inject=args.inject, procedure=args.procedure,
                            k_after=args.k_after, score_block=args.score_block, inject_score=args.inject_score,
                            rule=args.rule, penalty_c=args.penalty_c)
+    agent.record_limit = args.record_limit
     print(f"[{now()}] stream {args.bench} {tag} tasks={len(rows)} trials={trials} steps={max_steps} "
           f"port={args.port}", flush=True)
     for task in rows:
@@ -153,7 +158,10 @@ def main():
         for k, q in enumerate(paths, 1):  # resume: rebuild D, F and the skeletons from the saved trials
             if q.exists():
                 saved = json.loads(q.read_text())
-                new_k = table.add_trial(k, buffer_of(saved['steps']))
+                same = saved.get('score_text', 'as_is') == args.score_text  # the shared trial 1 is saved as_is
+                assert same or (k == 1 and args.mode == 'records'), q
+                new_k = table.add_trial(k, buffer_of(saved['steps']) if same else
+                                        buffer_with_score_text(saved['steps'], args.score_text))
                 F[k] = saved['skills']
                 if args.rule_noeffect:  # also turns a copied trial 1 (writer f_1) into the rule form
                     F[k] = rule_no_effect(saved['skills'], new_k, saved['steps'], k)
@@ -170,6 +178,7 @@ def main():
             env = make_env(plan, task, seed, roms=args.roms)
             try:
                 observation, info = env.reset()
+                observation = score_text(observation, 0, args.score_text)
                 goal = info['goal_text']
                 if args.mode == 'records':
                     agent.start_trial(trial, {}, seed=seed,
@@ -182,6 +191,7 @@ def main():
                     action, _ = agent.generate_action(node, info=info)
                     prev, prev_info = observation, info
                     observation, reward, done_env, info = env.step(action)
+                    observation = score_text(observation, reward, args.score_text)
                     agent.observe(prev, observation)
                     agent.after_step(prev_info, info, done_env)
                     steps.append(dict(index=i, observation=prev, action=action, next_observation=observation,
@@ -226,6 +236,7 @@ def main():
                               teacher_weights=None if agent.trial_weights is None else
                               {str(j): round(w, 6) for j, w in agent.trial_weights.items()},
                               rule_noeffect=args.rule_noeffect, rule=args.rule, penalty_c=args.penalty_c,
+                              score_text=args.score_text, record_limit=args.record_limit,
                               skeleton=S[trial],
                               actor_endpoint=cfg.llm_base_url, server=os.environ.get('TG_SERVER'),
                               elapsed_seconds=round(time.monotonic() - started, 3), completed_utc=now()))

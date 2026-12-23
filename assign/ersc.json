@@ -1,0 +1,7 @@
+{
+ "description": "GUIDE_ERSC.md: library (3), zork1 (7), zork3 (8), 25 trials; a game stays on one server for every arm",
+ "servers": {
+  "a3090": {"jericho": {"streams": [{"port": 8000, "tasks": [3]}, {"port": 8002, "tasks": [7]}]}},
+  "r4090": {"jericho": {"streams": [{"port": 8000, "tasks": [8]}]}}
+ }
+}

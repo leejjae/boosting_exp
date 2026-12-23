@@ -151,4 +151,13 @@ obs, r, done, info = t.step('reset task')  # replaced by look around: the task i
 assert info['state_key'] == 'kitchen'
 print('sciworld adapter checks passed')
 
+# score text (GUIDE_ERSC.md)
+from envs_text import buffer_with_score_text, score_text  # noqa: E402
+_o = 'Taken.\n\n[Your score has just gone up by five points.]'
+assert score_text(_o, 5, 'as_is') == _o and score_text(_o, 5, 'hide') == 'Taken.' and score_text(_o, 5, 'show') == '[score +5] Taken.'
+assert score_text('Taken.', 0, 'show') == 'Taken.' and score_text('You die.', -10, 'show') == '[score -10] You die.'
+_s = [dict(state_key='hall', action='take key', observation='Hall', next_observation=_o, reward=5),
+      dict(state_key='hall', action='wait', observation=_o, next_observation='Taken.', reward=0)]
+assert [d for _, _, d in buffer_with_score_text(_s, 'hide')] == ['Taken.', NO_CHANGE]
+assert [d for _, _, d in buffer_with_score_text(_s, 'show')] == ['[score +5] Taken.', 'Taken.']
 print('all text-game checks passed')

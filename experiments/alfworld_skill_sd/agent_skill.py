@@ -174,6 +174,7 @@ class SkillAgent(AceSelfDistillAgent):
         self.scoring, self.use_mask, self.state_retrieval = scoring, use_mask, state_retrieval
         self.rule, self.penalty_c, self.rescore = rule, penalty_c, rescore  # mode records only
         self.skills, self.records = {}, []
+        self.record_limit = None  # mode records: most characters of the record block (env_reward.select_records)
 
     # ── trial bookkeeping ────────────────────────────────────────────────────
     def start_trial(self, trial, skills_by_trial, seed=None, env_notes=None, records=None):
@@ -294,7 +295,9 @@ class SkillAgent(AceSelfDistillAgent):
         block is not scored again (= log_p). Returns (scores, log_p, fields for the step log)."""
         import env_reward as er  # experiments/env_reward.py (run_skill.py appends that folder to sys.path)
         f0, tried = er.f0_block(self.records, candidates)
-        blocks = ('', er.f_block(self.records), f0)
+        limit = getattr(self, 'record_limit', None)
+        shown = er.select_records(self.records, candidates, self.trace_place, limit) if limit else self.records
+        blocks = ('', er.f_block(shown), f0)
 
         def score_all():
             out, floors = [], []
@@ -310,6 +313,8 @@ class SkillAgent(AceSelfDistillAgent):
 
         (log_p, log_f, log_f0), floors = score_all()
         log = dict(log_f=log_f, log_f0=log_f0, tried=tried, n_records=len(self.records), n_floor=floors)
+        if limit:
+            log['n_records_shown'] = len(shown)
         if self.rescore:  # noise check: the same three prompts once more
             log['again'] = score_all()[0]
         v = None
@@ -343,6 +348,7 @@ class SkillAgent(AceSelfDistillAgent):
 
         extra = {}
         if self.mode == 'records':
+            self.trace_place = s
             scores, log_p, extra = self.records_terms(sys_prompt, context, candidates)
         else:
             log_p = self.score(sys_prompt, context, candidates)

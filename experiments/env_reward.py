@@ -36,6 +36,24 @@ def f_block(records):
     return RECORDS_BLOCK.format(lines='\n'.join(_line(*r) for r in records)) if records else ''
 
 
+def select_records(records, candidates, place, limit):
+    """The records that fit in `limit` characters of the block, in their order: first those of the current candidates
+    (any place), then those of the current place, then the others; the most recent first within each. All of them when
+    they fit. Which candidates count as tried is decided on all records, not on this selection."""
+    if limit is None or len(f_block(records)) <= limit:
+        return list(records)
+    wanted = {norm(a) for a in candidates}
+    rank = lambda i: (0 if norm(records[i][1]) in wanted else 1 if records[i][0] == place else 2, -i)  # noqa: E731
+    left, keep = limit - len(RECORDS_BLOCK), []
+    for i in sorted(range(len(records)), key=rank):
+        n = len(_line(*records[i])) + 1
+        if n > left:
+            break
+        left -= n
+        keep.append(i)
+    return [records[i] for i in sorted(keep)]
+
+
 def f0_block(records, candidates):
     """f°: one line per current candidate that an earlier trial tried (its first record), response hidden.
     Returns (block, tried); tried[i] = candidate i is in the list. Empty list -> ''."""

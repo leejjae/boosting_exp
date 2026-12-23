@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Environment-shown value (GUIDE_ERV.md): A self-teacher, V = f + v - 2 tried, D = f - 2 tried, on the raw records.
 # Text games first (Jericho 10, ScienceWorld 100; A -> V -> D), then ALFWorld 134 (V -> D; A = results/er_alf_A__*).
-#   bash tools/erv.sh <a3090|r4090> check | smoke | run | status | pack <text|alf>
+#   bash tools/erv.sh <a3090|r4090> check | smoke | run | stop | status | pack <text|alf>
 #   run: background, resumable (run it again); packs and commits each part when it is complete
 set -uo pipefail
 main() {
-SERVER=${1:?server: a3090 | r4090}; PHASE=${2:?phase: check | smoke | run | status | pack}; PART=${3:-}
+SERVER=${1:?server: a3090 | r4090}; PHASE=${2:?phase: check | smoke | run | stop | status | pack}; PART=${3:-}
 REPO=$(cd "$(dirname "$0")/.." && pwd); cd "$REPO"
 PY=${PY:-$REPO/.venv_tg/bin/python}; ALF_PY=${ALF_PY:-$REPO/.venv_alf/bin/python}
 export JERICHO_ROMS=${JERICHO_ROMS:-/workspace/jericho_roms} ALFWORLD_DATA=${ALFWORLD_DATA:-/workspace/alfworld_data}
@@ -74,6 +74,11 @@ status)
   tail -n 2 "$LOGS/queue.log" 2> /dev/null
   grep -h "gave up\|INCOMPLETE\|restart " "$LOGS"/*.log 2> /dev/null | tail -5 ;;
 pack) finish "$PART" ;;
+stop)  # this experiment's own processes only; finished trials stay, `run` continues after them
+  pkill -f "tools/erv[.]sh $SERVER queue"; pkill -f "launch_[t]ext[.]py .*--assign assign/erv[.]json"; pkill -f "launch_[a]lf[.]py .*--out $RUNS/$SERVER"
+  sleep 1; pkill -f "run_([t]ext|[s]kill)[.]py .*--out $REPO/$RUNS/$SERVER( |\$)"; sleep 5
+  pgrep -af "run_([t]ext|[s]kill)[.]py .*--out $REPO/$RUNS/$SERVER( |\$)" | cut -c1-120 && say "still running (above)" || say "stopped"
+  python3 tools/erv.py status --server "$SERVER" | tail -n 1; say "stopped by hand" >> "$LOGS/queue.log" ;;
 *) echo "unknown phase $PHASE" >&2; exit 2 ;;
 esac
 exit

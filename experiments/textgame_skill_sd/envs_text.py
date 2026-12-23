@@ -28,6 +28,29 @@ def delta_text(prev_observation, observation):
     return obs
 
 
+GAME_SCORE = re.compile(r'\s*\[?\s*your score has (?:just )?(?:gone|went) (?:up|down)[^.\]]*\.?\s*\]?', re.IGNORECASE)
+SCORE_TEXT = ('as_is', 'hide', 'show')
+
+
+def score_text(observation, reward, mode):
+    """What the agent reads about the score (GUIDE_ERSC.md). as_is: the game's own text. hide: the game's score message
+    removed. show: the same, and a step that changed the score starts with [score +5]. The number is the game's."""
+    if mode == 'as_is':
+        return observation
+    text = GAME_SCORE.sub('', observation or '').strip()
+    return f'[score {reward:+g}] {text}'.strip() if mode == 'show' and reward else text
+
+
+def buffer_with_score_text(steps, mode):
+    """[(place, action, response)] of a trial saved as_is, with the responses as `mode` would have shown them."""
+    out, prev = [], score_text(steps[0]['observation'], 0, mode) if steps else ''
+    for s in steps:
+        nxt = score_text(s['next_observation'], s['reward'], mode)
+        out.append((s['state_key'], s['action'], delta_text(prev, nxt)))
+        prev = nxt
+    return out
+
+
 class JerichoGame:
     """One Jericho game (FrotzEnv). look / inventory are read by saving and restoring the emulator state, so they
     cost no game move (as the JitRL Jericho driver, /workspace/jitrl/Jericho/src/env.py)."""

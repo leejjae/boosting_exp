@@ -91,4 +91,11 @@ g = FakeV('value', 1.0, 2.0); g.records = R[1:]
 scores, lp, log = g.records_terms('sys', 'CTX\n', C)
 assert not g.asked and close(scores, log_normalize(log['log_f']))
 assert '{action}' in VALUE_TAIL
+# record limit (GUIDE_ERSC.md): everything when it fits; else candidates, then this place, then the most recent, in order
+from env_reward import select_records  # noqa: E402
+many = [(f'place {i % 7}', f'act {i}', 'word ' * 20) for i in range(300)]
+assert select_records(many, ['act 3'], 'place 2', None) == many == select_records(many, ['act 3'], 'place 2', 10 ** 6)
+some = select_records(many, ['act 3', 'ACT 10'], 'place 2', 9000)
+assert len(f_block(some)) <= 9000 and some == [r for r in many if r in some] and many[3] in some and many[10] in some
+assert all(r in some for r in many if r[0] == 'place 2') and many[299] in some and many[0] not in some
 print('env_reward checks passed')
