@@ -19,6 +19,10 @@ call with (trial seed, step)), --accum action_wmean and --mask_eps (specificatio
 D and F stay per game; the room keeps an environment ledger and the notes f_0 (experiments/env_memory.py, saved under
 <variant>/<room>/envmem/), updated after the last trial of each game and before the next game starts (also on resume).
 f_0 goes, whole, to the environment teacher q_0 (agent_skill.py, j = 0). --env_no_filter: no deletion filter.
+
+--mode records (specification_env_reward.md): the action is chosen by --rule from pi(a|s), pi(a|s,f) and pi(a|s,f°), with
+f = the records of the earlier trials as the environment returned them; no skill writer (skills = []). Resume rebuilds
+the records from the saved steps, so trial 1 can be a copy of another arm's trial 1 (tools/er_seed_trial1.py).
 """
 import argparse
 import json
@@ -42,6 +46,7 @@ from src.env import AlfWorldEnvFactory
 from src.evaluation import StateNode
 from experiments.alfworld_no_feedback.agent import without_outcome
 from agent_skill import ACCUM, MODES, SkillAgent
+from env_reward import RULES
 from evidence import EvidenceTable
 from skills import TYPES, write_skills
 from src.openai_helpers import chat_completion_with_retries, response_text
@@ -59,6 +64,9 @@ def atomic(path, value):
 
 
 def variant_tag(a):
+    if a.mode == 'records':  # one name per rule; retrieval, switch-off and writer options do not apply
+        rule = dict(self_teacher='st', env_reward=f'env_b{a.beta:g}', penalty=f'pen_c{a.penalty_c:g}')[a.rule]
+        return f'records_{a.scoring}_{rule}_K{a.k}' + ('_seed' if a.seed_llm else '')
     tag = [a.mode, a.scoring]
     if a.mode == 'proposed' and a.accum == 'action_wmean':  # no lam / eps in the rule; threshold gates switch-off
         tag += ['wmean', f'b{a.beta:g}']
@@ -100,6 +108,7 @@ def main():
                    choices=('eval_in_distribution', 'eval_out_of_distribution'))
     p.add_argument('--limit_tasks', type=int, default=None, help='pilot: first N tasks of the room')
     p.add_argument('--trials', type=int, default=None, help='pilot: override 5 trials')
+    p.add_argument('--max_steps', type=int, default=None, help='smoke: stop a trial after this many steps')
     # method (spec 5.4 defaults)
     p.add_argument('--mode', default='proposed', choices=MODES)
     p.add_argument('--scoring', default='label', choices=('label', 'token'))
@@ -112,6 +121,10 @@ def main():
     p.add_argument('--k', type=int, default=3, help='candidate actions per step (cfg.top_actions)')
     p.add_argument('--seed_llm', action='store_true', help='seed the sampled proposal call with (trial seed, step)')
     p.add_argument('--W', type=int, default=2, help='follow window')
+    # --mode records (specification_env_reward.md)
+    p.add_argument('--rule', default='self_teacher', choices=RULES)
+    p.add_argument('--penalty_c', type=float, default=0.0, help='rule penalty: subtracted from tried candidates')
+    p.add_argument('--rescore', action='store_true', help='smoke: score every step twice (step field `again`)')
     # ablations (spec 8.2)
     p.add_argument('--no_mask', action='store_true')
     p.add_argument('--no_state_retrieval', action='store_true')
@@ -178,7 +191,8 @@ def main():
                       f"pending={sum(e['verdict'] == 'pending' for e in lg['new'])} f0={lg['n_f0']}", flush=True)
     agent = SkillAgent(cfg, beta=args.beta, mode=args.mode, accum=args.accum, lam=args.lam, eps=args.eps,
                        scoring=args.scoring, use_mask=not args.no_mask, state_retrieval=not args.no_state_retrieval,
-                       mask_eps=args.mask_eps, seed_llm=args.seed_llm)
+                       mask_eps=args.mask_eps, seed_llm=args.seed_llm,
+                       rule=args.rule, penalty_c=args.penalty_c, rescore=args.rescore)
     print(f"[{now()}] stream {tag} tasks={len(rows)} trials={trials} port={args.port}", flush=True)
     for record in rows:
         if mem is not None:  # spec 3.6: the memory changes only between tasks
@@ -206,9 +220,13 @@ def main():
             try:
                 observation, info = env.reset()
                 goal = info['goal_text']
-                agent.start_trial(trial, F, seed=seed, env_notes=env_notes)
+                if args.mode == 'records':
+                    agent.start_trial(trial, {}, seed=seed,
+                                      records=[(r['key'], r['action'], r['delta']) for r in table.records])
+                else:
+                    agent.start_trial(trial, F, seed=seed, env_notes=env_notes)
                 steps = []
-                for i in range(plan['max_steps']):
+                for i in range(min(plan['max_steps'], args.max_steps or plan['max_steps'])):
                     node = StateNode(state=observation, goal=info['goal'], goal_text=goal, phase=info['phase'])
                     action, _ = agent.generate_action(node, info=without_outcome(info))
                     prev = observation
@@ -223,10 +241,14 @@ def main():
                 env.close()
             new = table.add_trial(trial, buffer_of(steps), full_records=args.full_records)
             existing = [s for j in sorted(F) for s in F[j]]
-            f_k, winfo = write_skills(cfg, goal, new, existing, trial, rules45=not args.no_rules45,
-                                      outcome=success if args.with_outcome else None)
+            if args.mode == 'records':
+                f_k, winfo = [], dict(dropped=[])
+            else:
+                f_k, winfo = write_skills(cfg, goal, new, existing, trial, rules45=not args.no_rules45,
+                                          outcome=success if args.with_outcome else None)
             F[trial] = f_k
             n_type = {t: sum(s['type'] == t for s in f_k) for t in TYPES}
+            extra = dict(rule=args.rule, penalty_c=args.penalty_c) if args.mode == 'records' else {}
             atomic(dest, dict(status='complete', method='skill_self_distillation', variant=tag, mode=args.mode,
                               scoring=args.scoring, accum=args.accum, beta=args.beta, lam=args.lam, eps=args.eps,
                               mask_eps=agent.mask_eps, k=args.k, seed_llm=args.seed_llm, W=args.W, ablations=dict(no_mask=args.no_mask, no_state_retrieval=args.no_state_retrieval,
@@ -244,7 +266,7 @@ def main():
                               env_f0=env_notes and sorted(em.line(e) for e in mem.f0),
                               actor_endpoint=cfg.llm_base_url, server=os.environ.get('WA_SERVER'),
                               elapsed_seconds=round(time.monotonic() - started, 3),
-                              completed_utc=now()))
+                              completed_utc=now(), **extra))
             print(f"COMMITTED {tag} {record['room_type']} task={record['index']} trial={trial} "
                   f"success={success} steps={len(steps)} E_k={len(new)} f_k={len(f_k)} "
                   f"dropped={len(winfo['dropped'])} skill_steps={agent.counters['n_steps_with_skill']} "

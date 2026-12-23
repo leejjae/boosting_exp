@@ -34,6 +34,10 @@ ARMS = [  # (name, extra arguments) in the order they run
     ('alf_ema_me0.1', ['--accum', 'ema', '--mask_eps', '0.1']),
     ('alf_ema_nomask', ['--accum', 'ema', '--no_mask']),
     ('alf_st_all', ['--mode', 'st_all']),                            # self-teacher baseline (GUIDE_ST.md)
+    ('alf_er_st', ['--mode', 'records', '--rule', 'self_teacher']),  # environment-shown reward (GUIDE_ER.md): A
+    ('alf_er_b1', ['--mode', 'records', '--rule', 'env_reward', '--beta', '1']),                             # B
+    ('alf_er_b2', ['--mode', 'records', '--rule', 'env_reward', '--beta', '2']),                             # C
+    ('alf_er_pen', ['--mode', 'records', '--rule', 'penalty']),      # D, with --penalty_c from the launcher
 ]
 MAX_RESTARTS = 20       # per (stream, arm) without progress
 STALL_SECONDS = 3600    # no new trial for this long -> restart (longest trial seen ~25 min)
@@ -62,6 +66,7 @@ def main():
     p.add_argument('--trials', type=int, default=None)
     p.add_argument('--arms', default=None, help='comma-separated arm names, in ARMS order (default all)')
     p.add_argument('--env_memory', action='store_true', help='one stream per room of assign/em.json, with --env_memory')
+    p.add_argument('--penalty_c', type=float, default=None, help='c of the arm alf_er_pen')
     a = p.parse_args()
     if a.env_memory:
         COMMON.append('--env_memory')
@@ -72,6 +77,9 @@ def main():
         names = a.arms.split(',')
         assert set(names) <= {n for n, _ in ARMS}, names
         ARMS = [x for x in ARMS if x[0] in names]
+        if 'alf_er_pen' in names:
+            assert a.penalty_c is not None and a.penalty_c > 0, 'alf_er_pen needs --penalty_c > 0'
+            dict(ARMS)['alf_er_pen'].extend(['--penalty_c', repr(a.penalty_c)])
     out = (a.out or HERE / ('runs/em' if a.env_memory else 'runs/rk') / a.server).resolve()
     py = sys.executable
     plan = json.loads(a.plan.read_text())

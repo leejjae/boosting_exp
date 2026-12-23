@@ -24,6 +24,10 @@ Both are renormalized over C_t.
 Environment memory (start_trial(env_notes=...), specification_memory.md 3.5): teacher j = 0 is pi_1 with the guidance
 sentence + all of f_0 (no lookup by state), accumulated and switched off exactly like a trial teacher, from trial 1 on
 when f_0 is not empty. Logged per step: env_n, env_hit (executed pair is an entry), env_match (same reaction).
+
+Mode records (specification_env_reward.md; experiments/env_reward.py): no skills. The same candidates are scored
+three times, with nothing (log_p), with every record of the earlier trials (log_f) and with the already tried
+candidates, response hidden (log_f0); rule self_teacher | env_reward (beta) | penalty (penalty_c) picks the argmax.
 """
 import math
 from statistics import median
@@ -34,7 +38,7 @@ from experiments.alfworld_ace_sd.agent import SCORING_TAIL, AceSelfDistillAgent
 from evidence import NO_CHANGE, START, did_not_work, delta, next_location, norm, state_key
 
 ACCUM = ('action_ema', 'sum', 'global_ema', 'action_mean', 'action_wmean', 'ema', 'score_w')
-MODES = ('proposed', 'st_all', 'st_recent')
+MODES = ('proposed', 'st_all', 'st_recent', 'records')
 
 SKILL_BLOCK = """FACTS OBSERVED IN YOUR PREVIOUS ATTEMPTS AT THIS TASK (at this location):
 {skills}
@@ -160,28 +164,31 @@ def chat_text(sys_prompt, prompt):
 
 class SkillAgent(AceSelfDistillAgent):
     def __init__(self, args, beta=1.0, mode='proposed', accum='action_ema', lam=0.5, eps=0.1,
-                 scoring='label', use_mask=True, state_retrieval=True, mask_eps=None, seed_llm=False):
+                 scoring='label', use_mask=True, state_retrieval=True, mask_eps=None, seed_llm=False,
+                 rule='self_teacher', penalty_c=0.0, rescore=False):
         super().__init__(args, beta)
         assert mode in MODES and accum in ACCUM and scoring in ('label', 'token')
         self.mode, self.accum, self.lam, self.eps = mode, accum, lam, eps
         self.mask_eps = eps if mask_eps is None else mask_eps  # spec 3.5 threshold (revision sec. 4)
         self.seed_llm, self.seed = seed_llm, None
         self.scoring, self.use_mask, self.state_retrieval = scoring, use_mask, state_retrieval
-        self.skills = {}
+        self.rule, self.penalty_c, self.rescore = rule, penalty_c, rescore  # mode records only
+        self.skills, self.records = {}, []
 
     # ── trial bookkeeping ────────────────────────────────────────────────────
-    def start_trial(self, trial, skills_by_trial, seed=None, env_notes=None):
+    def start_trial(self, trial, skills_by_trial, seed=None, env_notes=None, records=None):
         super().start_trial('')
         assert env_notes is None or self.mode == 'proposed', 'env notes: proposed mode only'
         self.env_notes = env_notes if env_notes and env_notes.get('block') else None
         self.env_n = len(env_notes['index']) if env_notes else None
         self.trial, self.seed = trial, seed
         self.skills = {j: list(v) for j, v in skills_by_trial.items() if j < trial}  # f_1..f_{k-1}
+        self.records = list(records or [])  # mode records: [(place, action, response)] of trials 1..k-1
         self.mask_off = set()           # (j, s): m_j(s) = 0 for this trial only
         self.location = START
         self.executed = set()           # (s, a) executed in this trial
         self.counters.update(n_steps_with_skill=0, n_mask_events=0, n_repeat_steps=0, n_no_change=0,
-                             n_teacher_calls=0, n_env_calls=0, n_env_hit=0, n_env_match=0)
+                             n_teacher_calls=0, n_score_calls=0, n_env_calls=0, n_env_hit=0, n_env_match=0)
 
     # Environment hooks (experiments/textgame_skill_sd overrides them; these are the ALFWorld rules).
     def state_of(self, info):
@@ -282,6 +289,31 @@ class SkillAgent(AceSelfDistillAgent):
             ratios.append((j, r))
         return ratios, r_all, masked
 
+    def records_terms(self, sys_prompt, context, candidates):
+        """Mode records: log pi(a|s), log pi(a|s,f), log pi(a|s,f°), same candidates, order and context; an empty
+        block is not scored again (= log_p). Returns (scores, log_p, fields for the step log)."""
+        import env_reward as er  # experiments/env_reward.py (run_skill.py appends that folder to sys.path)
+        f0, tried = er.f0_block(self.records, candidates)
+        blocks = ('', er.f_block(self.records), f0)
+
+        def score_all():
+            out, floors = [], []
+            for block in blocks:
+                before = self.counters['n_label_floor']
+                if block or not out:
+                    out.append(self.score(sys_prompt, context, candidates, block=block))
+                    self.counters['n_score_calls'] += 1
+                else:
+                    out.append(list(out[0]))
+                floors.append(self.counters['n_label_floor'] - before)
+            return out, floors
+
+        (log_p, log_f, log_f0), floors = score_all()
+        log = dict(log_f=log_f, log_f0=log_f0, tried=tried, n_records=len(self.records), n_floor=floors)
+        if self.rescore:  # noise check: the same three prompts once more
+            log['again'] = score_all()[0]
+        return er.new_policy(self.rule, log_p, log_f, log_f0, tried, self.beta, self.penalty_c), log_p, log
+
     def generate_action(self, state_node, info=None):
         info = info or {}
         goal, valid = info.get('goal'), info.get('valid', [])
@@ -295,14 +327,18 @@ class SkillAgent(AceSelfDistillAgent):
         if any(n_skill.values()):
             self.counters['n_steps_with_skill'] += 1
 
-        log_p = self.score(sys_prompt, context, candidates)
+        extra = {}
+        if self.mode == 'records':
+            scores, log_p, extra = self.records_terms(sys_prompt, context, candidates)
+        else:
+            log_p = self.score(sys_prompt, context, candidates)
         r_all, masked, R, cases, same, log_q = {}, [], [0.0] * len(candidates), None, None, None
         if self.mode == 'proposed':
             ratios, r_all, masked = self.teacher_terms(sys_prompt, context, candidates, s, log_p)
             R, cases, same = accumulate(ratios, self.accum, self.lam, self.eps, len(candidates),
                                         weights=getattr(self, 'trial_weights', None))
             scores = [lp + self.beta * x for lp, x in zip(log_p, R)]
-        else:
+        elif self.mode != 'records':
             js = sorted(self.skills) if self.mode == 'st_all' else ([max(self.skills)] if self.skills else [])
             f = sorted({t for j in js for t in self.skills_for(j, s)})
             log_q = self.score(sys_prompt, context, candidates, f) if f else list(log_p)
@@ -320,7 +356,7 @@ class SkillAgent(AceSelfDistillAgent):
         self.trace.append(dict(state_key=s, candidates=candidates, log_p=log_p,
                                r={str(j): r for j, r in r_all.items()}, masked_trials=masked, n_skills=n_skill,
                                R=R, cases=cases, ema_same_dir=same, log_q=log_q, scores=scores,
-                               chosen=j_best, base_choice=base_j, proposal_raw=proposal_raw, env_n=self.env_n))
+                               chosen=j_best, base_choice=base_j, proposal_raw=proposal_raw, env_n=self.env_n, **extra))
         return action, proposal_raw
 
     def observe(self, prev_observation, observation):
