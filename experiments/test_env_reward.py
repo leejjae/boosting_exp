@@ -75,4 +75,20 @@ for rule in ('self_teacher', 'env_reward', 'penalty'):
     g = Fake(rule); g.records = []                        # no records: pi(a|s) for every rule
     scores, lp, log = g.records_terms('sys', 'CTX\n', C)
     assert len(g.prompts) == 1 and close(scores, lp)
+# rule value (GUIDE_ERV.md): only tried candidates get beta * v - c; v is asked with the records, once per tried candidate
+from env_reward import VALUE_TAIL, yes_no  # noqa: E402
+assert close([yes_no([('Yes', -0.1), ('No', -2.1), ('x', -5)])], [2.0]) and close([yes_no([('No', -0.1), ('x', -4)])], [-4.9])
+class FakeV(Fake):  # noqa: E301
+    asked = ()
+    def value_of(self, sys_prompt, prefix, action):  # noqa: E301
+        self.asked += ((prefix, action),)
+        return 1.5
+g = FakeV('value', 1.0, 2.0); g.records = R
+scores, lp, log = g.records_terms('sys', 'CTX\n', C)
+assert g.asked == (('CTX\n' + f_block(R), C[1]),) and log['v'] == [None, 1.5, None, None, None]
+assert close(scores, log_normalize([q + (1.5 - 2 if i == 1 else 0) for i, q in enumerate(log['log_f'])]))
+g = FakeV('value', 1.0, 2.0); g.records = R[1:]
+scores, lp, log = g.records_terms('sys', 'CTX\n', C)
+assert not g.asked and close(scores, log_normalize(log['log_f']))
+assert '{action}' in VALUE_TAIL
 print('env_reward checks passed')

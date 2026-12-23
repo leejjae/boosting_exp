@@ -312,7 +312,21 @@ class SkillAgent(AceSelfDistillAgent):
         log = dict(log_f=log_f, log_f0=log_f0, tried=tried, n_records=len(self.records), n_floor=floors)
         if self.rescore:  # noise check: the same three prompts once more
             log['again'] = score_all()[0]
-        return er.new_policy(self.rule, log_p, log_f, log_f0, tried, self.beta, self.penalty_c), log_p, log
+        v = None
+        if self.rule == 'value':
+            v = [self.value_of(sys_prompt, context + blocks[1], a) if t else None for a, t in zip(candidates, tried)]
+            log['v'] = v
+        return er.new_policy(self.rule, log_p, log_f, log_f0, tried, self.beta, self.penalty_c, v), log_p, log
+
+    def value_of(self, sys_prompt, prefix, action):
+        """Rule value: log P(Yes) - log P(No) that `action` brings the agent closer to the goal, given the records."""
+        import env_reward as er
+        from src.openai_helpers import chat_completion_with_retries
+        res = chat_completion_with_retries(
+            model=self.args.llm_model, sys_prompt=sys_prompt, prompt=prefix + er.VALUE_TAIL.format(action=action),
+            max_tokens=1, temperature=0.0, top_logprobs=20, base_url=self.args.llm_base_url, enable_thinking=False)
+        self.counters['n_value_calls'] = self.counters.get('n_value_calls', 0) + 1
+        return er.yes_no([(c.token, c.logprob) for c in res.choices[0].logprobs.content[0].top_logprobs])
 
     def generate_action(self, state_node, info=None):
         info = info or {}

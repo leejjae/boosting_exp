@@ -15,7 +15,12 @@ Use these records when choosing the action.
 """
 HIDDEN = '(response not shown)'
 MAX_RESPONSE_CHARS = 300
-RULES = ('self_teacher', 'env_reward', 'penalty')
+RULES = ('self_teacher', 'env_reward', 'penalty', 'value')
+# rule value (GUIDE_ERV.md): v(a) = log P(Yes) - log P(No) of this question after the same context and the records f,
+# asked for each candidate that an earlier trial tried; an untried candidate gets no reward (nothing was shown).
+VALUE_TAIL = '''CANDIDATE ACTION: {action}
+
+Will doing this action now bring you closer to the goal? Answer Yes or No only.'''
 
 
 def norm(text):
@@ -48,12 +53,25 @@ def log_normalize(x):
     return [v - z for v in x]
 
 
-def new_policy(rule, log_p, log_f, log_f0, tried, beta=1.0, c=0.0):
-    """log pi_new over the candidates. log_p / log_f / log_f0 = log pi(a|s), log pi(a|s,f), log pi(a|s,f°)."""
+def yes_no(top):
+    """log P(Yes) - log P(No) from the first token's [(token, logprob)]; a missing side gets the lowest logprob - 1."""
+    floor = min(l for _, l in top) - 1
+    side = []
+    for word in ('yes', 'no'):
+        x = [l for t, l in top if t.strip().lower() == word]
+        side.append(math.log(sum(math.exp(l) for l in x)) if x else floor)
+    return side[0] - side[1]
+
+
+def new_policy(rule, log_p, log_f, log_f0, tried, beta=1.0, c=0.0, v=None):
+    """log pi_new over the candidates. log_p / log_f / log_f0 = log pi(a|s), log pi(a|s,f), log pi(a|s,f°);
+    v (rule value) = yes_no per candidate, None for the untried ones."""
     if rule == 'self_teacher':
         return list(log_f)
     if rule == 'env_reward':
         return log_normalize([p + beta * (q - q0) for p, q, q0 in zip(log_p, log_f, log_f0)])
     if rule == 'penalty':
         return log_normalize([q - c * t for q, t in zip(log_f, tried)])
+    if rule == 'value':
+        return log_normalize([q + (beta * x - c if t else 0.0) for q, t, x in zip(log_f, tried, v)])
     raise ValueError(rule)

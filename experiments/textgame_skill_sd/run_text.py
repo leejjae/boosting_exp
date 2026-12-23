@@ -50,6 +50,7 @@ from skills import TYPES, write_skills  # noqa: E402
 from run_skill import atomic, buffer_of, now, variant_tag  # noqa: E402
 from agent_text import TextSkillAgent, rule_no_effect, score_events, score_weights, skeleton_of  # noqa: E402
 from envs_text import group_of, make_env  # noqa: E402
+from env_reward import RULES  # noqa: E402
 
 PLANS = {'jericho': HERE / 'data/jericho_10.json', 'sciworld': HERE / 'data/sciworld_test271.json'}
 DEFAULT_ROMS = os.environ.get('JERICHO_ROMS', '/workspace/jericho_roms')  # tools/tg.sh setup; not in git
@@ -102,6 +103,8 @@ def main():
     p.add_argument('--inject_score', type=int, default=0,
                    help='up to M actions from the earlier score events at this location added to the proposals (_iscM)')
     p.add_argument('--rule_noeffect', action='store_true', help='pilot (a): no_effect facts written by rule')
+    p.add_argument('--rule', default='self_teacher', choices=RULES, help='mode records (GUIDE_ERV.md)')
+    p.add_argument('--penalty_c', type=float, default=0.0)
     p.add_argument('--tag', default=None)
     p.add_argument('--print_tag', action='store_true')
     args = p.parse_args()
@@ -137,7 +140,8 @@ def main():
                            eps=args.eps, scoring=args.scoring, use_mask=not args.no_mask,
                            state_retrieval=not args.no_state_retrieval, mask_eps=args.mask_eps,
                            seed_llm=args.seed_llm, inject=args.inject, procedure=args.procedure,
-                           k_after=args.k_after, score_block=args.score_block, inject_score=args.inject_score)
+                           k_after=args.k_after, score_block=args.score_block, inject_score=args.inject_score,
+                           rule=args.rule, penalty_c=args.penalty_c)
     print(f"[{now()}] stream {args.bench} {tag} tasks={len(rows)} trials={trials} steps={max_steps} "
           f"port={args.port}", flush=True)
     for task in rows:
@@ -167,7 +171,11 @@ def main():
             try:
                 observation, info = env.reset()
                 goal = info['goal_text']
-                agent.start_trial(trial, F, seed=seed, skeletons=S, events=EV, scores=SC)
+                if args.mode == 'records':
+                    agent.start_trial(trial, {}, seed=seed,
+                                      records=[(r['key'], r['action'], r['delta']) for r in table.records])
+                else:
+                    agent.start_trial(trial, F, seed=seed, skeletons=S, events=EV, scores=SC)
                 steps, done_env = [], False
                 for i in range(max_steps):
                     node = StateNode(state=observation, goal=None, goal_text=goal, phase=None)
@@ -187,7 +195,10 @@ def main():
             success = bool(won)  # reporting only; never shown to any role
             new = table.add_trial(trial, buffer_of(steps))
             existing = [s for j in sorted(F) for s in F[j] if s.get('source') != 'score']
-            f_k, winfo = write_skills(cfg, goal, new, existing, trial, template=template)
+            if args.mode == 'records':  # the records themselves are read, no writer
+                f_k, winfo = [], dict(dropped=[])
+            else:
+                f_k, winfo = write_skills(cfg, goal, new, existing, trial, template=template)
             if args.score_in_skills:
                 f_k = f_k + score_skills(steps)
             if args.rule_noeffect:
@@ -214,7 +225,7 @@ def main():
                               inject_score=args.inject_score, score_events=EV[trial],
                               teacher_weights=None if agent.trial_weights is None else
                               {str(j): round(w, 6) for j, w in agent.trial_weights.items()},
-                              rule_noeffect=args.rule_noeffect,
+                              rule_noeffect=args.rule_noeffect, rule=args.rule, penalty_c=args.penalty_c,
                               skeleton=S[trial],
                               actor_endpoint=cfg.llm_base_url, server=os.environ.get('TG_SERVER'),
                               elapsed_seconds=round(time.monotonic() - started, 3), completed_utc=now()))

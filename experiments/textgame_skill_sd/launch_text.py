@@ -40,6 +40,10 @@ ARMS.update({'ema_b1.5_l0.5_nomask_score': [*ARMS['ema_b1.5_l0.5_nomask'], '--sc
 # teachers (accum score_w) with the same candidates and no score text
 ARMS.update({'ema_b1.5_l0.5_nomask_sblk_isc2': [*ARMS['ema_b1.5_l0.5_nomask'], '--score_block', '--inject_score', '2'],
              'scorew_b1.5_nomask_isc2': ['--accum', 'score_w', '--no_mask', '--beta', '1.5', '--inject_score', '2']})
+# environment-shown value (tools/erv.sh): the raw records, rules self_teacher / penalty / value
+REC = ['--mode', 'records']
+ARMS.update({'er_st': [*REC, '--rule', 'self_teacher'], 'er_pen2': [*REC, '--rule', 'penalty', '--penalty_c', '2'],
+             'er_val': [*REC, '--rule', 'value', '--beta', '1', '--penalty_c', '2']})
 MAX_RESTARTS = 20       # per stream without progress
 STALL_SECONDS = 3600    # no new trial for this long -> restart
 

@@ -65,6 +65,8 @@ c가 0 이하이면 D는 돌리지 않는다. 판정 규칙은 `tools/er_analyze
 
 ## 3. stage BCD (통과했을 때만, 두 서버에서 각각)
 
+> **돌리지 않는다 (2026-12-23 변경).** ScienceWorld에서 B와 C가 기준을 통과하지 못해 `GUIDE_ERV.md`의 실험으로 대신한다.
+
 ```bash
 git pull
 bash tools/er.sh <server> run BCD    # B -> C -> D

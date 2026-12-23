@@ -300,8 +300,8 @@ class TextSkillAgent(SkillAgent):
         self.trial_weights, self.trial_scores, self.union = None, {}, []
 
     def start_trial(self, trial, skills_by_trial, seed=None, env_notes=None, skeletons=None, events=None,
-                    scores=None):
-        super().start_trial(trial, skills_by_trial, seed=seed, env_notes=env_notes)
+                    scores=None, records=None):
+        super().start_trial(trial, skills_by_trial, seed=seed, env_notes=env_notes, records=records)
         self.recent = []  # (action, reaction) of this trial
         self.counters.update(n_offlist_candidates=0)
         self.skeletons = {j: v for j, v in (skeletons or {}).items() if j < trial}

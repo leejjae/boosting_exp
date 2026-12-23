@@ -38,6 +38,8 @@ ARMS = [  # (name, extra arguments) in the order they run
     ('alf_er_b1', ['--mode', 'records', '--rule', 'env_reward', '--beta', '1']),                             # B
     ('alf_er_b2', ['--mode', 'records', '--rule', 'env_reward', '--beta', '2']),                             # C
     ('alf_er_pen', ['--mode', 'records', '--rule', 'penalty']),      # D, with --penalty_c from the launcher
+    ('alf_er_val', ['--mode', 'records', '--rule', 'value', '--beta', '1', '--penalty_c', '2']),     # GUIDE_ERV.md: V
+    ('alf_er_pen2', ['--mode', 'records', '--rule', 'penalty', '--penalty_c', '2']),                 # its control, no v
 ]
 MAX_RESTARTS = 20       # per (stream, arm) without progress
 STALL_SECONDS = 3600    # no new trial for this long -> restart (longest trial seen ~25 min)
