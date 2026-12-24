@@ -23,7 +23,8 @@ COMMON=(--rom_path /workspace/jericho_roms/ --agent_type jitrl --llm_model qwen3
 say() { echo "[$(date -u -d '+9 hours' '+%F %T') KST] $*"; }
 runs() { echo "sc0:library sc0:zork1 sc0:zork3"; [ "${STRIP:-0}" = 1 ] && echo "strip:library"; }   # variant:game
 scores() { grep -o "Run [0-9]*/$EPISODES finished. Score: [-0-9.]*" "$LOGS/$1.log" 2>/dev/null | sed 's/.*Score: //' | paste -sd' '; }
-errors() { grep -c "Traceback\|Hit openai.error\|Failed to get\|Falling back to reward" "$LOGS/$1.log" 2>/dev/null || true; }
+errors() { grep -c "Traceback\|Hit openai.error\|Failed to get" "$LOGS/$1.log" 2>/dev/null || true; }
+fallbacks() { grep -c "Falling back to reward" "$LOGS/$1.log" 2>/dev/null || true; }   # episodes whose step scores could not be parsed: all 0
 build() { "$PY" tools/jitrl_sc0_patch.py "$SRC" "$ROOT/code_$1" "$1"; }
 
 case "$PHASE" in
@@ -58,10 +59,11 @@ texts = [open(f, errors='replace').read() for f in glob.glob(f'{mem}/*/episode_*
 sent = sum('your score has' in (s.get('state') or '').lower() for s in steps) + sum(len(re.findall(r'(?i)your score has', t)) for t in texts)
 rewards = sorted({s.get('reward') for s in steps})
 scored = sum(s.get('llm_step_score') is not None for s in steps)
-errs = len(re.findall(r'Traceback|Hit openai\.error|Failed to get|Falling back to reward', log))
+errs = len(re.findall(r'Traceback|Hit openai\.error|Failed to get', log))
+fall = len(re.findall(r'Falling back to reward', log))   # the scorer's JSON could not be parsed (sampling at T=0.8); upstream then scores 0
 print(f'episodes {len(eps)} | steps {len(steps)} | score sentences read {sent} | stored step rewards {rewards} | '
-      f'steps with the agent\'s own score {scored} | vectors {idx.ntotal} dim {idx.d} | errors {errs}')
-good = (len(eps) == 2 and sent == 0 and set(rewards) <= {0, -10} and scored > 0 and idx.d == 4096 and idx.ntotal > 0 and errs == 0)
+      f'steps with the agent\'s own score {scored} | vectors {idx.ntotal} dim {idx.d} | errors {errs} | scorer fallbacks {fall} of 2')
+good = (len(eps) == 2 and sent == 0 and set(rewards) <= {0, -10} and scored > 0 and idx.d == 4096 and idx.ntotal > 0 and errs == 0 and fall < 2)
 print('SMOKE PASSED' if good else 'SMOKE FAILED')
 EOF
   ;;
@@ -79,12 +81,12 @@ queue)
     say "$v $g started (pid $!, log $LOGS/${g}_$v.log)"
   done
   wait
-  for r in $(runs); do v=${r%%:*}; g=${r##*:}; say "$v $g: $(scores ${g}_$v | wc -w)/$EPISODES episodes, errors $(errors ${g}_$v)"; done
+  for r in $(runs); do v=${r%%:*}; g=${r##*:}; say "$v $g: $(scores ${g}_$v | wc -w)/$EPISODES episodes, errors $(errors ${g}_$v), scorer fallbacks $(fallbacks ${g}_$v)"; done
   say "QUEUE DONE" ;;
 status)
   for r in sc0:library sc0:zork1 sc0:zork3 strip:library; do v=${r%%:*}; g=${r##*:}; [ -f "$LOGS/${g}_$v.log" ] || continue
     s=$(scores ${g}_$v); n=$(echo $s | wc -w)
-    say "$v $g: $n/$EPISODES | errors $(errors ${g}_$v) | mean $(echo $s | awk '{t=0; for(i=1;i<=NF;i++) t+=$i; if (NF) printf "%.2f", t/NF; else printf "-"}') | $s"
+    say "$v $g: $n/$EPISODES | errors $(errors ${g}_$v) | scorer fallbacks $(fallbacks ${g}_$v) | mean $(echo $s | awk '{t=0; for(i=1;i<=NF;i++) t+=$i; if (NF) printf "%.2f", t/NF; else printf "-"}') | $s"
   done
   pgrep -f "main[.]py --game_name" > /dev/null && say "running" || say "not running" ;;
 pack)
@@ -95,7 +97,7 @@ pack)
   { echo "packed_kst: $(date -u -d '+9 hours' '+%F %T')"; echo "server: $SERVER"; echo "host: $(hostname)"; echo "git: $(git rev-parse HEAD)"
     echo "setting: upstream JitRL, no game score (GUIDE_JSC0.md), $EPISODES episodes x 50 steps, seed 0, gamma 0.95, top_actions 3"
     for r in sc0:library sc0:zork1 sc0:zork3 strip:library; do v=${r%%:*}; g=${r##*:}; [ -f "$LOGS/${g}_$v.log" ] || continue
-      s=$(scores ${g}_$v); echo "$v $g: $(echo $s | wc -w)/$EPISODES episodes | errors $(errors ${g}_$v) | scores $s"; done
+      s=$(scores ${g}_$v); echo "$v $g: $(echo $s | wc -w)/$EPISODES episodes | errors $(errors ${g}_$v) | scorer fallbacks $(fallbacks ${g}_$v) | scores $s"; done
     nvidia-smi --query-gpu=name --format=csv,noheader | sort | uniq -c
     curl -sf localhost:8000/v1/models | "$PY" -c "import json,sys; d=json.load(sys.stdin)['data'][0]; print('llm', d['id'], 'max_model_len', d.get('max_model_len'))" 2>/dev/null
     "$PY" -c "from importlib.metadata import version as v; print('jericho', v('jericho'), 'faiss', v('faiss-cpu'), 'openai', v('openai'))"

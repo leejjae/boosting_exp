@@ -5,6 +5,7 @@
 
 - 게임: library, zork1, zork3. 게임마다 25 episode × 50 step, seed 0. 세 게임을 동시에 돌린다.
 - 코드: upstream JitRL(`experiments/jitrl_jericho`, `tools/jitrl_jer.sh`와 같은 인자)의 **사본**을 고쳐서 쓴다. repo 코드는 바뀌지 않는다.
+- 돌리는 서버: **r4090**. 서버 띄우기(`tools/jitrl_sc0_serve.sh`)와 실행(`tools/jitrl_sc0.sh`)은 2, 3절에 있다.
 - 걸리는 시간: s5090(5090 ×2)에서 세 게임 동시 실행이 약 5시간이었다.
 
 ## 1. 무엇을 가리는가
@@ -30,50 +31,51 @@ s5090의 첫 실행(`results/jitrl_noenv_jer__s5090.tar.gz`, 12/23–24)은 위 
 
 그 결과(library 11.96, zork1 16.60, zork3 2.04; 25 episode 평균)는 `sc0` 조건이 아니다. 이 가이드의 실행이 그것을 대신한다.
 
-## 2. 필요한 서버
+## 2. 서버 (r4090: RTX 4090 ×2)
 
-`tools/jitrl_jer.sh`와 같다. 두 서버가 모두 떠 있어야 한다.
+JitRL은 서버 두 개가 필요하다: `:8000` Qwen3-32B-AWQ(actor, 요약, step 채점)와 `:8002` Qwen3-Embedding-8B(4096차원 벡터).
 
-| 포트 | 모델 | 조건 |
+- 24GB GPU 한 장에는 LLM의 절반(9.0GiB)과 embedding 모델 전체(14.1GiB)가 같이 들어가지 않는다. 그래서 **두 모델을 모두 두 GPU에 나눠**(tensor-parallel 2) 올린다. `tools/jitrl_sc0_serve.sh`가 이 일을 한다.
+
+| 포트 | 모델 | 설정 |
 |---|---|---|
-| `:8000` | Qwen3-32B-AWQ (`qwen3-32b`) | `--max-model-len 16384`, 다른 JitRL 실행과 같은 revision |
-| `:8002` | Qwen3-Embedding-8B (`qwen3-embedding-8b`, revision 1d8ad4c, bf16, `--task embed`) | 4096차원 |
+| `:8002` | Qwen3-Embedding-8B (revision 1d8ad4c, bf16, `--task embed`, `--max-model-len 8192`) | tensor-parallel 2, `--gpu-memory-utilization 0.35`, **먼저** 띄운다 |
+| `:8000` | Qwen3-32B-AWQ | `tools/start_vllm_5090.sh`와 같은 인자. `--gpu-memory-utilization`만 0.88 대신 0.54 |
 
-- **a3090 (3090 ×4)**: 12/21–22의 JitRL 실행과 같은 배치다. GPU 0,1에 `:8000`, GPU 2에 embedding 서버(두 번째 Qwen3-32B 서버 자리). 시작과 복구 방법은 `experiments/jitrl_jericho/PATCHES.md`의 Settings에 있다. 이 동안 GPU 2,3의 두 번째 LLM 서버를 쓰는 실험은 멈춰야 한다.
-- **r4090 (4090 ×2, 24GB)**: 두 모델을 같은 정밀도로 함께 올릴 수 없다고 본다(계산값이고, r4090에서 확인한 것은 아니다).
-  - 가중치만 Qwen3-32B-AWQ 약 19GB, Qwen3-Embedding-8B(bf16) 약 15GB다(s5090에서 잰 값).
-  - LLM을 두 GPU에 나누면 GPU 하나에 9.5 + 15 = 24.5GB가 필요해서 KV cache 없이도 24GB를 넘는다.
-  - LLM을 GPU 0 하나에 올리면 KV cache에 남는 것이 약 4GB(약 17,000 token)라서 `--max-model-len 16384`로 뜰지 불확실하고, 뜨더라도 동시에 처리할 수 있는 요청이 한두 개다.
-  - embedding 모델을 양자화하거나 `--max-model-len`을 줄이면 다른 JitRL 실행과 조건이 달라지므로 **하지 않는다.** r4090에서 `check`가 통과하지 않으면 a3090에서 돌린다.
-- embedding 서버 시작 예(s5090에서 쓴 것. GPU 번호와 `--gpu-memory-utilization`은 서버에 맞춘다):
+- LLM의 모델, revision, dtype, `--max-model-len 16384`는 그대로다. 바뀌는 것은 KV cache 크기(동시에 처리하는 요청 수)뿐이다.
+- s5090에서 같은 바이트 예산으로 시험한 값(vLLM 0.9.2, 12/24):
+  - GPU당 사용량 23.8GB(embedding 10,120MiB + LLM 13,604MiB). 4090이 내주는 메모리는 약 24,200MiB라서 **여유가 약 400MiB뿐이다.** 다른 프로세스가 GPU를 쓰고 있으면 안 된다(`nvidia-smi`로 확인).
+  - LLM KV cache 26,336 token(16,384 token 요청 1.61개분). 이 배치에서 `check`가 통과했고, `smoke`는 scorer fallback 1건(3절)이 있는 채로 나머지 항목을 모두 통과했다.
+  - 이 배치의 벡터는 GPU 한 장에서 만든 벡터와 cosine 0.9999로 같다(저장된 state 24개 비교. JitRL의 retrieval 기준은 0.95).
+- `:8000`이 메모리 부족으로 뜨지 않으면 `LLM_UTIL`을 0.01씩 낮춘다(0.01에 KV cache 약 2,000 token). `--max-model-len`, embedding dtype, 양자화는 **바꾸지 않는다.** KV cache가 16,384 token 아래로 내려가야 하면 멈추고 보고한다.
+- 이 서버를 쓰는 다른 실험(`tools/ersc.sh`, `tools/erv.sh` 등)은 **먼저 멈춘다.** `:8000`을 다시 띄우므로 돌던 요청은 끊긴다.
 
-```bash
-CUDA_VISIBLE_DEVICES=<gpu> VLLM_USE_FLASHINFER_SAMPLER=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-  nohup $VLLM_PYTHON -m vllm.entrypoints.openai.api_server --model Qwen/Qwen3-Embedding-8B \
-  --revision 1d8ad4ca9b3dd8059ad90a75d4983776a23d44af --served-model-name qwen3-embedding-8b --task embed \
-  --dtype bfloat16 --max-model-len 8192 --gpu-memory-utilization <fraction> --port 8002 > logs/vllm_8002_embed.log 2>&1 &
-```
+a3090(3090 ×4)에서 돌릴 때는 이 스크립트를 쓰지 않는다. 12/21–22의 JitRL 실행처럼 GPU 0,1에 `:8000`을 그대로 두고 GPU 2에 embedding 서버를 띄운다(`experiments/jitrl_jericho/PATCHES.md`의 Settings).
 
-- a3090의 12/21–22 실행은 embedding 서버를 `--max-model-len 16384`로 띄웠다. 넣는 글이 짧아서 이 값은 벡터를 바꾸지 않는다.
-- 한 GPU에 embedding 서버와 LLM을 같이 올릴 때는 **embedding 서버를 먼저** 띄운다(s5090: embedding 0.50, 그다음 LLM 0.45).
-- 서버를 내릴 때는 pid로 내린다. 끝나면 원래 서버 구성으로 되돌린다.
-
-## 3. 실행 (`<server>` = a3090 또는 r4090)
+## 3. 실행 (r4090)
 
 ```bash
 git pull --rebase
-bash tools/jitrl_sc0.sh <server> check     # CHECK PASSED
-bash tools/jitrl_sc0.sh <server> smoke     # SMOKE PASSED, 약 3분 (library 2 episode × 8 step)
-bash tools/jitrl_sc0.sh <server> run       # background. library strip도 돌리려면 앞에 STRIP=1
-bash tools/jitrl_sc0.sh <server> status
-bash tools/jitrl_sc0.sh <server> pack      # 끝난 뒤. results/jitrl_sc0_jer__<server>.* 를 commit한다. push는 직접 한다
+bash tools/ersc.sh r4090 status                                         # 돌고 있는 실험이 있으면 그 가이드대로 먼저 멈춘다
+VLLM_PYTHON=~/vllm_env/bin/python bash tools/jitrl_sc0_serve.sh up      # 약 4분. 마지막 줄 SERVERS UP
+bash tools/jitrl_sc0.sh r4090 check     # CHECK PASSED
+bash tools/jitrl_sc0.sh r4090 smoke     # SMOKE PASSED, 약 3분 (library 2 episode × 8 step)
+bash tools/jitrl_sc0.sh r4090 run       # background. library strip도 돌리려면 앞에 STRIP=1
+bash tools/jitrl_sc0.sh r4090 status
+# 끝난 뒤 (QUEUE DONE)
+bash tools/jitrl_sc0.sh r4090 pack      # results/jitrl_sc0_jer__r4090.* 를 commit한다. push는 직접 한다
+VLLM_PYTHON=~/vllm_env/bin/python bash tools/jitrl_sc0_serve.sh down    # 두 서버를 내리고 원래 :8000(0.88)을 다시 띄운다
 ```
 
-- `check`는 venv, ROM, 두 서버, `max_model_len` 16384, embedding 4096차원, 패치 적용을 본다.
+- `check`는 venv(`/workspace/venvs/jitrl_jer`, 없으면 `PY=<python>`으로 지정), ROM, 두 서버, `max_model_len` 16384, embedding 4096차원, 패치 적용을 본다.
+  - venv에 필요한 것: `jericho`, `faiss-cpu`, `openai`, `tiktoken`, `python-dotenv`, `spacy`와 `en_core_web_sm`.
 - `smoke`는 다음을 본다: episode 2개, 읽힌 점수 문장 0개, 저장된 step reward가 0과 −10뿐, agent 자신의 step 점수가 채워짐, 오류 0건.
+  - `scorer fallbacks`는 step 채점 LLM의 JSON이 깨진 episode 수다(T=0.8 sampling에서 가끔 나온다). 그 episode는 upstream 규칙대로 step 점수가 모두 0이 된다. smoke에서 1이면 통과이고, 2이면 실패다. 본 실행에서는 `status`와 pack의 ENV 파일에 개수가 적힌다(s5090 첫 실행은 75 episode에서 0건).
+- 걸리는 시간: s5090에서 KV cache 37,000 token으로 약 5시간이었다. r4090은 KV cache가 작아서 더 걸릴 수 있다.
 - upstream에는 이어서 돌리는 기능이 없다. 중간에 멈췄으면 `experiments/jitrl_jericho/runs/noreward/<variant>/<game>`을 다른 이름으로 옮긴 뒤 `run`을 다시 한다(그 게임은 처음부터 다시 돈다). 지우지 않는다.
-- 출력: `experiments/jitrl_jericho/runs/noreward/{sc0,strip}/<game>/jitrl/qwen3-32b/`, 로그 `logs/jitrl_sc0/<game>_<variant>.log`. a3090의 `runs/main`(점수를 읽은 실행)은 건드리지 않는다.
+- 출력: `experiments/jitrl_jericho/runs/noreward/{sc0,strip}/<game>/jitrl/qwen3-32b/`, 로그 `logs/jitrl_sc0/<game>_<variant>.log`.
 - check나 smoke가 실패하면 `run`을 하지 말고 출력을 보고한다. 코드와 인자를 고치지 않는다.
+- 서버는 pid로 내린다(`jitrl_sc0_serve.sh`가 그렇게 한다).
 
 ## 4. 결과 읽기
 
