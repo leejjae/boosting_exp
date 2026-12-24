@@ -23,7 +23,7 @@ stop)
 resume)
   for p in 8000 8002; do
     m=$(curl -sf -m 10 "localhost:$p/v1/models" | python3 -c "import json,sys; d=json.load(sys.stdin)['data'][0]; print(d['id'], d.get('max_model_len'))" 2> /dev/null)
-    [ "$m" = "qwen3-32b 16384" ] || { say "vLLM :$p is '$m', not 'qwen3-32b 16384'; start it first: bash tools/tm.sh $S serve"; exit 1; }
+    [ "$m" = "qwen3-32b 16384" ] || { say "vLLM :$p is '$m', not 'qwen3-32b 16384'; start it first: VLLM_PYTHON=/workspace/vllm_env/bin/python bash tools/tm.sh $S serve"; exit 1; }
   done
   for x in ersc_cap ersw; do
     case " $L " in *" $x "*) ;; *) continue ;; esac

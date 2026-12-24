@@ -21,6 +21,10 @@ Each trial's skeleton is saved with it and rebuilt on resume, so a pilot run can
 (location, action, score change) of trial k whose step changed the game score: "at <location>, <action> gives score +N."
 (type sequence, source score). The writer itself is unchanged and does not see these sentences or any score.
 
+--facts records, --inject_records M (tag suffix _rt_irM; specification_inject_logratio.md, tools/rt.sh): no skill writer;
+the teachers and the added candidates use the records of the saved steps (rebuilt on resume). A copied trial 1 keeps the
+writer's f_1 in its file; it is not read.
+
 Score options (tools/tgab.sh, agent_text.py): --score_block (tag suffix _sblk), --inject_score M (_iscM) and
 --accum score_w (tag ..._scorew_b<beta>_...). Each trial saves its score events (score_events) and they are rebuilt
 from the saved steps on resume, as the skeletons.
@@ -42,6 +46,7 @@ sys.path.insert(0, str(HERE))
 sys.path.append(str(REPO / 'experiments'))
 
 import numpy as np  # noqa: E402
+import record_teacher  # noqa: E402
 from main import build_parser  # noqa: E402  ALFWorld/main.py: the cfg fields of the JitRL agent
 from src.evaluation import StateNode  # noqa: E402
 from agent_skill import ACCUM, MODES  # noqa: E402
@@ -107,6 +112,8 @@ def main():
     p.add_argument('--penalty_c', type=float, default=0.0)
     p.add_argument('--score_text', default='as_is', choices=SCORE_TEXT, help='GUIDE_ERSC.md (tag _sc0 / _sc1)')
     p.add_argument('--record_limit', type=int, default=None, help='characters of the record block (tag _rlN)')
+    p.add_argument('--facts', default='writer', choices=('writer', 'records'), help='what the teachers read')
+    p.add_argument('--inject_records', type=int, default=0, help='up to M recorded actions added to the proposals')
     p.add_argument('--tag', default=None)
     p.add_argument('--print_tag', action='store_true')
     args = p.parse_args()
@@ -123,7 +130,8 @@ def main():
                        + ('_score' if args.score_in_skills else '') + ('_sblk' if args.score_block else '')
                        + (f'_isc{args.inject_score}' if args.inject_score else '')
                        + dict(as_is='', hide='_sc0', show='_sc1')[args.score_text]
-                       + (f'_rl{args.record_limit}' if args.record_limit else ''))
+                       + (f'_rl{args.record_limit}' if args.record_limit else '')
+                       + (f'_rt_ir{args.inject_records}' if args.facts == 'records' else ''))
     if args.print_tag:
         print(tag)
         return
@@ -145,7 +153,8 @@ def main():
                            state_retrieval=not args.no_state_retrieval, mask_eps=args.mask_eps,
                            seed_llm=args.seed_llm, inject=args.inject, procedure=args.procedure,
                            k_after=args.k_after, score_block=args.score_block, inject_score=args.inject_score,
-                           rule=args.rule, penalty_c=args.penalty_c)
+                           rule=args.rule, penalty_c=args.penalty_c, facts=args.facts,
+                           inject_records=args.inject_records)
     agent.record_limit = args.record_limit
     print(f"[{now()}] stream {args.bench} {tag} tasks={len(rows)} trials={trials} steps={max_steps} "
           f"port={args.port}", flush=True)
@@ -154,7 +163,7 @@ def main():
         paths = [results / f"task_{task['index']:04d}_run_{k:02d}.json" for k in range(1, trials + 1)]
         done = [q.exists() for q in paths]
         assert done == sorted(done, reverse=True), f"Non-contiguous trials for task {task['index']}"
-        table, F, S, EV, SC = EvidenceTable(window=args.W), {}, {}, {}, {}
+        table, F, S, EV, SC, RT = EvidenceTable(window=args.W), {}, {}, {}, {}, {}
         for k, q in enumerate(paths, 1):  # resume: rebuild D, F and the skeletons from the saved trials
             if q.exists():
                 saved = json.loads(q.read_text())
@@ -162,7 +171,8 @@ def main():
                 assert same or (k == 1 and args.mode == 'records'), q
                 new_k = table.add_trial(k, buffer_of(saved['steps']) if same else
                                         buffer_with_score_text(saved['steps'], args.score_text))
-                F[k] = saved['skills']
+                F[k] = [] if args.facts == 'records' else saved['skills']
+                RT[k] = record_teacher.make_records(saved['steps'], saved['max_steps'])
                 if args.rule_noeffect:  # also turns a copied trial 1 (writer f_1) into the rule form
                     F[k] = rule_no_effect(saved['skills'], new_k, saved['steps'], k)
                 S[k] = skeleton_of(saved['steps'])
@@ -184,7 +194,8 @@ def main():
                     agent.start_trial(trial, {}, seed=seed,
                                       records=[(r['key'], r['action'], r['delta']) for r in table.records])
                 else:
-                    agent.start_trial(trial, F, seed=seed, skeletons=S, events=EV, scores=SC)
+                    agent.start_trial(trial, F, seed=seed, skeletons=S, events=EV, scores=SC,
+                                      rec_trials=RT)
                 steps, done_env = [], False
                 for i in range(max_steps):
                     node = StateNode(state=observation, goal=None, goal_text=goal, phase=None)
@@ -205,7 +216,7 @@ def main():
             success = bool(won)  # reporting only; never shown to any role
             new = table.add_trial(trial, buffer_of(steps))
             existing = [s for j in sorted(F) for s in F[j] if s.get('source') != 'score']
-            if args.mode == 'records':  # the records themselves are read, no writer
+            if args.mode == 'records' or args.facts == 'records':  # the records themselves are read, no writer
                 f_k, winfo = [], dict(dropped=[])
             else:
                 f_k, winfo = write_skills(cfg, goal, new, existing, trial, template=template)
@@ -216,6 +227,7 @@ def main():
                 f_k = rule_no_effect(f_k, new, steps, trial)
             F[trial] = f_k
             S[trial] = skeleton_of(steps)
+            RT[trial] = record_teacher.make_records(steps, max_steps)
             EV[trial], SC[trial] = score_events(steps, done_env), score
             n_type = {t: sum(s['type'] == t for s in f_k) for t in TYPES}
             atomic(dest, dict(status='complete', method='skill_self_distillation', bench=args.bench, variant=tag,
@@ -237,6 +249,7 @@ def main():
                               {str(j): round(w, 6) for j, w in agent.trial_weights.items()},
                               rule_noeffect=args.rule_noeffect, rule=args.rule, penalty_c=args.penalty_c,
                               score_text=args.score_text, record_limit=args.record_limit,
+                              facts=args.facts, inject_records=args.inject_records,
                               skeleton=S[trial],
                               actor_endpoint=cfg.llm_base_url, server=os.environ.get('TG_SERVER'),
                               elapsed_seconds=round(time.monotonic() - started, 3), completed_utc=now()))

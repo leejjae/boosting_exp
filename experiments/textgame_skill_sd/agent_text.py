@@ -46,12 +46,21 @@ before it at the same location, whether the game ended there), written by rule f
                    the most attempts) its action while not yet tried here in this trial, then the first of (preceding
                    actions, action, other actions that did it) not yet done here (done = changed the world here, or
                    tried twice here); none for a (location, change) this trial already got. Scored like the proposals.
+  facts records    (specification_inject_logratio.md, experiments/record_teacher.py) teacher j reads trial j's records in
+                   three lists (accepted and not done yet / accepted and done / not accepted), written by rule from the
+                   trial's own steps, instead of the writer's f_j. Mode proposed: r_j per trial; st_all: the blocks of
+                   trials 1..k-1 one after another in one scoring call; beta 0: the teachers are not called.
+  inject_records M after the K proposals (at most 9 candidates in all), add up to M actions of those records.
   accum score_w    (agent_skill.accumulate) R = sum_j w_j r_j / sum_j w_j with w_j = exp(z_j), z_j = the final score of
                    trial j standardized over trials 1..k-1 (all w_j = 1 when they are equal).
 """
 import math
+import sys
 from collections import Counter
+from pathlib import Path
 
+sys.path.append(str(Path(__file__).resolve().parents[1]))  # experiments/record_teacher.py
+import record_teacher as rt  # noqa: E402
 from evidence import NO_CHANGE, norm
 from agent_skill import SKILL_BLOCK, SkillAgent, centered
 from envs_text import delta_text
@@ -288,21 +297,31 @@ def score_weights(scores):
 
 
 class TextSkillAgent(SkillAgent):
-    def __init__(self, args, bench, inject=0, procedure=False, k_after=None, score_block=False, inject_score=0, **kw):
+    def __init__(self, args, bench, inject=0, procedure=False, k_after=None, score_block=False, inject_score=0,
+                 facts='writer', inject_records=0, **kw):
         super().__init__(args, **kw)
         assert bench in SYS, bench
         self.bench = bench
         self.inject, self.procedure, self.k_after = inject, procedure, k_after
         self.score_block, self.inject_score = score_block, inject_score
+        assert facts in ('writer', 'records') and (facts == 'records' or not inject_records)
+        assert facts == 'writer' or not (inject or inject_score or score_block or procedure or k_after), 'one method at a time'
+        self.facts, self.inject_records = facts, inject_records
+        self.rec_trials, self._rt_log = {}, {}
         self.k_first = args.top_actions
         self.skeletons, self.done_changed, self._info = {}, set(), {}
         self._n_base, self._injected, self._score_injected = None, [], []
         self.trial_weights, self.trial_scores, self.union = None, {}, []
 
     def start_trial(self, trial, skills_by_trial, seed=None, env_notes=None, skeletons=None, events=None,
-                    scores=None, records=None):
+                    scores=None, records=None, rec_trials=None):
         super().start_trial(trial, skills_by_trial, seed=seed, env_notes=env_notes, records=records)
         self.recent = []  # (action, reaction) of this trial
+        self.rec_trials = {j: v for j, v in sorted((rec_trials or {}).items()) if j < trial}  # rt.make_records
+        self.rec_ended = rt.ended_actions(self.rec_trials.values())
+        if self.facts == 'records':
+            assert sorted(self.rec_trials) == list(range(1, trial)), (trial, sorted(self.rec_trials))
+            self.counters.update(n_first_dropped=0)
         self.counters.update(n_offlist_candidates=0)
         self.skeletons = {j: v for j, v in (skeletons or {}).items() if j < trial}
         self.done_changed = set()  # (state, norm action) after which the environment changed, this trial
@@ -316,7 +335,50 @@ class TextSkillAgent(SkillAgent):
         self.counters.update(n_injected=0, n_injected_chosen=0, n_world_change=0,
                              n_score_injected=0, n_score_injected_chosen=0)
 
+    def record_lists(self):
+        """{j: the three lists of trial j now} (rt.teacher_lists)."""
+        return {j: rt.teacher_lists(rec, self.rec_ended, self.executed) for j, rec in self.rec_trials.items()}
+
+    def record_candidates(self, s, valid, proposals):
+        """inject_records: the actions to add, and for each the trials j whose first list has it."""
+        todo = {j: {r['key'] for r in lists[0]} for j, lists in self.record_lists().items()}
+        first = memory_candidates(self.skeletons, self.done_changed, self.executed, s, valid, proposals,
+                                  self.inject_records + len(self.rec_ended))
+        # a next step from another place can have been tried there in this trial without effect: then no first list has it
+        keep = [a for a in first if any(norm(a) in x for x in todo.values())]
+        self.counters['n_first_dropped'] += len(first) - len(keep)
+        added = rt.added_candidates(list(self.rec_trials.values()), keep, s,
+                                    rt.words(self._info.get('look'), self._info.get('inv'), self._obs),
+                                    {a for p, a in self.executed if p == s}, proposals, m=self.inject_records)
+        source = [[j for j, x in todo.items() if norm(a) in x] for a in added]
+        assert all(source), f'an added action without a record: {added} {source}'
+        assert len(proposals) + len(added) <= 9, 'the candidate number must stay one token'
+        return added, source
+
+    def record_blocks(self):
+        lists = self.record_lists()
+        blocks = {j: rt.teacher_block(j, x) for j, x in lists.items()}
+        self._rt_log.update(f_lines={str(j): [len(y) for y in x] for j, x in lists.items()},
+                            f_chars={str(j): len(b) for j, b in blocks.items()})
+        return blocks
+
+    def facts_block(self):
+        return ''.join(self.record_blocks().values()) if self.facts == 'records' else None
+
+    def record_terms(self, sys_prompt, context, candidates, log_p):
+        ratios, r_all = [], {}
+        for j, block in self.record_blocks().items():
+            if not block or self.beta == 0:
+                ratios.append((j, None))
+                continue
+            r_all[j] = centered(self.score(sys_prompt, context, candidates, block=block), log_p)
+            self.counters['n_teacher_calls'] += 1
+            ratios.append((j, r_all[j]))
+        return ratios, r_all, []
+
     def teacher_terms(self, sys_prompt, context, candidates, s, log_p):
+        if self.facts == 'records':
+            return self.record_terms(sys_prompt, context, candidates, log_p)
         if not self.score_block:
             return super().teacher_terms(sys_prompt, context, candidates, s, log_p)
         assert not self.env_notes
@@ -371,7 +433,7 @@ class TextSkillAgent(SkillAgent):
         self.counters['n_score_injected_chosen'] += chose_score
         tr.update(world_change=changed, n_proposed=self._n_base, injected=list(self._injected),
                   injected_chosen=chose_injected, score_injected=list(self._score_injected),
-                  score_injected_chosen=chose_score)
+                  score_injected_chosen=chose_score, **self._rt_log)
 
     # ── environment hooks ───────────────────────────────────────────────────
     def state_of(self, info):
@@ -392,7 +454,7 @@ class TextSkillAgent(SkillAgent):
     # ── prompt ──────────────────────────────────────────────────────────────
     def get_prompts(self, state_node, info=None):
         info = info or {}
-        self._info = info
+        self._info, self._obs = info, state_node.state
         k = self.args.top_actions
         start = max(0, len(self.recent) - RECENT)
         recent = '\n'.join(f'Step {start + i}: {a} -> {clean(o)[:OBS_CHARS]}'
@@ -466,6 +528,14 @@ IMPORTANT:
                                                self._info.get('state_key'), valid, candidates, self.inject)
             candidates = candidates + self._injected
             self.counters['n_injected'] += len(self._injected)
+        self._rt_log = {}
+        if self.facts == 'records':
+            source = []
+            if self.inject_records and self.rec_trials:
+                self._injected, source = self.record_candidates(self._info.get('state_key'), valid, candidates)
+                candidates = candidates + self._injected
+                self.counters['n_injected'] += len(self._injected)
+            self._rt_log = dict(injected_from=source)
         if self.inject_score and self.union:
             self._score_injected = self.score_candidates(self._info.get('state_key'), candidates)
             candidates = candidates + self._score_injected

@@ -49,6 +49,11 @@ ARMS.update({'er_st': [*REC, '--rule', 'self_teacher'], 'er_pen2': [*REC, '--rul
 for _a in ('er_st', 'er_val', 'er_pen2', 'er_cap'):
     for _s, _m in (('sc0', 'hide'), ('sc1', 'show')):
         ARMS[f'{_a}_{_s}'] = [*ARMS[_a], '--score_text', _m, '--record_limit', '45000']
+# records as candidates and as teachers (GUIDE_RT.md): the proposal, without added candidates, without reward, self-teacher
+RT = ['--facts', 'records', '--accum', 'sum', '--eps', '0', '--no_mask']
+ARMS.update({'rt_full': [*RT, '--inject_records', '4', '--beta', '1'], 'rt_noadd': [*RT, '--inject_records', '0', '--beta', '1'],
+             'rt_noreward': [*RT, '--inject_records', '4', '--beta', '0'],
+             'rt_st': [*RT, '--inject_records', '4', '--mode', 'st_all']})
 MAX_RESTARTS = 20       # per stream without progress
 STALL_SECONDS = 3600    # no new trial for this long -> restart
 

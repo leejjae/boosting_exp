@@ -198,6 +198,9 @@ class SkillAgent(AceSelfDistillAgent):
     def delta_of(self, prev_observation, observation):
         return delta(prev_observation, observation)
 
+    def facts_block(self):
+        return None
+
     def skills_for(self, j, s):
         texts = {x['text'] for x in self.skills.get(j, []) if (not self.state_retrieval or x['key'] == s)}
         return sorted(texts)
@@ -361,7 +364,12 @@ class SkillAgent(AceSelfDistillAgent):
         elif self.mode != 'records':
             js = sorted(self.skills) if self.mode == 'st_all' else ([max(self.skills)] if self.skills else [])
             f = sorted({t for j in js for t in self.skills_for(j, s)})
-            log_q = self.score(sys_prompt, context, candidates, f) if f else list(log_p)
+            block = self.facts_block()  # text games, --facts records: f_1..f_k as record lists; None = the skills
+            if block is not None:
+                f = block
+                log_q = self.score(sys_prompt, context, candidates, block=block) if block else list(log_p)
+            else:
+                log_q = self.score(sys_prompt, context, candidates, f) if f else list(log_p)
             if f:
                 self.counters['n_teacher_calls'] += 1
             scores = list(log_q)
