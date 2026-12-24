@@ -23,3 +23,16 @@ V2(`GUIDE_ERSC.md` 5절)는 Jericho의 library, zork1 결과를 보고 만든 �
 bash tools/ersw.sh a3090 smoke | run | status | stop
 python3 tools/ersw.py table --partial     # 지금까지 세 arm이 모두 끝난 과제만
 ```
+
+## 중단과 재개 (a3090)
+
+```bash
+bash tools/exp.sh stop      # Jericho V2와 ScienceWorld를 바로 멈춘다
+bash tools/exp.sh resume    # 저장된 trial 다음부터 이어 돌린다
+bash tools/exp.sh status
+```
+
+- 뒤에 `jericho` 또는 `sciworld`를 붙이면 하나만 멈추거나 이어 돌린다.
+- 끝난 trial은 남는다. 멈출 때 진행 중이던 trial은 버리고, 재개하면 같은 시드로 처음부터 다시 돈다.
+- vLLM은 켜 둔다. GPU 메모리까지 비우려고 vLLM을 끈 경우나 서버를 재부팅한 경우에는 `bash tools/tm.sh a3090 serve`로 먼저 띄운다.
+- ScienceWorld 2단계는 Jericho V2가 **완료된 뒤에만** 시작한다. Jericho를 멈춘 채 2단계를 돌리려면 `bash tools/ersw.sh a3090 stop` 뒤 `STAGE2=now bash tools/ersw.sh a3090 run`.

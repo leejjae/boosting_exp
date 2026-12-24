@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # GUIDE_ERSW.md: ScienceWorld A / D / V2, 50 tasks x trials 2-5. Stage 1 (25 tasks) on :8000 at once; stage 2 on :8002 when
-# tools/ersc_cap.sh no longer uses it.   bash tools/ersw.sh a3090 smoke | run | stop | status | pack
+# tools/ersc_cap.sh is complete (stopped is not complete); STAGE2=now does not wait.
+#   bash tools/ersw.sh a3090 smoke | run | stop | status | pack
 set -uo pipefail
 main() {
 SERVER=${1:?server: a3090}; PHASE=${2:?phase: smoke | run | stop | status | pack}
@@ -11,6 +12,10 @@ RUNS=experiments/textgame_skill_sd/runs/ersw; SMOKE=experiments/textgame_skill_s
 say() { echo "[$(date -u -d '+9 hours' '+%F %T') KST] $*"; }
 stage() {  # $1 = stage: the three arms at once
   local a
+  if pgrep -f "launch_[t]ext[.]py .*--assign assign/ersw_$1[.]json" > /dev/null; then
+    say "stage $1: launchers already there, waiting for them"
+    while pgrep -f "launch_[t]ext[.]py .*--assign assign/ersw_$1[.]json" > /dev/null; do sleep 20; done
+  fi
   for a in er_st er_pen2 er_cap; do
     "$PY" experiments/textgame_skill_sd/launch_text.py --server "$SERVER" --bench sciworld --arm $a --assign assign/ersw_$1.json --out "$RUNS" --trials 5 \
       >> "$LOGS/s$1_$a.log" 2>&1 &
@@ -35,7 +40,11 @@ queue)
   say "start on $SERVER ($(git rev-parse --short HEAD))"
   python3 tools/ersw.py seed --server "$SERVER" || { say "trial 1 copy FAILED"; exit 1; }
   stage 1 &
-  { while pgrep -f "tools/ersc_cap[.]sh $SERVER queue" > /dev/null; do sleep 60; done; say "stage 2 starts on :8002"; stage 2; } &
+  { if [ "${STAGE2:-}" != now ]; then
+      say "stage 2 waits until tools/ersc_cap.sh is complete"
+      until python3 tools/ersc.py status --cap --server "$SERVER" | tail -n 1 | grep -q '^DONE'; do sleep 60; done
+      while pgrep -f "launch_[t]ext[.]py .*--assign assign/ersc_cap[.]json" > /dev/null; do sleep 20; done
+    fi; say "stage 2 starts on :8002"; stage 2; } &
   wait
   bash tools/ersw.sh "$SERVER" pack ;;
 stop)  # this experiment's own processes only; finished trials stay
