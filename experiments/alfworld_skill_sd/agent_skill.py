@@ -318,7 +318,7 @@ class SkillAgent(AceSelfDistillAgent):
         if self.rescore:  # noise check: the same three prompts once more
             log['again'] = score_all()[0]
         v = None
-        if self.rule == 'value':
+        if self.rule in ('value', 'value_cap'):
             v = [self.value_of(sys_prompt, context + blocks[1], a) if t else None for a, t in zip(candidates, tried)]
             log['v'] = v
         return er.new_policy(self.rule, log_p, log_f, log_f0, tried, self.beta, self.penalty_c, v), log_p, log

@@ -1,0 +1,35 @@
+{
+ "description": "GUIDE_ERSC.md section 5: the value rule without the bonus; library, zork1 on the free vLLM of a3090, zork3 on r4090",
+ "servers": {
+  "a3090": {
+   "jericho": {
+    "streams": [
+     {
+      "port": 8002,
+      "tasks": [
+       3
+      ]
+     },
+     {
+      "port": 8002,
+      "tasks": [
+       7
+      ]
+     }
+    ]
+   }
+  },
+  "r4090": {
+   "jericho": {
+    "streams": [
+     {
+      "port": 8000,
+      "tasks": [
+       8
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

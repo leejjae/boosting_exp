@@ -47,3 +47,17 @@ bash tools/ersc.sh <server> status
 - **점수 정보의 효과:** 같은 방법에서 case 2와 case 1의 차이.
 
 3게임뿐이고 한 게임의 trial들은 서로 이어져 있어 통계적 판정은 하지 않는다. 세 게임에서 방향이 같은지를 본다. 방법의 채택 여부는 `GUIDE_ERV.md`의 기준으로 정한다.
+
+## 5. 추가: 가산점 없는 V (V2)
+
+2026-12-24 a3090의 중간 결과(library 20 trial, zork1 25 trial)를 보고 추가했다. V는 해 본 행동에 큰 가산점(`v − 2`가 평균 +3~6)을 주어 이전 trial을 그대로 반복했다.
+
+- **V2:** `log π(a|s,f) + min(v(a) − 2, 0)`, 해 본 행동에만. 가산점을 주지 않고 벌점만 조절한다. 나머지는 V와 같다.
+- 같은 게임을 보고 만든 규칙이므로, 여기서 좋아도 근거가 아니라 **개발용 결과**다. 채택 판단에는 보지 않은 게임이나 벤치마크가 필요하다.
+- a3090은 비어 있는 :8002에서 library와 zork1을, r4090은 3절의 실험이 끝난 뒤 zork3를 돌린다.
+
+```bash
+bash tools/ersc_cap.sh <server> smoke     # SMOKE PASSED
+bash tools/ersc_cap.sh <server> run       # background, 끝나면 results/ersc_cap__<server>.tar.gz를 commit
+bash tools/ersc_cap.sh <server> status
+```

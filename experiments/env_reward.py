@@ -15,7 +15,7 @@ Use these records when choosing the action.
 """
 HIDDEN = '(response not shown)'
 MAX_RESPONSE_CHARS = 300
-RULES = ('self_teacher', 'env_reward', 'penalty', 'value')
+RULES = ('self_teacher', 'env_reward', 'penalty', 'value', 'value_cap')  # value_cap: value, never a bonus
 # rule value (GUIDE_ERV.md): v(a) = log P(Yes) - log P(No) of this question after the same context and the records f,
 # asked for each candidate that an earlier trial tried; an untried candidate gets no reward (nothing was shown).
 VALUE_TAIL = '''CANDIDATE ACTION: {action}
@@ -92,4 +92,6 @@ def new_policy(rule, log_p, log_f, log_f0, tried, beta=1.0, c=0.0, v=None):
         return log_normalize([q - c * t for q, t in zip(log_f, tried)])
     if rule == 'value':
         return log_normalize([q + (beta * x - c if t else 0.0) for q, t, x in zip(log_f, tried, v)])
+    if rule == 'value_cap':
+        return log_normalize([q + (min(beta * x - c, 0.0) if t else 0.0) for q, t, x in zip(log_f, tried, v)])
     raise ValueError(rule)

@@ -87,6 +87,10 @@ g = FakeV('value', 1.0, 2.0); g.records = R
 scores, lp, log = g.records_terms('sys', 'CTX\n', C)
 assert g.asked == (('CTX\n' + f_block(R), C[1]),) and log['v'] == [None, 1.5, None, None, None]
 assert close(scores, log_normalize([q + (1.5 - 2 if i == 1 else 0) for i, q in enumerate(log['log_f'])]))
+for x, r in ((1.5, -0.5), (7.0, 0.0), (-3.0, -5.0)):  # value_cap: a good value only cancels the penalty
+    g = FakeV('value_cap', 1.0, 2.0); g.records = R; g.value_of = lambda *_, x=x: x
+    scores, lp, log = g.records_terms('sys', 'CTX\n', C)
+    assert log['v'][1] == x and close(scores, log_normalize([q + (r if i == 1 else 0) for i, q in enumerate(log['log_f'])]))
 g = FakeV('value', 1.0, 2.0); g.records = R[1:]
 scores, lp, log = g.records_terms('sys', 'CTX\n', C)
 assert not g.asked and close(scores, log_normalize(log['log_f']))

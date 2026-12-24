@@ -16,6 +16,8 @@ N = 25
 RULE = {'A': 'st', 'V': 'val_b1_c2', 'D': 'pen_c2'}
 CASE = {'sc0': 'case 1, no score', 'sc1': 'case 2, [score +N]'}
 TAGS = {(c, a): f'records_label_{r}_K5_seed_{c}_rl45000' for c in CASE for a, r in RULE.items()}
+# GUIDE_ERSC.md section 5: the value rule without the bonus, own folder and pack (--cap)
+CAP = {(c, 'V2'): f'records_label_valcap_b1_c2_K5_seed_{c}_rl45000' for c in CASE}
 RX = r'jericho/(records_[^/]+)/([^/]+)/results/task_(\d+)_run_(\d+)\.json$'
 
 
@@ -60,7 +62,7 @@ def smoke(a):
             for s in j['steps'] if j else []:
                 good &= 'score has' not in s['next_observation'].lower() and s['n_records_shown'] <= s['n_records']
                 good &= s['next_observation'].startswith('[score ') == (c == 'sc1' and bool(s['reward']))
-                add = [((s['v'][i] if arm == 'V' else 0) - 2 if t and arm != 'A' else 0) for i, t in enumerate(s['tried'])]
+                add = [((min(s['v'][i], 2) if arm == 'V2' else s['v'][i] if arm == 'V' else 0) - 2 if t and arm != 'A' else 0) for i, t in enumerate(s['tried'])]
                 w = [q + x for q, x in zip(s['log_f'], add)]
                 good &= s['chosen'] == max(range(len(w)), key=lambda i: w[i])
             print(f"{'ok  ' if good else 'FAIL'} {CASE[c]:20s} {arm} {f.parts[-3] if f else '-'} steps {len(j['steps']) if j else 0}"
@@ -72,18 +74,19 @@ def smoke(a):
 
 def table(a):
     import re
-    inv, S = {v: k for k, v in TAGS.items()}, {}
+    arms = {**TAGS, **CAP}
+    inv, S = {v: k for k, v in arms.items()}, {}
     if a.partial:
-        items = ((q, f.read_bytes()) for f in RUNS.glob('*/jericho/*/*/results/*.json') if (q := re.search(RX, str(f))))
+        items = ((q, f.read_bytes()) for f in RUNS.parent.glob('ersc*/*/jericho/*/*/results/*.json') if (q := re.search(RX, str(f))))
     else:
-        items = ((q, d) for _, q, d in packed('ersc__*.tar.gz', RX))
+        items = ((q, d) for _, q, d in (x for g in ('ersc__*.tar.gz', 'ersc_cap__*.tar.gz') for x in packed(g, RX)))
     for q, d in items:
         j = json.loads(d)
         S.setdefault(q[2], {}).setdefault(inv[q[1]], {})[int(q[4])] = j['score']
     mean = lambda v: sum(v) / len(v) if v else float('nan')  # noqa: E731
     for g in sorted(S):
         print(f'\n## {g} (trial 1: {next(iter(S[g].values()))[1]})\n| case | arm | trials | 2-5 | 6-10 | 11-15 | 16-20 | 21-25 | mean 2-25 | best |\n|' + '---|' * 10)
-        for (c, arm) in TAGS:
+        for (c, arm) in sorted(arms):
             x = S[g].get((c, arm), {})
             cut = [mean([x[r] for r in range(i, k + 1) if r in x]) for i, k in ((2, 5), (6, 10), (11, 15), (16, 20), (21, 25), (2, 25))]
             print(f'| {CASE[c]} | {arm} | {len(x)} | ' + ' | '.join('-' if v != v else f'{v:.1f}' for v in cut) + f' | {max(x.values(), default=0)} |')
@@ -96,5 +99,8 @@ if __name__ == '__main__':
     p.add_argument('--out', type=Path)
     p.add_argument('--check', action='store_true')
     p.add_argument('--partial', action='store_true')
+    p.add_argument('--cap', action='store_true')
     a = p.parse_args()
+    if a.cap:
+        TAGS, RUNS = CAP, RUNS.with_name('ersc_cap')
     dict(seed=seed, status=status, smoke=smoke, table=table)[a.what](a)

@@ -43,9 +43,10 @@ ARMS.update({'ema_b1.5_l0.5_nomask_sblk_isc2': [*ARMS['ema_b1.5_l0.5_nomask'], '
 # environment-shown value (tools/erv.sh): the raw records, rules self_teacher / penalty / value
 REC = ['--mode', 'records']
 ARMS.update({'er_st': [*REC, '--rule', 'self_teacher'], 'er_pen2': [*REC, '--rule', 'penalty', '--penalty_c', '2'],
-             'er_val': [*REC, '--rule', 'value', '--beta', '1', '--penalty_c', '2']})
+             'er_val': [*REC, '--rule', 'value', '--beta', '1', '--penalty_c', '2'],
+             'er_cap': [*REC, '--rule', 'value_cap', '--beta', '1', '--penalty_c', '2']})
 # the score in the text (tools/ersc.sh): sc0 = hidden, sc1 = [score +N] in the response
-for _a in ('er_st', 'er_val', 'er_pen2'):
+for _a in ('er_st', 'er_val', 'er_pen2', 'er_cap'):
     for _s, _m in (('sc0', 'hide'), ('sc1', 'show')):
         ARMS[f'{_a}_{_s}'] = [*ARMS[_a], '--score_text', _m, '--record_limit', '45000']
 MAX_RESTARTS = 20       # per stream without progress

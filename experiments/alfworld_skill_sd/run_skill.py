@@ -66,7 +66,8 @@ def atomic(path, value):
 def variant_tag(a):
     if a.mode == 'records':  # one name per rule; retrieval, switch-off and writer options do not apply
         rule = dict(self_teacher='st', env_reward=f'env_b{a.beta:g}', penalty=f'pen_c{a.penalty_c:g}',
-                    value=f'val_b{a.beta:g}_c{a.penalty_c:g}')[a.rule]
+                    value=f'val_b{a.beta:g}_c{a.penalty_c:g}',
+                    value_cap=f'valcap_b{a.beta:g}_c{a.penalty_c:g}')[a.rule]
         return f'records_{a.scoring}_{rule}_K{a.k}' + ('_seed' if a.seed_llm else '')
     tag = [a.mode, a.scoring]
     if a.mode == 'proposed' and a.accum == 'action_wmean':  # no lam / eps in the rule; threshold gates switch-off
