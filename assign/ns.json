@@ -18,14 +18,6 @@
   "servers": {
     "a3090": {
       "streams": [
-        {"arm": "nc19e", "game": "zork1",   "stream": 1, "port": 8000},
-        {"arm": "nc19e", "game": "library", "stream": 1, "port": 8000},
-        {"arm": "nc19e", "game": "zork1",   "stream": 2, "port": 8002},
-        {"arm": "nc19e", "game": "library", "stream": 2, "port": 8002},
-        {"arm": "nc19m", "game": "zork1",   "stream": 3, "port": 8000},
-        {"arm": "nc19m", "game": "library", "stream": 3, "port": 8002},
-        {"arm": "nst19", "game": "zork1",   "stream": 3, "port": 8002},
-        {"arm": "nst19", "game": "library", "stream": 3, "port": 8000},
         {"arm": "nmc19", "game": "zork1",   "stream": 3, "port": 8000},
         {"arm": "nmc19", "game": "library", "stream": 3, "port": 8002},
         {"arm": "nmc19", "game": "zork1",   "stream": 4, "port": 8002},

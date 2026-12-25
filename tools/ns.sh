@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # GUIDE_NS.md: Jericho without the game's score, the formula + silence only (coord/BOARD.md). The streams of a server are
-# listed in assign/ns.json; each is one process of experiments/textgame_skill_sd/pilot/jr_rel.py (a wrapper around
-# run_text.py: the repo code is imported, not changed).
-#   bash tools/ns.sh <a3090|r4090|s5090> check | smoke | run | status | stop | formula | pack
+# listed in assign/ns.json (round 0) or in the file named by NS (NS=assign/ns_r1.json: round 1); each is one process of
+# experiments/textgame_skill_sd/pilot/jr_rel.py (a wrapper around run_text.py: the repo code is imported, not changed).
+#   [NS=assign/ns_r1.json] bash tools/ns.sh <a3090|r4090|s5090> check | smoke | run | status | stop | formula | pack
 #   run: background, resumable (run it again: complete streams are left alone, the others go on after their saved episodes)
 set -uo pipefail
 main() {
@@ -11,7 +11,8 @@ REPO=$(cd "$(dirname "$0")/.." && pwd); cd "$REPO"
 PY=${PY:-$REPO/.venv_tg/bin/python}
 export TG_SERVER=$SERVER JERICHO_ROMS=${JERICHO_ROMS:-/workspace/jericho_roms} PYTHONUNBUFFERED=1
 PILOT=experiments/textgame_skill_sd/pilot
-SET=$("$PY" -c "import json; print(json.load(open('assign/ns.json'))['set'])") || exit 1
+export NS=${NS:-assign/ns.json}
+SET=$("$PY" -c "import json, os; print(json.load(open(os.environ['NS']))['set'])") || exit 1
 RUNS=$REPO/experiments/textgame_skill_sd/runs/ns_$SET/$SERVER      # the --out of every stream: jericho/<tag>/<game>/results
 SMOKE=$REPO/experiments/textgame_skill_sd/runs/smoke_ns/$SERVER
 LOGS=logs/ns_$SET; mkdir -p "$LOGS/pids"
@@ -19,8 +20,8 @@ say() { echo "[$(date -u -d '+9 hours' '+%F %T') KST] $*"; }
 # one line per stream: name|tag|game|task id|variant|port|episodes|max steps|env ...|extra ...   (env and extra hold spaces)
 streams() {
   "$PY" - "$SERVER" <<'EOF'
-import json, sys
-d = json.load(open('assign/ns.json'))
+import json, os, sys
+d = json.load(open(os.environ['NS']))
 for x in d['servers'][sys.argv[1]]['streams']:
     arm = d['arms'][x['arm']]
     env = ' '.join(d['flags'].get(w, w) for w in arm['env'].split())
@@ -46,7 +47,7 @@ check)
     m=$(curl -sf -m 10 "localhost:$p/v1/models" | "$PY" -c "import json,sys; d=json.load(sys.stdin)['data'][0]; print(d['id'], d.get('max_model_len'))" 2> /dev/null)
     [ "$m" = "qwen3-32b 16384" ] && ok "vLLM :$p qwen3-32b 16384" || no "vLLM :$p is '$m', must be 'qwen3-32b 16384'"
   done
-  n=$(streams | wc -l); [ "$n" -gt 0 ] && ok "$n streams for $SERVER in assign/ns.json" || no "no streams for $SERVER in assign/ns.json"
+  n=$(streams | wc -l); [ "$n" -gt 0 ] && ok "$n streams for $SERVER in $NS" || no "no streams for $SERVER in $NS"
   o=$(ps -eo args | grep -cE "launch_[t]ext[.]py|launch_[t]gb[.]py|main[.]py --game_name"); [ "$o" = 0 ] || say "note: $o other experiment processes are running on this server"
   [ $bad = 0 ] && say "CHECK PASSED" || { say "CHECK FAILED"; exit 1; } ;;
 smoke)  # the first stream of the server, 2 episodes x 6 steps, in its own directory; not a result
@@ -103,7 +104,7 @@ pack)
   T=results/ns_${SET}_jer__$SERVER
   tar -czf "$T.tar.gz" --exclude=pids -C "$RUNS/.." "$SERVER" -C "$REPO" "$LOGS" || { say "tar failed, not packed"; exit 1; }
   { echo "packed_kst: $(date -u -d '+9 hours' '+%F %T')"; echo "server: $SERVER"; echo "host: $(hostname)"; echo "git: $(git rev-parse HEAD)"
-    echo "setting: Jericho without the game's score, formula + silence only (GUIDE_NS.md, assign/ns.json set $SET)"
+    echo "setting: Jericho without the game's score, formula + silence only (GUIDE_NS.md, $NS set $SET)"
     bash tools/ns.sh "$SERVER" status | sed 's/^\[[^]]*\] //'; tail -n 1 "$LOGS/formula.txt"
     nvidia-smi --query-gpu=name --format=csv,noheader | sort | uniq -c
     for p in $(ports); do curl -sf "localhost:$p/v1/models" | "$PY" -c "import json,sys; d=json.load(sys.stdin)['data'][0]; print('llm :$p', d['id'], 'max_model_len', d.get('max_model_len'))" 2> /dev/null; done

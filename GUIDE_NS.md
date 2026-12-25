@@ -107,3 +107,20 @@ bash tools/sync.sh push
 - `pack`은 스트림이 하나라도 25에 못 미치면 `INCOMPLETE`로 거부한다. 그때는 그대로 두고 status에 진행 수를 적는다.
 - `pack`은 식 검사가 실패해도 거부한다.
 - 올라가는 것은 `results/ns_r0_jer__<server>.tar.gz`와 `.ENV.txt` 두 파일뿐이다.
+
+## 5. 라운드 1: 규칙으로 만든 f (`assign/ns_r1.json`)
+
+같은 스크립트에 배정 파일만 바꾼다. 결과는 `runs/ns_r1/<server>/`, 로그는 `logs/ns_r1/`에 따로 쌓인다.
+
+```bash
+export NS=assign/ns_r1.json
+bash tools/ns.sh <server> check | smoke | run | status | stop | formula | pack
+```
+
+- self-teacher j가 읽는 블록을 attempt j의 저장된 스텝에서 규칙으로 만든다(`pilot/f_build.py`, `JR_F=rec | recend | recfront | recall`).
+  fact writer는 부르지 않는다(`run_text.py --facts records`). 점수는 읽지 않는다.
+- 선택은 식 그대로다: r_j = log q_j − log p, 블록 j가 이름을 대지 않는 후보는 정확히 0, 행동 = argmax [log p + β·집계(r)].
+  `formula`가 같은 검사를 한다.
+- arm: `nf46s`(recall, 합), `nf46st`(recall, 한 블록 self-teacher), `nf2s`(rec, 합), `nf46m`(recall, 평균), 그 밖은 배정 파일 참고.
+- `JR_THREADS=4`: 한 스텝의 채점 호출을 4개까지 동시에 보낸다(요청 내용은 같다).
+- 배경과 offline gate 결과는 `coord/BOARD.md` 6절.

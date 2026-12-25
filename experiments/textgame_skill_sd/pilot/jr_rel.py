@@ -263,6 +263,28 @@ END_WINDOW = 3   # the step that ended the attempt and the two before it (the wr
 VERB_NOTE = ' An action taken from a fact must be written exactly as the fact writes it.'
 INF = int(os.environ.get('JR_INF', '0'))   # 1: evidence-based silence (facts here + first move of a shown way); 2: facts here only; 3: place-free word cover + ways
 assert not RAW or INF, 'JR_RAW needs JR_INF (the gate gives the 0 its meaning)'
+# JR_F=<kind> (12/25, coord/BOARD.md section 5): what a self-teacher reads is written by rule from the records of its own attempt
+# (f_build.py: rec = F2, recend = F4, recfront = F6, recall = F4 + F6) instead of by the fact writer.  No LLM writes anything
+# (run_text --facts records: the writer is not called) and no score is read.  Only the formula chooses: r_j = log q_j - log p,
+# exactly 0 for a candidate that block j does not name, action = argmax [log p + beta * aggregate(r)].  The self-teacher's own
+# two options (a ...p2 variant) are proposed from the one block of all attempts within JR_PD moves and kept only if that block
+# names them here; JR_STALL reads the one block of all attempts and takes argmax log q.
+FKIND = os.environ.get('JR_F', '')
+F_LOG = []       # JR_F: one entry per trial in the order run_text rebuilds / runs them: (did the game end it, its saved steps)
+F_VERB_NOTE = ' An action taken from a record must be written exactly as the record writes it.'
+# JR_GATE=<saved episode file> (offline gate, pilot/gate.py): this attempt is not played, it is REPLAYED: at every step the
+# saved candidates are scored again (log p, and log q_j for every block kind of JR_GATE_F), every candidate is tried on a copy of
+# the game state to see what the environment does with it (never shown to anybody: the label of the analysis), one line per
+# step goes to JR_GATE_OUT, and the saved action is taken.  JR_GATE_EVERY=n scores every n-th step only.
+GATE = os.environ.get('JR_GATE')
+THREADS = int(os.environ.get('JR_THREADS') or (8 if GATE else 1))   # JR_F: the scoring calls of one step that are in flight together
+VCACHE = os.environ.get('JR_VALID_CACHE')   # older runs did not save the game's list of possible actions per step: re-read from the engine, kept here
+if FKIND:
+    assert RAW and INF == 1 and PM and PVERB and VISIT == 1 and ALIAS and NOSCORE, 'JR_F is written for JR_RAW=1 JR_INF=1 JR_PVERB=1 JR_VISIT=1 JR_ALIAS=1 JR_NOSCORE=1 and a ...p2 variant'
+    assert not (CAP or DONE or FRONT or LOCAL or ENDCAP or SREC or SAME or SFIRST or NTH or END or MASK or os.environ.get('JR_ENDC') or os.environ.get('JR_CAND')), \
+        'JR_F: a rule outside the formula is on'
+    print(f'JR_F={FKIND}: every self-teacher reads the records of its own attempt, written by rule (f_build.py); the fact writer is not called', flush=True)
+assert not GATE or FKIND, 'JR_GATE needs JR_F (any kind: the kinds that are scored are those of JR_GATE_F)'
 assert not SAME or (DROP and CAP), 'JR_SAME refines JR_DROP and the cap'
 if SAME:
     print('JR_SAME: a fact is used up by its own reply, an in-place action by a remembered or repeated reply', flush=True)
@@ -289,6 +311,8 @@ BASE = ['--mode', 'proposed', '--no_state_retrieval', '--k', '5', '--seed_llm', 
         '--accum', 'ema' if variant == 'rel_ema' else 'action_mean', '--score_in_skills']
 if NOSCORE:
     BASE.remove('--score_in_skills')
+if FKIND:
+    BASE += ['--facts', 'records']
 if NOMEM:
     print('JR_NOMEM: every attempt starts without memory (pi_1 alone; control)', flush=True)
 if SEED_ADD:   # two streams of one arm otherwise send the same seed at the same (episode, step) and differ only by the server's noise
@@ -302,6 +326,12 @@ from agent_skill import centered  # noqa: E402
 from agent_text import TextSkillAgent, clean  # noqa: E402
 from evidence import norm  # noqa: E402
 from src.openai_helpers import chat_completion_with_retries, extract_json_from_response, response_text  # noqa: E402
+if FKIND:
+    import json  # noqa: E402
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import f_build as fb  # noqa: E402
+    from record_teacher import refuses  # noqa: E402
+    assert FKIND in fb.KINDS, FKIND
 
 SPLIT = 'TASK:\n1. Analyze progress'
 
@@ -670,6 +700,164 @@ class RelAgent(TextSkillAgent):
                 if t:
                     self.term[j] = dict(key=t[0], type='end', source='end', act=norm(t[1]), text=f'{t[1]} here gives game over.', trial=j)
             print('JR_END facts: ' + '; '.join(f"{j}: [{x['key']}] {x['text']}" for j, x in self.term.items()), flush=True)
+        self.frecs, self.fended, self.fall = {}, set(), []
+        if FKIND and not NOMEM:     # the records of the earlier attempts of this task: the last (trial - 1) entries
+            trial = a[0] if a else k['trial']
+            assert len(F_LOG) >= trial - 1, (len(F_LOG), trial)
+            self.frecs = {j: fb.records_of(st_, en_, trial=j, valid=valid_lists(st_), loc=loc_of)
+                          for j, (en_, st_) in enumerate(F_LOG[len(F_LOG) - (trial - 1):], 1)}
+            self.fended = fb.ended_pairs(self.frecs)
+            self.fall = [r for j in sorted(self.frecs) for r in self.frecs[j]]
+            print(f'JR_F: records of {len(self.frecs)} attempts ({len(self.fall)} steps); the game ended '
+                  f"{sum(any(r['end'] for r in rs) for rs in self.frecs.values())} of them", flush=True)
+
+    def f_view(self, recs, s, routes, route_max, kind=None, max_lines=0):
+        return fb.view(recs, kind or FKIND, s, self.executed, self.visited, routes, route_max, lambda place: first_moves(routes, place),
+                       ended=self.fended, valid_now=self._info.get('valid'), max_lines=max_lines)
+
+    def score_many(self, sys_prompt, context, candidates, blocks):
+        """log q for several blocks at one step, asked together (JR_THREADS in flight).  Each call is the same request as when
+        asked one by one; only the waiting is shared."""
+        if THREADS <= 1 or len(blocks) <= 1:
+            return [self.score(sys_prompt, context, candidates, block=b) for b in blocks]
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=THREADS) as ex:
+            return list(ex.map(lambda b: self.score(sys_prompt, context, candidates, block=b), blocks))
+
+    def f_propose(self, candidates, raw, sys_prompt):
+        """JR_F: the self-teacher's own PM options, proposed from the one block of all attempts within JR_PD moves."""
+        if not self.fall:
+            return candidates, raw
+        here = self._info.get('state_key')
+        v = self.f_view(self.fall, here, routes_from(self.skeletons, here), PD, max_lines=POOL_MAX)
+        block = fb.text(v, here, None)
+        if not block:
+            return candidates, raw
+        block = block.rstrip('\n') + F_VERB_NOTE + '\n\n'
+        k0 = self.args.top_actions
+        self.args.top_actions = PM
+        try:
+            _, user_m, _ = super().get_prompts(self._node, info=self._info)
+            rf = self._response_format()
+        finally:
+            self.args.top_actions = k0
+        head, tail = user_m.split(SPLIT)
+        if os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
+            print(f'--- JR_F proposer block, step {len(self.trace)} ---\n{block}---', flush=True)
+        res = chat_completion_with_retries(
+            model=self.args.llm_model, sys_prompt=sys_prompt, prompt=head + block + SPLIT + tail, max_tokens=1500,
+            temperature=self.args.llm_temperature, response_format=rf, base_url=self.args.llm_base_url,
+            enable_thinking=False, seed=(self.seed * 1000 + len(self.trace)) * 10 + 1)
+        parsed = extract_json_from_response(response_text(res)) or {}
+        self.counters['n_tp_calls'] = self.counters.get('n_tp_calls', 0) + 1
+        taken, added = {norm(c) for c in candidates}, []
+        for i in range(1, PM + 1):
+            o = clean(parsed.get(f'option{i}'))
+            if o and norm(o) not in taken:
+                if norm(o) not in v['named']:       # the block does not name it for the current place
+                    self.counters['n_tp_unbacked'] = self.counters.get('n_tp_unbacked', 0) + 1
+                    continue
+                taken.add(norm(o))
+                added.append(o)
+        self._injected = self._injected + added
+        self.counters['n_injected'] += len(added)
+        return candidates + added, raw
+
+    def f_terms(self, sys_prompt, context, candidates, s, log_p):
+        """JR_F: r_j = log q_j - log p, q_j reads the block of attempt j's records; 0 for a candidate the block does not name."""
+        assert not self.env_notes and not self.score_block and not self.use_mask
+        routes = routes_from(self.skeletons, s)
+        self.visited.add(s)
+        self._r_raw, self._r_full, self._own, self._open_here = {}, {}, {}, None
+        keys, js = [norm(c) for c in candidates], sorted(self.frecs)
+        if STALL:       # one self-teacher, one block of all attempts, argmax log q (beta 1, eps 0); it speaks about every candidate
+            assert RAW and self.beta == 1.0 and self.eps == 0.0
+            block = fb.text(self.f_view(self.fall, s, routes, ROUTE_MAX, max_lines=POOL_MAX), s, None) if js else ''
+            if not block:
+                return [(j, None) for j in js], {}, []
+            self.counters['n_stall_chars_max'] = max(self.counters.get('n_stall_chars_max', 0), len(block))
+            if os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
+                print(f'--- JR_F JR_STALL block, step {len(self.trace)} ---\n{block}---', flush=True)
+            lq = self.score(sys_prompt, context, candidates, block=block)
+            self.counters['n_teacher_calls'] += 1
+            r = [q - p_ for q, p_ in zip(lq, log_p)]
+            return [(j, r if j == js[-1] else None) for j in js], {js[-1]: r}, []
+        ratios, r_all, ask = [], {}, []
+        for j in js:
+            v = self.f_view(self.frecs[j], s, routes, ROUTE_MAX)
+            speak = [k_ in v['named'] for k_ in keys]
+            if any(speak):          # else block j names none of the candidates: silent, not called
+                ask.append((j, speak, fb.text(v, s, j)))
+        if ask and os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
+            print(f'--- JR_F self-teacher {ask[-1][0]} block, step {len(self.trace)} ---\n{ask[-1][2]}---', flush=True)
+        lqs = dict(zip((j for j, _, _ in ask), self.score_many(sys_prompt, context, candidates, [b for _, _, b in ask])))
+        self.counters['n_teacher_calls'] += len(ask)
+        said = {j: sp for j, sp, _ in ask}
+        for j in js:
+            if j not in lqs:
+                ratios.append((j, None))
+                continue
+            r = [q - p_ for q, p_ in zip(lqs[j], log_p)]
+            self._r_full[str(j)] = r
+            r = [x if sp else 0.0 for x, sp in zip(r, said[j])]
+            r_all[j] = r
+            ratios.append((j, r))
+        return ratios, r_all, []
+
+    def generate_action(self, state_node, info=None):
+        if not GATE:
+            return super().generate_action(state_node, info=info)
+        return self.gate_step(state_node, info or {})
+
+    def gate_step(self, state_node, info):
+        """JR_GATE: one step of the replay (see the comment at JR_GATE)."""
+        t, s = len(self.trace), self.state_of(info)
+        assert t < len(GATE_EP['steps']), 'JR_GATE: the replay runs past the saved episode'
+        sv = GATE_EP['steps'][t]
+        assert fb.one_line(state_node.state) == fb.one_line(sv['observation']) and s == sv['state_key'], \
+            f"JR_GATE: the replay differs from the saved episode at step {t}: [{s}] {state_node.state[:80]!r} vs [{sv['state_key']}] {sv['observation'][:80]!r}"
+        sys_prompt, user_prompt, _ = self.get_prompts(state_node, info=info)
+        context, candidates = self._context(user_prompt), list(sv['candidates'])
+        self.visited.add(s)
+        row = dict(step=t, place=s, candidates=candidates, chosen=sv['chosen'], saved_log_p=sv['log_p'], saved_R=sv.get('R'),
+                   n_proposed=sv.get('n_proposed'), done=sorted(a_ for p_, a_ in self.executed if p_ == s),
+                   new_place=s not in {x['state_key'] for x in GATE_EP['steps'][:t]}, n_attempts=len(self.frecs))
+        if t % GATE_EVERY == GATE_PHASE and t >= GATE_FROM and self.frecs:
+            keys, routes, want = [norm(c) for c in candidates], routes_from(self.skeletons, s), []
+            for kind in GATE_KINDS:
+                for j in sorted(self.frecs):
+                    v = self.f_view(self.frecs[j], s, routes, ROUTE_MAX, kind=kind)
+                    speak = [k_ in v['named'] for k_ in keys]
+                    if any(speak):
+                        fb.check(v, self.executed, s)
+                        want.append((kind, j, speak, fb.text(v, s, j)))
+                v = self.f_view(self.fall, s, routes, ROUTE_MAX, kind=kind, max_lines=POOL_MAX)
+                b = fb.text(v, s, None)
+                if b:
+                    want.append((kind, None, [k_ in v['named'] for k_ in keys], b))
+            blocks = [''] + sorted({b for _, _, _, b in want})      # one scoring call per different block text; '' = no memory
+            lq = dict(zip(blocks, self.score_many(sys_prompt, context, candidates, blocks)))
+            self.counters['n_teacher_calls'] += len(blocks) - 1
+            log_p = lq['']
+            row.update(log_p=log_p, label=gate_labels(candidates, info), n_calls=len(blocks))
+            for kind in GATE_KINDS:
+                row[kind] = dict(r={}, speak={}, chars={})
+            for kind, j, speak, b in want:
+                r = [q - p_ for q, p_ in zip(lq[b], log_p)]
+                if j is None:
+                    row[kind].update(one=r, one_speak=speak, one_chars=len(b))
+                else:
+                    row[kind]['r'][j], row[kind]['speak'][j], row[kind]['chars'][j] = r, speak, len(b)
+        with open(GATE_OUT, 'a') as f_:
+            f_.write(json.dumps(row) + '\n')
+        n = len(candidates)      # the trace entry of a played step, with the saved choice
+        self._n_base, self._injected, self._score_injected, self._rt_log = sv.get('n_proposed'), list(sv.get('injected') or []), [], {}
+        self._tried_this_episode.add(sv['action'])
+        self._add_to_game_history(state_node, sv['action'], '', info)
+        self.trace.append(dict(state_key=s, candidates=candidates, log_p=sv['log_p'], r={}, masked_trials=[], n_skills={}, R=[0.0] * n,
+                               cases=None, ema_same_dir=None, log_q=None, scores=sv['log_p'], chosen=sv['chosen'],
+                               base_choice=sv.get('base_choice', 0), proposal_raw='', env_n=self.env_n))
+        return sv['action'], ''
 
     def endc_at(self, j, here):
         """JR_ENDC / JR_ENDX: the end fact of holder j if it is said at the situation `here` (pooled: any situation of its location)."""
@@ -763,6 +951,8 @@ class RelAgent(TextSkillAgent):
     def after_step(self, prev_info, info, done):
         super().after_step(prev_info, info, done)
         tr = self.trace[-1]
+        if FKIND:       # what the game listed as possible before this step (f_build recfront)
+            tr['valid'] = list(prev_info.get('valid') or [])
         if DELTA and tr.get('no_change') and tr.get('world_change'):
             # the reply repeats the previous reply ("Taken." after "Taken.") but the look / inventory probe changed:
             # the step did work; the record carries the reply, not "(no change)"
@@ -808,6 +998,8 @@ class RelAgent(TextSkillAgent):
     def propose(self, sys_prompt, user_prompt, valid, goal):
         candidates, raw = super().propose(sys_prompt, user_prompt, valid, goal)
         self.visited.add(self._info.get('state_key'))
+        if FKIND:
+            return self.f_propose(candidates, raw, sys_prompt)
         if not PM or not any(self.skills.values()):
             return candidates, raw
         here = self._info.get('state_key')
@@ -856,6 +1048,8 @@ class RelAgent(TextSkillAgent):
         return candidates + added, raw
 
     def teacher_terms(self, sys_prompt, context, candidates, s, log_p):
+        if FKIND:
+            return self.f_terms(sys_prompt, context, candidates, s, log_p)
         assert not self.env_notes and not self.score_block and self.use_mask == MASK
         routes = routes_from(self.skeletons, s)
         if FRONT:
@@ -1229,4 +1423,82 @@ if os.environ.get('JR_SYSX'):
            "a part of the environment you have not explored."))
     _at.SYS['jericho'] += '\n\n' + _SX[os.environ['JR_SYSX']]
     print(f"JR_SYSX={os.environ['JR_SYSX']}: the actor system prompt ends with: {_SX[os.environ['JR_SYSX']]}", flush=True)
+if FKIND:
+    _score_events_f = run_text.score_events
+
+    def score_events_f(steps, ended):
+        F_LOG.append((bool(ended), steps))
+        return _score_events_f(steps, ended)
+    run_text.score_events = score_events_f
+    _GS = re.compile(r'\s*\[?\s*your score has (?:just )?(?:gone|went) (?:up|down)[^.\]]*\.?\s*\]?', re.IGNORECASE)
+
+    def plain_game():
+        """A fresh game of this stream's task in jericho's default-seed world (what JR_ENV_SEED=default plays)."""
+        assert os.environ.get('JR_ENV_SEED') == 'default' and ids.isdigit(), 'the engine is replayed in the default-seed world, one task per process'
+        from envs_text import JerichoGame  # noqa: E402
+        plan = json.loads(run_text.PLANS['jericho'].read_text())
+        return JerichoGame(Path(run_text.DEFAULT_ROMS) / {t_['index']: t_ for t_ in plan['tasks']}[int(ids)]['rom'], None)
+
+    def valid_lists(steps):
+        """JR_VALID_CACHE: per step of a saved attempt, the game's list of possible actions before that step (None: the steps
+        hold it themselves, or no cache directory is given).  Read from the engine by replaying the saved actions."""
+        if not steps or steps[0].get('valid') is not None or not VCACHE:
+            return None
+        import hashlib  # noqa: E402
+        f = Path(VCACHE) / f"{ids}_{hashlib.sha1(chr(10).join(s_['action'] for s_ in steps).encode()).hexdigest()[:20]}.json"
+        if f.exists():
+            return json.loads(f.read_text())
+        g, out_ = plain_game(), []
+        try:
+            obs = g.env.reset()[0]
+            for s_ in steps:
+                assert fb.one_line(_GS.sub('', obs)) == fb.one_line(s_['observation']), 'JR_VALID_CACHE: the replay differs from the saved attempt'
+                out_.append(sorted(g.env.get_valid_actions()))
+                obs = g.env.step(s_['action'])[0]
+        finally:
+            g.close()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_name(f'{f.name}.{os.getpid()}.tmp')
+        tmp.write_text(json.dumps(out_))
+        os.replace(tmp, f)
+        return out_
+if GATE:
+    GATE_EP = json.loads(Path(GATE).read_text())
+    GATE_OUT = os.environ['JR_GATE_OUT']
+    GATE_KINDS = os.environ.get('JR_GATE_F', 'rec').split(',')
+    GATE_EVERY, GATE_PHASE = int(os.environ.get('JR_GATE_EVERY', '1')), int(os.environ.get('JR_GATE_PHASE', '0'))
+    GATE_FROM = int(os.environ.get('JR_GATE_FROM', '0'))       # score only from this step on; negative: the last -n steps of the episode
+    GATE_FROM = GATE_FROM if GATE_FROM >= 0 else max(0, len(GATE_EP['steps']) + GATE_FROM)
+    GATE_ENV = {}
+    assert all(k_ in fb.KINDS for k_ in GATE_KINDS), GATE_KINDS
+    _make_env_gate = run_text.make_env
+
+    def make_env_gate(plan, task, seed, roms=None):
+        GATE_ENV['env'] = _make_env_gate(plan, task, seed, roms=roms)
+        return GATE_ENV['env']
+    run_text.make_env = make_env_gate
+
+    def gate_labels(candidates, info):
+        """What the environment does with each candidate from the current state (tried on a copy of the game state, which is
+        put back): the label of the offline analysis.  Nothing of it is shown to the model."""
+        fz = GATE_ENV['env'].env
+        saved, at = fz.get_state(), fz.get_player_location()
+        out_ = []
+        for c in candidates:
+            obs, reward, done, _ = fz.step(c)
+            loc = fz.get_player_location()
+            moved = (loc.num if loc is not None else None) != (at.num if at is not None else None)
+            changed = False
+            if not done:
+                mid = fz.get_state()
+                look = (fz.step('look')[0] or '').strip()
+                fz.set_state(mid)
+                inv = (fz.step('inventory')[0] or '').strip()
+                changed = (look, inv) != (info.get('look'), info.get('inv'))
+            fz.set_state(saved)
+            reply = _GS.sub('', obs or '').strip()
+            out_.append(dict(reward=reward, done=bool(done), moved=moved, changed=changed,
+                             refused=not (changed or moved or done) and refuses(reply, c), reply=fb.one_line(reply)[:160]))
+        return out_
+    print(f"JR_GATE: replaying {GATE} ({len(GATE_EP['steps'])} steps); block kinds {GATE_KINDS}; every {GATE_EVERY} step(s) -> {GATE_OUT}", flush=True)
 run_text.main()

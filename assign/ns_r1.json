@@ -1,0 +1,50 @@
+{
+  "set": "r1",
+  "what": "Jericho without the game's score, round 1: what a self-teacher reads (f) is written by rule from the records of its own attempt (pilot/f_build.py, JR_F). No LLM writes f, no score is read, only the formula chooses. NS=assign/ns_r1.json bash tools/ns.sh <server> ...",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {"library": 3, "zork1": 7},
+  "seed_add": {"1": 0, "2": 100000, "3": 200000, "4": 50000, "5": 150000},
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nf2s": {"env": "NC19 T4 JR_F=rec", "variant": "relp2", "extra": "--accum sum --beta 1 --eps 0", "what": "F2 (three lists of attempt j at the current place + changes at places not visited yet, with ways); proposed, sum"},
+    "nf2st": {"env": "NC19 T4 JR_F=rec JR_STALL=1", "variant": "relp2", "extra": "", "what": "F2; self-teacher baseline: one block of all attempts, argmax log q"},
+    "nf6s": {"env": "NC19 T4 JR_F=recfront", "variant": "relp2", "extra": "--accum sum --beta 1 --eps 0", "what": "F6 = F2 + what the game listed as possible there and attempt j did not do; proposed, sum"},
+    "nf6m": {"env": "NC19 T4 JR_F=recfront", "variant": "relp2", "extra": "", "what": "F6; proposed, mean over the self-teachers that speak (beta 1.5, eps 0.1)"},
+    "nf6e": {"env": "NC19 T4 JR_F=recfront", "variant": "relp2", "extra": "--accum ema --lam 0.5 --eps 0", "what": "F6; proposed, EMA (lambda 0.5, beta 1.5)"},
+    "nf6st": {"env": "NC19 T4 JR_F=recfront JR_STALL=1", "variant": "relp2", "extra": "", "what": "F6; self-teacher baseline"},
+    "nf46s": {"env": "NC19 T4 JR_F=recall", "variant": "relp2", "extra": "--accum sum --beta 1 --eps 0", "what": "F4 + F6 = F6 + the end of an attempt stated on the records of its last stay and on the step that led there; proposed, sum"},
+    "nf46m": {"env": "NC19 T4 JR_F=recall", "variant": "relp2", "extra": "", "what": "F4 + F6; proposed, mean"},
+    "nf46st": {"env": "NC19 T4 JR_F=recall JR_STALL=1", "variant": "relp2", "extra": "", "what": "F4 + F6; self-teacher baseline"}
+  },
+  "servers": {
+    "s5090": {"streams": [
+      {"arm": "nf46s", "stream": 1, "game": "zork1", "port": 8000},
+      {"arm": "nf46s", "stream": 1, "game": "library", "port": 8000},
+      {"arm": "nf46s", "stream": 2, "game": "zork1", "port": 8000},
+      {"arm": "nf46s", "stream": 2, "game": "library", "port": 8000},
+      {"arm": "nf46st", "stream": 1, "game": "zork1", "port": 8000},
+      {"arm": "nf46st", "stream": 1, "game": "library", "port": 8000},
+      {"arm": "nf46st", "stream": 2, "game": "zork1", "port": 8000},
+      {"arm": "nf46st", "stream": 2, "game": "library", "port": 8000}
+    ]},
+    "a3090": {"streams": [
+      {"arm": "nf46s", "stream": 3, "game": "zork1", "port": 8000},
+      {"arm": "nf46s", "stream": 3, "game": "library", "port": 8002},
+      {"arm": "nf46st", "stream": 3, "game": "zork1", "port": 8000},
+      {"arm": "nf46st", "stream": 3, "game": "library", "port": 8002},
+      {"arm": "nf2s", "stream": 1, "game": "zork1", "port": 8000},
+      {"arm": "nf2s", "stream": 1, "game": "library", "port": 8002},
+      {"arm": "nf2s", "stream": 2, "game": "zork1", "port": 8000},
+      {"arm": "nf2s", "stream": 2, "game": "library", "port": 8002},
+      {"arm": "nf46m", "stream": 1, "game": "zork1", "port": 8000},
+      {"arm": "nf46m", "stream": 1, "game": "library", "port": 8002},
+      {"arm": "nf46m", "stream": 2, "game": "zork1", "port": 8000},
+      {"arm": "nf46m", "stream": 2, "game": "library", "port": 8002}
+    ]},
+    "r4090": {"streams": []}
+  }
+}
