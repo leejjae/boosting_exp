@@ -2,7 +2,9 @@
 # GUIDE_NS.md: Jericho without the game's score, the formula + silence only (coord/BOARD.md). The streams of a server are
 # listed in assign/ns.json (round 0) or in the file named by NS (NS=assign/ns_r1.json: round 1); each is one process of
 # experiments/textgame_skill_sd/pilot/jr_rel.py (a wrapper around run_text.py: the repo code is imported, not changed).
-#   [NS=assign/ns_r1.json] bash tools/ns.sh <a3090|r4090|s5090> check | smoke | run | status | stop | formula | pack
+#   [NS=assign/ns_r1.json] bash tools/ns.sh <a3090|r4090|s5090> check | smoke | run | status | stop | formula | pack | carry
+#   carry (only a file with "carry_n", e.g. assign/ns_f50.json): a stream goes on from the episodes the same stream finished in
+#   an earlier set ("from" of the stream, else "carry_from"): they are copied, never moved; run leaves a stream alone until then
 #   run: background, resumable (run it again: complete streams are left alone, the others go on after their saved episodes)
 set -uo pipefail
 main() {
@@ -16,6 +18,7 @@ SET=$("$PY" -c "import json, os; print(json.load(open(os.environ['NS']))['set'])
 RUNS=$REPO/experiments/textgame_skill_sd/runs/ns_$SET/$SERVER      # the --out of every stream: jericho/<tag>/<game>/results
 SMOKE=$REPO/experiments/textgame_skill_sd/runs/smoke_ns/$SERVER
 LOGS=logs/ns_$SET; mkdir -p "$LOGS/pids"
+CARRY_N=$("$PY" -c "import json, os; print(json.load(open(os.environ['NS'])).get('carry_n', 0))")
 say() { echo "[$(date -u -d '+9 hours' '+%F %T') KST] $*"; }
 # one line per stream: name|tag|game|task id|variant|port|episodes|max steps|env ...|extra ...   (env and extra hold spaces)
 streams() {
@@ -64,9 +67,28 @@ run)
   streams | while IFS='|' read -r name tag game id variant port n steps env extra; do
     if [ "$(done_n "$tag" "$game")" -ge "$n" ]; then say "$name: complete"; continue; fi
     if alive "$name"; then say "$name: already running"; continue; fi
+    if [ "$(done_n "$tag" "$game")" -lt "$CARRY_N" ]; then say "$name: waiting for its first $CARRY_N episodes (carry)"; continue; fi
     # shellcheck disable=SC2086
     setsid nohup bash tools/ns.sh "$SERVER" one "$name" > /dev/null 2>&1 &
     echo $! > "$LOGS/pids/$name.pid"; say "$name started on :$port (pid $!, log $LOGS/$name.log)"; sleep 2
+  done ;;
+carry)  # copy the first carry_n episodes of each stream from the set it continues, once that stream has them and has stopped
+  [ "$CARRY_N" -gt 0 ] || { say "$NS has no carry_n"; exit 1; }
+  "$PY" - "$SERVER" <<'EOF' | while IFS='|' read -r name tag game from; do
+import json, os, sys
+d = json.load(open(os.environ['NS']))
+for x in d['servers'][sys.argv[1]]['streams']:
+    tag = f"{x['arm']}_s{x['stream']}"
+    print('|'.join([f"{tag}_{x['game']}", tag, x['game'], x.get('from', d['carry_from'])]))
+EOF
+    [ "$(done_n "$tag" "$game")" -ge "$CARRY_N" ] && continue
+    src=$REPO/experiments/textgame_skill_sd/runs/ns_$from/$SERVER/jericho/$tag/$game/results
+    have=$(ls "$src"/task_*_run_*.json 2> /dev/null | wc -l)
+    if [ "$have" -lt "$CARRY_N" ]; then say "$name: set $from has $have of $CARRY_N episodes, not carried yet"; continue; fi
+    if [ -f "logs/ns_$from/pids/$name.pid" ] && kill -0 "$(cat "logs/ns_$from/pids/$name.pid")" 2> /dev/null; then say "$name: still running in set $from, not carried yet"; continue; fi
+    mkdir -p "$RUNS/jericho/$tag/$game/results"
+    for k in $(seq 1 "$CARRY_N"); do cp -n "$src"/task_*_run_"$(printf '%02d' "$k")".json "$RUNS/jericho/$tag/$game/results/" || exit 1; done
+    say "$name: carried $(done_n "$tag" "$game") episodes from set $from"
   done ;;
 one)  # one stream, restarted up to 10 times; started by run in its own process group
   name=${3:?stream name}

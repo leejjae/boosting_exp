@@ -1,0 +1,180 @@
+{
+  "set": "f50",
+  "what": "Jericho without the game's score, the finalists of round 1 to 50 episodes: each stream goes on from its own 25 episodes of round 1 (carry). nf46m = proposed (f by rule, kind recall; one self-teacher per attempt, mean over those that speak), nf46st = self-teacher baseline (the same f as one block), nmc19 = pi_1 alone. NS=assign/ns_f50.json bash tools/ns.sh <server> carry | run | status | formula | pack",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_from": "r1",
+  "carry_n": 25,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nf46m": {
+      "env": "NC19 T4 JR_F=recall",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F4 + F6; proposed, mean"
+    },
+    "nf46st": {
+      "env": "NC19 T4 JR_F=recall JR_STALL=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F4 + F6; self-teacher baseline"
+    },
+    "nmc19": {
+      "env": "NC19 JR_NOMEM=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "pi_1 alone (no memory)"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nf46st",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46st",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nf46st",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46st",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nf46st",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46st",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nf46m",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46m",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nf46m",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46m",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": [
+        {
+          "arm": "nf46m",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46m",
+          "stream": 1,
+          "game": "library",
+          "port": 8002
+        },
+        {
+          "arm": "nf46m",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46m",
+          "stream": 2,
+          "game": "library",
+          "port": 8002
+        },
+        {
+          "arm": "nf46st",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46st",
+          "stream": 3,
+          "game": "library",
+          "port": 8002
+        },
+        {
+          "arm": "nmc19",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000,
+          "from": "r0"
+        },
+        {
+          "arm": "nmc19",
+          "stream": 3,
+          "game": "library",
+          "port": 8002,
+          "from": "r0"
+        },
+        {
+          "arm": "nmc19",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8002,
+          "from": "r0"
+        },
+        {
+          "arm": "nmc19",
+          "stream": 4,
+          "game": "library",
+          "port": 8000,
+          "from": "r0"
+        }
+      ]
+    },
+    "r4090": {
+      "streams": []
+    }
+  }
+}

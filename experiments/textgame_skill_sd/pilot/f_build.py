@@ -19,6 +19,13 @@ A line states what was done and what came back.  Nothing says that an action is 
   recfront  F6   as rec, and what the game listed as possible at a place during attempt j but attempt j did not do
                  there (at the current place: only what the game lists now).
   recall    F46  recend + recfront.
+  recall8   F48  as recall, but the distance to the end is written on every record of the last 8 steps of an attempt the
+                 environment ended, wherever they were done (recall: only the last stay and the step that led there).
+  recallA   F4A  as recall, on every record of an attempt the environment ended.
+  recallE   F4E  as recall, but the records that carry the end of an attempt (at the current place) are not on the three
+                 lists: they are a fourth list of their own, grouped by what the environment did after them, as the
+                 third list is grouped by what it did with them.
+  recallE8  F4E8 as recallE with the records of recall8 (the last 8 steps of an attempt the environment ended).
 
 view() returns the lines and the set of actions the block speaks about at the current place (`named`): a self-teacher
 is silent (r = 0) about every other candidate.
@@ -28,7 +35,11 @@ import re
 from evidence import norm
 from record_teacher import refuses
 
-KINDS = ('rec', 'recend', 'recfront', 'recall')
+KINDS = ('rec', 'recend', 'recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8')
+WITH_END = ('recend', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8')
+WITH_FRONT = ('recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8')
+END_LIST = ('recallE', 'recallE8')
+END_STEPS = {'recall8': 8, 'recallA': 10 ** 9, 'recallE8': 8}   # how far before the end the distance is written (other kinds: the last stay)
 REPLY_CHARS, LAST_CHARS = 200, 400    # a reply in a line; the last reply of an attempt the environment ended
 UNTRIED_HERE, UNTRIED_ELSE, UNTRIED_PLACES = 12, 6, 5
 HEADS = ('ACCEPTED, and not done yet in the current attempt:',
@@ -39,6 +50,8 @@ HEAD_ALL = ('WHAT THE ENVIRONMENT DID IN YOUR EARLIER ATTEMPTS AT THIS TASK (for
             'it was done). You are now at [{here}].\n', 'in any earlier attempt')
 LEGEND = ('Each line: where you were | what you did | what the environment returned. "here" is your current location; '
           '"[<place>: <moves> from here]" is another place with the known way to it from your current location.\n')
+HEAD_END = ('DONE IN THE LAST STEPS OF ATTEMPT {j}, WHICH THE ENVIRONMENT ENDED BEFORE THE STEP LIMIT:',
+            'DONE IN THE LAST STEPS OF AN EARLIER ATTEMPT THAT THE ENVIRONMENT ENDED BEFORE THE STEP LIMIT:')
 TAIL = '\nUse these records when choosing the action.\n\n'
 
 
@@ -73,7 +86,16 @@ def records_of(steps, ended, trial=None, valid=None, loc=lambda place: place):
             k -= 1
         for r in out[max(k - 1, 0):]:
             r['ends_in'], r['last_reply'] = n - 1 - r['i'], out[-1]['reply']
+        for r in out:
+            r['to_end'], r['end_reply'] = n - 1 - r['i'], out[-1]['reply']
     return out
+
+
+def end_dist(r, kind):
+    """How many steps after this record the environment ended its attempt, when the block kind writes that on it."""
+    if 'ends_in' in r:
+        return r['ends_in']
+    return r['to_end'] if 'to_end' in r and r['to_end'] <= END_STEPS.get(kind, -1) else None
 
 
 def ended_pairs(recs_by_trial):
@@ -91,7 +113,7 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
     max_lines   one block: at most this many lines, the nearest places first (0 = all)
     -> dict(lists=[todo, did, no] of (where, record), untried=[(where, [actions])], named={actions}, ends=[records])"""
     assert kind in KINDS, kind
-    with_end, with_front = kind in ('recend', 'recall'), kind in ('recfront', 'recall')
+    with_end, with_front = kind in WITH_END, kind in WITH_FRONT
     ok, todo, did, no = set(), {}, {}, {}
     for r in recs:      # the latest record of each (place, action); an accepted one is never replaced by a refused one
         pair = (r['place'], r['key'])
@@ -113,6 +135,10 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
     lists = [[r for r in todo.values() if r['place'] == here or (far(r['place']) and r['changed'] and not r['moved'])],
              [r for r in did.values() if r['place'] == here],
              [r for r in no.values() if r['place'] == here]]
+    endl = []
+    if kind in END_LIST:    # the records at the current place that carry the end of their attempt: a list of their own
+        endl = [r for rs in lists for r in rs if r['place'] == here and end_dist(r, kind) is not None]
+        lists = [[r for r in rs if not (r['place'] == here and end_dist(r, kind) is not None)] for rs in lists]
     lists[0].sort(key=dist)      # here first, then the nearest place; the order of the attempt inside a place
     untried = []
     if with_front:
@@ -132,7 +158,7 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
     if max_lines:       # one block: the farthest lines go first (lists[1], lists[2] hold the current place only)
         keep = max(max_lines - len(lists[1]) - len(lists[2]), 0)
         lists[0] = lists[0][:keep]
-    named, places = set(), set()
+    named, places = {r['key'] for r in endl}, set()
     for rs in lists:
         for r in rs:
             if r['place'] == here:
@@ -146,31 +172,34 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
             places.add(place)
     for place in places:
         named.update(first_moves(place))
-    ends = [r for rs in lists for r in rs if 'ends_in' in r] if with_end else []
+    ends = [r for rs in lists + [endl] for r in rs if end_dist(r, kind) is not None] if with_end else []
     return dict(lists=[[(where(r['place']), r) for r in rs] for rs in lists],
-                untried=[(where(p), acts) for p, acts in untried], named=named, ends=ends, kind=kind)
+                untried=[(where(p), acts) for p, acts in untried], named=named, ends=ends, kind=kind,
+                endl=[(where(r['place']), r) for r in endl])
 
 
 def text(v, here, j=None):
     """The block ('' = nothing to say).  j = the attempt of a self-teacher, None = the one block of all attempts."""
     head, whose = HEAD_ONE if j is not None else HEAD_ALL
-    with_end = v['kind'] in ('recend', 'recall')
+    with_end = v['kind'] in WITH_END
 
     def line(w, r):
         t = f"- {w} | {r['action']} | {cut(r['reply'], REPLY_CHARS) or '(no reply)'}"
-        if with_end and 'ends_in' in r:
-            n = r['ends_in']
+        n = end_dist(r, v['kind']) if with_end else None
+        if n is not None:
             t += (f" (after this the environment ended attempt {r['trial']})" if n == 0 else
                   f" (the environment ended attempt {r['trial']} {n} step{'s' if n > 1 else ''} after this)")
         return t
 
     body = [x for h, rs in zip(HEADS, v['lists']) if rs for x in [h] + [line(w, r) for w, r in rs]]
+    if v.get('endl'):
+        body += [HEAD_END[j is None].format(j=j)] + [line(w, r) for w, r in v['endl']]
     if v['untried']:
         body.append(f'LISTED BY THE ENVIRONMENT AS POSSIBLE THERE, AND NOT DONE THERE {whose.format(j=j)}:')
         body += [f"- {w} | {'; '.join(acts)}" for w, acts in v['untried']]
     if not body:
         return ''
-    last = sorted({(r['trial'], r['last_reply']) for r in v['ends']})
+    last = sorted({(r['trial'], r['end_reply']) for r in v['ends']})
     last = ''.join(f'The last thing the environment returned in attempt {t}, before it ended that attempt: "{cut(x, LAST_CHARS)}"\n'
                    for t, x in last[-3:])
     return head.format(j=j, here=here) + LEGEND + '\n'.join(body) + '\n' + last + TAIL
@@ -179,7 +208,9 @@ def text(v, here, j=None):
 def check(v, done, here):
     """The invariants of specification_inject_logratio.md appendix D that apply to a block (4-6)."""
     todo, did, no = ([(r['place'], r['key']) for _, r in rs] for rs in v['lists'])
-    assert len(set(todo + did + no)) == len(todo + did + no), 'one (place, action) on two lists'
+    end = [(r['place'], r['key']) for _, r in v.get('endl', ())]
+    assert len(set(todo + did + no + end)) == len(todo + did + no + end), 'one (place, action) on two lists'
+    assert all(p[0] == here for p in end), 'another place on the fourth list'
     assert not any(p in done for p in todo), 'an action already done on the first list'
     assert all(p in done for p in did), 'an action not done yet on the second list'
     assert all(p[0] == here for p in did + no), 'another place on the second or third list'

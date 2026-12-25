@@ -124,3 +124,19 @@ bash tools/ns.sh <server> check | smoke | run | status | stop | formula | pack
 - arm: `nf46s`(recall, 합), `nf46st`(recall, 한 블록 self-teacher), `nf2s`(rec, 합), `nf46m`(recall, 평균), 그 밖은 배정 파일 참고.
 - `JR_THREADS=4`: 한 스텝의 채점 호출을 4개까지 동시에 보낸다(요청 내용은 같다).
 - 배경과 offline gate 결과는 `coord/BOARD.md` 6절.
+
+## 6. 최종 후보 50 에피소드 (`assign/ns_f50.json`)
+
+라운드 1의 스트림을 그대로 이어 50 에피소드까지 돈다. 결과는 `runs/ns_f50/<server>/`, 로그는 `logs/ns_f50/`.
+
+```bash
+export NS=assign/ns_f50.json
+bash tools/ns.sh <server> check | carry | run | status | stop | formula | pack
+```
+
+- `carry`: 배정 파일의 스트림마다, 이어 갈 set(`carry_from`, 스트림에 `from`이 있으면 그것)에서 같은 스트림이 25 에피소드를 마치고
+  멈춰 있으면 그 결과 파일 25개를 복사한다(원본은 그대로). 아직 25가 아니거나 돌고 있으면 건너뛴다.
+- `run`: 25개가 복사된 스트림만 시작한다. 26번째 에피소드부터 같은 seed 규칙으로 이어 간다(메모리는 결과 파일에서 다시 만든다).
+- arm: `nf46m`(제안: recall, 평균), `nf46st`(같은 f의 한 블록 self-teacher), `nmc19`(π_1만).
+- `pilot/f_build.py`의 `recall8`, `recallA`, `recallE`, `recallE8`은 offline gate용으로 더한 종류다. 실행 arm에는 쓰지 않는다
+  (기존 네 종류의 블록은 글자 단위로 그대로다).

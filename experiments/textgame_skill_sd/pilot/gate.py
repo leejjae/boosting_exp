@@ -6,7 +6,7 @@ choice the right way on steps that were already played?
         replays each named episode of the stream with the memory of its earlier episodes (pilot/jr_rel.py, JR_GATE): the
         saved candidates are scored again without memory and with every block kind, per self-teacher and as one block,
         and every candidate is tried on a copy of the game state.  One jsonl per episode in DIR.
-  gate.py show DIR [DIR ...] --runs ROOT [--boot N] [--game G]
+  gate.py show DIR [DIR ...] --runs ROOT [--boot N] [--game G] [--partial] [--endmark H]
         the tables: what each way of choosing would have taken at the scored steps.  ROOT holds <tag>/<game>/results of
         the streams (the replayed ones and any other stream of the same games): their saved steps give the map of the
         game (place, action -> place) and the places where points were gained, for the label "toward".
@@ -14,6 +14,8 @@ choice the right way on steps that were already played?
 <stream results dir> = .../jericho/<tag>/<game>/results of a no-score stream (the flags of NC19 are used for the replay).
 The label of a candidate (what the environment did with it) is read from the engine and from the saved score; it is used
 by `show` only and reaches no prompt.
+--endmark H: one more table, for the block kinds that write the end of an attempt.  A candidate is "before an end" when
+an earlier attempt of the stream that the environment ended did it at this place within its last H steps (H = 8).
 """
 import json
 import os
@@ -28,6 +30,7 @@ HERE = Path(__file__).resolve().parent
 NC19 = ('JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default '
         'JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1')
 KINDS = 'rec,recend,recfront,recall'
+SHOWN = KINDS + ',recall8,recallA,recallE,recallE8'
 
 
 def opt(argv, name, default=None):
@@ -166,7 +169,7 @@ def show(argv):
     if not rows:
         print('no scored steps')
         return 1
-    kinds = [k for k in KINDS.split(',') if k in rows[0]]
+    kinds = [k for k in SHOWN.split(',') if k in rows[0]]
     only = opt(argv, '--game')
     if only:
         rows = [r for r in rows if f'_{only}_ep' in r['file']]
@@ -299,6 +302,42 @@ def show(argv):
         nm = [sum(x) / len(x) for r in rows for x in r[k]['speak'].values()]
         one = [r[k].get('one_chars', 0) for r in rows]
         print(f"{k:10s} speak {sum(sp) / len(sp):5.1f} / {sum(at) / len(at):5.1f}   chars {sum(ch) / max(len(ch), 1):6.0f}   named share {sum(nm) / max(len(nm), 1):5.1%}   one block chars {sum(one) / len(one):6.0f}")
+    H = int(opt(argv, '--endmark', '0'))
+    if H and runs:
+        before = {}      # file -> {(place, action)} done within the last H steps of an earlier attempt the environment ended
+        for r in rows:
+            if r['file'] not in before:
+                tag, game, ep = r['file'].rsplit('_', 2)[0], r['file'].rsplit('_', 2)[1], int(r['file'][-2:])
+                b = set()
+                for f in Path(runs).glob(f'{tag}/{game}/results/task_*_run_*.json'):
+                    if int(f.stem[-2:]) < ep:
+                        d = json.loads(f.read_text())
+                        if d.get('ended') and len(d['steps']) < d.get('max_steps', 50):
+                            b |= {(x['state_key'], norm(x['action'])) for x in d['steps'][-H - 1:]}
+                before[r['file']] = b
+            r['before_end'] = [(r['place'], norm(c)) in before[r['file']] for c in r['candidates']]
+        sub = [r for r in rows if any(r['before_end']) and not all(r['before_end'])]
+        print(f"\ncandidates done within the last {H} steps of an earlier attempt the environment ended: {sum(sum(r['before_end']) for r in sub)} "
+              f"at {len(sub)} steps (of {len({r['file'] for r in sub})} episodes) that also have another candidate")
+        print(f"{'way of choosing':26s}  picks one   mean (signal of those - signal of the others)   P(signal of one < signal of another)")
+        sig = dict(signals)
+        for name, f in choosers.items():
+            if name == 'saved choice':
+                continue
+            key = 'log p' if name == 'pi_1' else next((k for k in sig if name.startswith(k.rsplit(' ', 1)[0]) and (' one block' in name) == (' one block' in k)
+                                                       and (' one block' in name or name.split()[1] == k.split()[1])), None)
+            pk = sum(r['before_end'][f(r)] for r in sub) / max(len(sub), 1)
+            cell = ''
+            if key:
+                d_, pr = [], []
+                for r in sub:
+                    v = sig[key](r)
+                    a = [v[i] for i, m in enumerate(r['before_end']) if m]
+                    b = [v[i] for i, m in enumerate(r['before_end']) if not m]
+                    d_.append(sum(a) / len(a) - sum(b) / len(b))
+                    pr.append(sum((x < y) + .5 * (x == y) for x in a for y in b) / (len(a) * len(b)))
+                cell = f"{sum(d_) / len(d_):+8.2f}   {sum(pr) / len(pr):6.3f}   ({key})"
+            print(f'{name:26s}  {pk:8.1%}   {cell}')
     return 0
 
 
