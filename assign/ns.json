@@ -1,0 +1,38 @@
+{
+  "note": "Jericho without the game's score, the formula + silence only (coord/BOARD.md, GUIDE_NS.md). stream k carries JR_SEED_ADD = seed_add[k], so streams of one arm are independent (every LLM seed stays below 2^31). s5090 runs streams 1 and 2 of nmc19 / nst19 / nc19m / nc19s with its own launcher (logs/jr_pilot/scripts/resume_streams.sh); the same flags.",
+  "seed_add": {"1": 0, "2": 100000, "3": 200000, "4": 50000, "5": 150000},
+  "set": "r0",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {"library": 3, "zork1": 7},
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1"
+  },
+  "arms": {
+    "nmc19": {"env": "NC19 JR_NOMEM=1", "variant": "relp2", "extra": "", "what": "pi_1 alone (no memory)"},
+    "nst19": {"env": "NC19 JR_STALL=1", "variant": "relp2", "extra": "", "what": "one self-teacher reads all shown facts in one block, argmax log q"},
+    "nc19m": {"env": "NC19", "variant": "relp2", "extra": "", "what": "r_j per attempt, mean over the speaking self-teachers, beta 1.5"},
+    "nc19s": {"env": "NC19", "variant": "relp2", "extra": "--accum sum --beta 1 --eps 0", "what": "r_j per attempt, sum, beta 1"},
+    "nc19e": {"env": "NC19", "variant": "relp2", "extra": "--accum ema --lam 0.5 --eps 0", "what": "r_j per attempt, EMA lambda 0.5 over the self-teachers that are called, beta 1.5"}
+  },
+  "servers": {
+    "a3090": {
+      "streams": [
+        {"arm": "nc19e", "game": "zork1",   "stream": 1, "port": 8000},
+        {"arm": "nc19e", "game": "library", "stream": 1, "port": 8000},
+        {"arm": "nc19e", "game": "zork1",   "stream": 2, "port": 8002},
+        {"arm": "nc19e", "game": "library", "stream": 2, "port": 8002},
+        {"arm": "nc19m", "game": "zork1",   "stream": 3, "port": 8000},
+        {"arm": "nc19m", "game": "library", "stream": 3, "port": 8002},
+        {"arm": "nst19", "game": "zork1",   "stream": 3, "port": 8002},
+        {"arm": "nst19", "game": "library", "stream": 3, "port": 8000},
+        {"arm": "nmc19", "game": "zork1",   "stream": 3, "port": 8000},
+        {"arm": "nmc19", "game": "library", "stream": 3, "port": 8002},
+        {"arm": "nmc19", "game": "zork1",   "stream": 4, "port": 8002},
+        {"arm": "nmc19", "game": "library", "stream": 4, "port": 8000}
+      ]
+    },
+    "r4090": {"streams": []},
+    "s5090": {"streams": []}
+  }
+}

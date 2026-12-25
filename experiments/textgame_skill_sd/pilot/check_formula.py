@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Does a stream follow the formula and nothing else?  (coord/BOARD.md section 2: the formula + silence only)
+
+    check_formula.py <runs root> <tag> <game> [<tag> <game> ...]
+
+<runs root> is the --out of the stream (it holds jericho/<tag>/<game>/results/).  For every saved step it checks
+  A  no trace of a rule outside the formula: no frontier override ('front'), no cap ('r_raw'), no JR_LOCAL ('own')
+  B  silence only: each r_j[a] is either the raw log ratio r_full_j[a] or exactly 0
+  C  the saved R is the episode's aggregation rule applied to the saved r_j (action_mean: mean over |r| > eps;
+     sum: sum over |r| > eps; ema: R <- (1 - lam) R + lam r_j over the self-teachers called, oldest first),
+     scores = log p + beta R, and the executed action is argmax scores
+  D  nothing of the game's score: the word "score" in no reply, no fact
+and prints how often the memory spoke and changed the choice.  Exit code 1 if any of A-D fails.
+"""
+import glob
+import json
+import sys
+
+TID = {'library': 3, 'zork1': 7, 'detective': 2}
+
+
+def argmax(v):
+    return max(range(len(v)), key=lambda i: v[i])
+
+
+def aggregate(rule, rs, eps, n, lam=0.5):
+    """rs: the r_j lists of the self-teachers that were called, oldest first"""
+    if rule == 'ema':
+        out = [0.0] * n
+        for r in rs:
+            out = [(1 - lam) * x + lam * y for x, y in zip(out, r)]
+        return out
+    out = []
+    for a in range(n):
+        v = [r[a] for r in rs if abs(r[a]) > eps]
+        if rule == 'action_mean':
+            out.append(sum(v) / len(v) if v else 0.0)
+        elif rule == 'sum':
+            out.append(sum(v))
+        else:
+            raise SystemExit(f'aggregation rule {rule} is not handled here')
+    return out
+
+
+def check(root, tag, game):
+    files = sorted(glob.glob(f'{root}/jericho/{tag}/{game}/results/task_{TID[game]:04d}_run_*.json'))
+    c = dict(episodes=len(files), steps=0, spoke=0, changed=0, proposal=0, A=0, B=0, C=0, D=0, calls=0)
+    bad = []
+    rule = beta = eps = None
+    for f in files:
+        d = json.load(open(f))
+        rule, beta, eps = d['accum'], d['beta'], d['eps']
+        for x in d.get('skills') or []:
+            if 'score' in (x.get('text') or '').lower():
+                c['D'] += 1
+                bad.append(('D fact', f[-11:], x.get('text', '')[:80]))
+        for i, s in enumerate(d['steps']):
+            c['steps'] += 1
+            for k in ('observation', 'next_observation'):
+                if 'your score has' in (s.get(k) or '').lower():
+                    c['D'] += 1
+                    bad.append(('D reply', f[-11:], i))
+            if s.get('front') or s.get('r_raw') or s.get('own'):
+                c['A'] += 1
+                bad.append(('A', f[-11:], i, [k for k in ('front', 'r_raw', 'own') if s.get(k)]))
+            lp, n = s['log_p'], len(s['log_p'])
+            r = {j: v for j, v in (s.get('r') or {}).items() if v is not None}
+            full = s.get('r_full') or {}
+            c['calls'] += len(r)
+            for j, v in r.items():
+                if j in full and any(x != 0.0 and abs(x - y) > 1e-9 for x, y in zip(v, full[j])):
+                    c['B'] += 1
+                    bad.append(('B', f[-11:], i, j))
+            R = aggregate(rule, [r[j] for j in sorted(r, key=int)], eps, n, d.get('lam', 0.5))
+            sc = [p + beta * x for p, x in zip(lp, R)]
+            saved_R = s.get('R') or [0.0] * n
+            ok = (all(abs(x - y) < 1e-6 for x, y in zip(R, saved_R)) and all(abs(x - y) < 1e-6 for x, y in zip(sc, s['scores']))
+                  and s['chosen'] == argmax(sc))
+            if not ok:
+                c['C'] += 1
+                bad.append(('C', f[-11:], i, s['chosen'], argmax(sc), [round(x, 2) for x in R], [round(x, 2) for x in saved_R]))
+            c['spoke'] += any(x != 0.0 for x in R)
+            c['changed'] += s['chosen'] != argmax(lp)
+            c['proposal'] += s['candidates'][s['chosen']] in (s.get('injected') or [])
+    st = max(c['steps'], 1)
+    print(f"{tag} {game}: {c['episodes']} episodes, {c['steps']} steps, rule {rule} beta {beta} eps {eps} | "
+          f"self-teacher calls {c['calls']} | memory spoke at {100 * c['spoke'] / st:.0f}% of steps, changed the choice at "
+          f"{100 * c['changed'] / st:.0f}%, a self-teacher proposal executed at {100 * c['proposal'] / st:.0f}% | "
+          f"violations A {c['A']} B {c['B']} C {c['C']} D {c['D']}")
+    for b in bad[:6]:
+        print('   ', b)
+    return not (c['A'] or c['B'] or c['C'] or c['D'])
+
+
+if __name__ == '__main__':
+    a = sys.argv[2:]
+    if not a or len(a) % 2:
+        sys.exit(__doc__)
+    good = all([check(sys.argv[1], a[i], a[i + 1]) for i in range(0, len(a), 2)])
+    print('FORMULA OK' if good else 'FORMULA VIOLATED')
+    sys.exit(0 if good else 1)

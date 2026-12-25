@@ -1,0 +1,1232 @@
+"""Diagnostic, not an arm of any guide. Repo code is used unchanged; one method of the agent is replaced at run time.
+Nothing here computes anything from rewards: the score change of a step is written as a plain fact of that episode
+(the repo's --score_in_skills), and every fact is shown with its place and the known way to that place from the
+current one. The way comes from the moves of the earlier episodes' skeletons (state, action) -> state, which the
+agent already holds; it is the same for every fact, score or not.
+
+  self-teacher j   reads the facts of episode j only (as the method), each line as
+                   - [<place>: <a1>, then <a2> from here] <fact>        (up to ROUTE_MAX moves; else - [<place>] <fact>)
+  aggregation      --accum action_mean (uniform mean over the self-teachers, the repo's rule), beta 1.5
+  candidates       pi_1's K=5 proposals only (no injection)
+
+  jr_rel.py <out_dir> <port> <task id> <variant> [run_text flags ...]
+  variant: score     the two existing flags only (--accum action_mean --score_in_skills); nothing is replaced
+           rel       as score, with the place and the way shown on every fact
+           rel_ema   as rel with the method's EMA (lam 0.5)
+           relseq    as rel, and a score fact also names the last two world-changing actions done before it at that
+                     place in that episode (jr_seq.py): "after <a1>, then <a2>, <action> here gives score +N."
+           relp2 / relseqp2   as rel / relseq, and the self-teacher also proposes: after pi_1's K proposals the same
+                     model is asked once more, with pi_1's own proposal prompt plus one block, for 2 options; the new ones
+                     join the candidates and are scored like the others (log p, self-teachers, argmax). The block =
+                     the facts of all earlier episodes observed at the current place or one known move away (JR_PD,
+                     default 1), written exactly as above. No rule picks an action: the model reads and proposes.
+           reld / reldp2     as rel / relp2, and a fact whose own action has already been taken at its place in the
+                     CURRENT attempt is marked "(already done in this attempt)". The action of a fact = the scoring
+                     action of a score fact; for a writer fact, the action of its evidence record or of that record's
+                     follow-up steps that the sentence names last (none named: never marked). "already taken" = the
+                     agent's own list of this episode's (place, action) pairs. No reward is involved.
+           relx / relxp2     as reld / reldp2, but such a fact is left out of the block instead of being marked (a
+                     self-teacher whose facts are all used is skipped at that step, as one with no fact).
+           relc / relcp2     as rel / relp2 (blocks unchanged), and no self-teacher can promote an action that was
+                     already taken at this place in the current attempt: its reward for such a candidate is capped
+                     at 0 (r <- min(r, 0)) before the aggregation. It can still speak against it; pi_1's log p is
+                     untouched. The uncapped rewards are saved per step as `r_raw`.
+           relk / relkp2     as relc / relcp2, but the cap applies only to an action that left the agent at the same
+                     place when it was taken (the place key did not change). A move that was already made once can
+                     still be promoted, so a known way can be walked again.
+           rels / relsp2     as relk / relkp2, but "already taken" is judged per situation, not per place: the cap
+                     holds only while the place, its description (look) and the inventory are the ones the action was
+                     taken in. When something there changes, the action can be promoted again (a retry after its
+                     precondition is met).
+           relm / relmp2     as rel / relp2 with the method's own mask switched back on (spec 3.5, the repo's code:
+                     run without --no_mask). When the executed action changes nothing, every self-teacher that spoke
+                     for it is silent at that place for the rest of the attempt. Nothing new is added here.
+JR_EXACT=1: exact place keys. The repo's place key in Jericho is the engine's room NAME, and several rooms can share a
+name (zork1: Forest x4, Clearing x2; zork3: LShadow x8). With JR_EXACT the key of a step is "<name> #<room number>"
+(the engine's own room object), and a fact is filed under the place where its content holds (jr_place.py): the fact
+is attributed to the step of its own record that it is about (the step whose action it names, else the step whose
+reply it restates), and filed under the place where that action was taken (no_effect, sequence) or the place that
+step reached (present: after a move the reply describes the room that was entered). The memory of a prepared
+directory is converted the same way by jr_exact_prep.py.
+JR_DROP=1: with any variant, the facts whose own action has already been taken at their place in the CURRENT attempt
+are left out of every block (the rule of relx); with JR_EXACT the action of a fact is the one jr_place.py found.
+JR_DROP=2: the same, but a score fact ("<action> here gives score +N") is used up only when the current attempt has already got
+that score change at that place - the test the repo already keeps for --inject_score (agent_text.done_scored: "none for a
+(location, change) this trial already got").  An action tried before its precondition was met (library: "examine printers" while
+the technician is still there) no longer removes the fact for the rest of the attempt; the same event under another wording
+("give card id" / "give attendant card") is used up together.
+JR_DESC=1 (with JR_PLACE): the place key is the room name plus a 3-character tag of the first eight words of the room's
+description (the second line of the look text), "<name> #<tag>".  Rooms that share a name but not a description (zork1: the two
+Clearings, three of the four Forests) get keys of their own, so the ways are computed on the right graph; rooms that read the
+same stay one place.  Everything in the key is in the game's text (the room number of JR_EXACT is not).  In the dark or after
+the game is over the look text has no description: the key of the same room is kept.
+JR_VISIT=1 (with JR_DROP=2): a fact filed at another place is written in a block (with its way) only if the agent has not been
+at that place yet in the current attempt, or it states a score the attempt has not got yet.  The facts of the current place are
+untouched.  Why: about a fifth of all zork1 steps are moves, backed by the memory, back into a place already visited in the
+attempt, and none of them was followed by a score there (57 of 294 steps in a stream stuck at 5 points, 428 of 2285 in the base
+run; k65_returns.py); in library 14 of 60 such returns did score (the printout brought back), all for a score not got yet.
+JR_VISIT=2 ("a way leads to a score"): a fact filed at another place is written (with its way) only if it states a score the
+attempt has not got yet; the other facts of a place speak only once the agent is there.  Why: every attempt that strays into a
+new place adds facts about it, and from then on their holders show the way there in every later attempt (fs_v6_fix zork1
+episode 7 = 15: "east" at the Clearing behind the house, R +3.8 from two self-teachers that hold facts of Canyon View, against
+"west" to the window score; 25 steps in the canyon).  Executed moves backed only by ways to facts without a score: 4-7% of the
+steps, followed by a score within 6 steps 30% of the time in zork1 (ways to a score 45-67%, steps nobody spoke about 27-32%;
+k79_scoreways.py).  Meant to be used with a longer JR_ROUTE_MAX: the near facts no longer serve as stepping stones.
+JR_INF=1: with any variant, a self-teacher speaks only about the candidates its own block says something about at the
+current place: a candidate that a fact filed under the current place names (whole phrase), or the first move of a way
+shown on a fact filed elsewhere. For every other candidate its reward is 0, which the repo's action_mean already
+treats as silence (|r| <= eps), so the mean of an action is taken over the self-teachers that hold evidence about it.
+A self-teacher that names no candidate is not called at that step. Nothing is computed from rewards; pi_1's log p
+is untouched. The unmasked rewards are saved per step as `r_full`. JR_INF=2: facts filed here only (no ways).
+JR_INF=3: the place-free form of the same rule (the one that needs no place key, so it carries over to benchmarks whose
+facts are not filed by place): a self-teacher speaks about a candidate if one fact of its block, filed under any place,
+holds every content word of the candidate (words of 3+ letters outside a short stop list), or the candidate is the
+first move of a shown way.
+JR_NOMOVE=1: with any variant, a writer fact that only says where a move leads ("after x, north leads to <place>") is
+not written as a line of its own, in the self-teachers' blocks and in the proposer's block. The move is still
+written as the way on the facts of the place it leads to, so a move is named together with what was observed there.
+A move fact = a `sequence` fact of the writer whose own (place, action) is a move of that episode's skeleton.
+JR_PVERB=1 (p2 variants): a self-teacher proposal is kept only if the proposer's own block says something about it at
+the current place (a fact filed here names it, or it is the first move of a shown way) - the test of JR_INF - and
+the proposer is told to write an action taken from a fact exactly as the fact writes it. A proposal the memory holds
+no evidence for (a rewording, an invention) does not join the candidates.
+JR_FRONT=2: the same, but the trigger is a repeat inside the CURRENT attempt only (an action that an earlier attempt took here
+and that this attempt takes for the first time is left alone); the frontier itself is still what no attempt has tried here.
+JR_DELTA=1: the repo records a step as "(no change)" when the game's reply equals the previous reply ("Taken." after "Taken."),
+although the look / inventory probe shows that it worked; rule-written no_effect facts about such steps are false ("take sword
+here gives no change").  Here such a step keeps its reply as the change.
+JR_PLACE=1: the fact-placement rule of jr_place.py with the repo's place keys (room names): a writer fact is filed under the
+place where the step it is about was taken (the repo files it under the place of its record's first step).  JR_EXACT=1 is
+this rule plus room numbers in the keys.
+JR_XPRI=1: the upstream JitRL exploration-priority sentence is appended to the actor system prompt (prompt only).
+JR_FRONT=1: exploration without rewards.  A "frontier" candidate is a command that has moved the agent somewhere before
+(in an earlier attempt or earlier in this one) and that has not yet been taken at the current place, in any attempt.
+When the action the method is about to take (argmax log p + beta R) has already been taken at this place before and no
+self-teacher backs it (R <= eps), and a frontier candidate that no self-teacher speaks against (R >= -eps) is among the
+candidates, the best frontier candidate is taken instead.  Where the memory backs the choice, or the choice is itself
+new at this place, nothing changes.  Each (place, command) pair is a frontier once in the whole run.  Saved per step
+as `front` (the action it replaced, the one taken, the score gap).
+JR_RAW=1 (with JR_INF): r_j = log q_j - log p, not centered.  Under the gate a self-teacher's 0 means "no evidence,
+the prior stays", so the reference of the named candidates is the prior too, not the median candidate.  With the
+median reference a self-teacher that is only less sure than pi_1 (p 0.99 -> q 0.66 on pi_1's first choice) lifts the
+median by several nats: the first choice gets r -4 and is dropped for a candidate nobody backs, and a named candidate
+the self-teacher gives 0.6 can still lose to an unnamed first choice (k67_ceiling.py).
+JR_SAME=1 (with JR_DROP and a cap variant): "used up" is decided by the reply, not by the try.  The world is not
+deterministic (a fight), and an action can fail for a state the agent has since changed.
+  - a fact (not a score fact) is used up when its action, taken at its place in this attempt, returned the reply the
+    fact was written from (first sentence); a try that returned something else leaves the fact in the blocks;
+  - an action that left the agent in place may not be promoted again in that situation once its reply was the one the
+    memory first recorded for it at this place, or one it already gave in this situation in this attempt.  A reply
+    that is new both ways allows one more try.
+zork1: 31 of 32 troll kills in the streams came at the first blow and only 8 of 159 attempts struck twice; attacking
+until someone is dead kills the troll in 43 of 52 engine runs (k69_troll.py).
+JR_ROUTE_MAX=n: ways of up to n moves are written on the facts (default 3).  With 3, a place four moves from every
+open fact leaves all self-teachers silent (zork1 fs_v5_fix ep 5: 26 steps of pi_1's own canary / nest loop up a tree,
+the house five moves away).  Whole ways of 4+ moves seldom work as typed (k66_ways.py --len: 30% at 4, 5% at 5:
+a closed window, a trap door), but only the first move is used and the way is recomputed at every step.
+JR_SFIRST=1: a score fact is kept by the self-teacher of the attempt that FIRST recorded it (place, action, score
+change), as every other fact is (facts are written from the records first seen in an attempt).  The repo's
+--score_in_skills writes the score facts of an attempt from all of its scoring steps, so every attempt that earns a
+known score again adds one more self-teacher that holds "<action> here gives score +N" and nothing else about that
+place: the facts about what had to be done first (take the lantern, take the sword) stay with the first one.  The
+mean over the speaking self-teachers is then led by the ones without the context, more of them after each attempt
+(zork1 fs_v4_fix: episodes 2-6 prepare in the living room and go down, episodes 7-9 go down at once, without lantern
+or sword, and die: 30 30 30).  With the flag the repeated score facts are left out of the blocks; nothing else changes.
+JR_SFIRST=2: the copies are left out only AT the place of the score fact; from elsewhere they still show the way to it.
+Why: with all copies out (=1) each self-teacher pulls toward the scores it recorded first and votes against the way of the
+others (library fs_v8_fix ep 4 = 13 against 22: at Ground Floor Stacks "north" gets +2.5 from self-teacher 1 and -1.3 from
+self-teacher 2; with the copies all three say +5.6 .. +5.9).  A copy knows THAT a score waits at a place; only the attempt
+that first recorded it knows what had to be done there.
+JR_LOCAL=1 (with JR_INF=1): a candidate that is the own action of a fact some self-teacher holds AT the current place is
+spoken of by the holders of such facts only; the others (for whom it is the first move of a way, or the action of a copy)
+are silent about it.  "down" in the zork1 living room is the scoring action there AND the first move of the way to every
+later score, so with the copies gone at that place the way still pushed it before the lantern was taken; the self-teacher
+that recorded the living room says "not yet" (r -0.8 .. -4.1) and is outvoted.  Open loop on fs_v4_fix zork1
+(k76_sfirst.py --mode 2 --local): the three drift steps of episodes 7-9 become take lantern / turn on lantern / take lantern.
+JR_SREC=1 (with JR_INF=1 and JR_DROP=2; "only what leads to a score recommends"): at a place where no score is open (no score
+fact filed there that the attempt has not got yet, in anybody's memory) a self-teacher's reward on a candidate is capped at 0
+unless the candidate is the first move of a way to an open score; it can still LOWER any candidate its block names.  At a place
+where a score is open every fact filed there speaks as before (what was done there before the score: the preparation).
+Why: executed actions backed only by a fact that states no score, at a place with no open score, are 13-18% of the zork1 steps
+and 24% of the zork3 steps and are followed by a score within 6 steps 0-11% / 25% of the time (steps nobody spoke about: 17-29% /
+32%); where a score is open the same kind of fact is followed by a score 78-80% (k79_scoreways.py).  Silencing those facts
+altogether would also remove what they dissuade from (library "talk to reference librarian" R -10, zork3 "play figure";
+k82_scoregate.py), hence a cap and not a silence.  THIS RULE READS WHERE THE SCORES ARE: the user's call.
+JR_ENDCAP=1 (with JR_INF=1): when the GAME ended an attempt before the step limit, the facts written from its last 3 steps (the
+step that ended it and the two before: the writer's window) stay in the block but do not open the gate upward: a candidate
+that only such facts name gets min(r, 0).  Score facts are not touched.  Why: the writer reads the text after a death as the
+result of the action ("after take axe, throw water at troll leads to Forest."), and the holder then replays what was done
+right before dying: fs_v6_fix / fs_v10_fix / fs_v11_fix zork1 died at the troll in 3 of 4 visits by "throw water at troll"
+(lp -6.2 .. -6.4, R +6.2 from that one holder; pi_1's first choice "hit troll with sword" lp -0.0); zork3: 61 such facts, raised
+at 213 steps, executed 50 times in 254 steps (take lantern, put down sword, north ... during the fight).  Uses the environment's
+end signal, no score.  In a benchmark where the environment ends an attempt on SUCCESS this must read "ended without success".
+The score fact of the step that ENDED the attempt ("at Troll, give troll sack gives score -10.") is an end fact too: it stays
+in the block of its holder and can lower, it cannot raise, no way is shown to it from elsewhere (JR_VISIT) and it does not make
+its place a place with an open score (JR_SREC).  Why: its holder raised that very action in 9 of 14 later meetings (mean r +0.32:
+give troll sack lp -4.2 r +4.0 executed -> -10 again in fs_v10_fix ep 7; Cellar north r +3.9 / +4.0 / +2.6), i.e. a line that
+names an action reads as a recommendation whatever score it states; and under JR_VISIT=2 the -10 would be a "score not got yet"
+that every way leads to.  Which fact it is comes from the end signal (step index = last step of an ended attempt), not from
+the sign of the score; zork1: all 21 negative score events of 70 episodes are such steps and no positive one is.
+JR_ALIAS=1: fix of the way matching.  The way to a place was written with the alphabetically first wording of each move, and
+only that wording counted as "the first move of a way" (speaks_of, JR_SREC).  fs_v15s1_fix library: "go west" was recorded once
+(attempt 9) beside "west" (11 times); from attempt 10 on nobody could raise pi_1's "west" at the Lobby (R +0.0 at 18 of 18
+offers, r before the gate up to +2.5) and the agent stayed in the Lobby: 18 and 6 points.  With JR_ALIAS every wording
+recorded for the same place -> place move counts, and the way is written with the most used one.
+JR_NOEFFC=1: a rule-written "x here gives no change" fact is not shown (to anybody) when a saved step of any earlier attempt
+has the same action at the same place changing the world, the score or the place.  Why: one missed blow writes "hit troll
+with sword here gives no change" (worked 5 of 6 times in fs_v15_fix, 11 of 16 in fs_v15x_fix) and its holder then lowers
+pi_1's right first choice at every later arrival: R < -0.5 (typically -5 .. -10) on "hit troll with sword" at 22 of 44
+arrivals of the SREC / ENDCAP streams, the blow not taken in 18 of them, nearly all deaths - the 25 / 30 plateau of zork1.
+Same pattern: zork3 "hit figure with sword gives no change" (worked 16 of 36; holders lowered such actions 79 times, 25 on
+pi_1's first choice), library "give reference printout gives no change" (worked 12 of 16; the +2 action).  No reward is read:
+it is a consistency test of the memory against itself.
+JR_ENDCAP=2: the window is the attempt's whole LAST STAY at the place where the game ended it (at least 3 steps), and a fact
+belongs to it by the step it is ABOUT ((place, action) taken in that stay).  JR_ENDCAP=1 tests the step of the fact's
+evidence record, but a writer fact's evidence is the record whose follow-ups hold the step, up to 2 steps earlier, so
+"after give troll garlic, the troll ... eats it" (step 17 of 20, evidence record step 15) was missed: its holder pushed give
+troll garlic (lp -3.9, r +3.8) and open sack (lp -5.2, r +4.6; step 16) at the troll in fs_v15_fix ep 13 / 20, both deaths.
+JR_NTH=1 (with JR_DROP=2): two different score events can have the same (place, score change) (zork3: the +1 that
+comes when the figure appears and the +1 of the first wound, both in one Land of Shadow room), and JR_DROP=2 then takes
+both score facts out of the blocks as soon as the first of them has come.  With the flag a score fact carries its rank
+among the score events of that (place, score change) in the attempt that recorded it, and it is used up when the
+current attempt has got at least that many of them.  One event under two wordings is still used up together.
+JR_END=1: the step that ended an earlier attempt (the environment's end signal, not the step limit) is written as one
+more fact of that attempt, by rule, in the form of the score facts: "<action> here gives game over."  No score is used.
+JR_DEBUG=1 prints one block. JR_POOL_MAX=n limits the proposer's block to n facts (nearest first, then latest episode). JR_STRICT=1 shows the valid-action list with the upstream JitRL wording (jr_pi1.py)."""
+import os
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1]    # experiments/textgame_skill_sd
+sys.path.insert(0, str(HERE))
+out, port, ids, variant, extra = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:]
+assert variant in ('score', 'rel', 'rel_ema', 'relseq', 'relp2', 'relseqp2', 'reld', 'reldp2', 'relx', 'relxp2', 'relc', 'relcp2', 'relk', 'relkp2', 'rels', 'relsp2', 'relm', 'relmp2'), variant
+SCAP = variant.startswith('rels')
+KCAP = variant.startswith('relk') or SCAP
+CAP = variant.startswith('relc') or KCAP
+DONE = variant.startswith('reld')
+DROP = variant.startswith('relx') or bool(os.environ.get('JR_DROP'))   # JR_DROP=1: the rule of relx with any other variant
+DROP2 = os.environ.get('JR_DROP') == '2'   # a score fact is used up when its score came in this attempt, not when its action was merely tried
+VISIT = int(os.environ.get('JR_VISIT') or 0)   # 1: facts of a place already visited in this attempt are not shown from elsewhere (except an open score fact); 2: from elsewhere only open score facts are shown
+RAW = bool(os.environ.get('JR_RAW'))        # r = log q - log p without centering: 0 = the prior (what a silent self-teacher leaves)
+SAME = bool(os.environ.get('JR_SAME'))      # a fact / an in-place action is used up by the REPLY (remembered, or given twice), not by the try
+SFIRST = int(os.environ.get('JR_SFIRST', '0'))  # 1: a score fact stays with the self-teacher of the attempt that first recorded it; 2: its copies still guide the WAY to its place
+NTH = bool(os.environ.get('JR_NTH'))        # the n-th (place, score change) of an attempt uses up the facts of the n-th such event only
+LOCAL = bool(os.environ.get('JR_LOCAL'))    # a candidate that a fact filed HERE is about is spoken of by the holders of such facts only
+ALIAS = bool(os.environ.get('JR_ALIAS'))    # several wordings of one move (place -> place) are one move in the ways
+NOEFFC = bool(os.environ.get('JR_NOEFFC'))  # a no_effect fact is not shown when the same (place, action) had an effect in a saved step
+WORKED = set()   # JR_NOEFFC: (place, action) pairs that changed the world, the score or the place in a step of an earlier attempt
+SREC = bool(os.environ.get('JR_SREC'))      # a fact that states no score can raise a candidate only at a place where a score is still open
+ENDCAP = int(os.environ.get('JR_ENDCAP') or 0)  # 1: the last 3 steps of an attempt the game ended; 2: its whole last stay at the place where it ended (facts can lower, not raise)
+NOSCORE = bool(os.environ.get('JR_NOSCORE'))   # nothing of the game's score reaches the agent (see below)
+NOMEM = bool(os.environ.get('JR_NOMEM'))       # every attempt is run without any memory (control)
+SEED_ADD = int(os.environ.get('JR_SEED_ADD') or 0)   # replicate streams: every LLM seed of the stream is shifted by this
+assert not VISIT or DROP2 or (NOSCORE and VISIT == 1 and DROP), 'JR_VISIT needs JR_DROP=2 (without score facts: JR_VISIT=1 with JR_DROP=1)'
+assert not NTH or DROP2, 'JR_NTH refines JR_DROP=2'
+assert not LOCAL or os.environ.get('JR_INF') == '1', 'JR_LOCAL is a rule of the evidence gate (JR_INF=1)'
+assert not SREC or (os.environ.get('JR_INF') == '1' and DROP2), 'JR_SREC is a rule of the evidence gate (JR_INF=1) and reads the open scores (JR_DROP=2)'
+assert not ENDCAP or os.environ.get('JR_INF') == '1', 'JR_ENDCAP is a rule of the evidence gate (JR_INF=1)'
+PM = 2 if variant.endswith('p2') else 0
+# JR_STALL=1 (12/25): the matched self-teacher baseline ("one self-teacher reads the memory at once and chooses").  Everything
+# that decides WHAT is written stays as in the design it is run with (places, ways, what is used up, the self-teacher's two
+# proposals, the prompt), so the candidates and the facts are those of that design.  The choice changes: ONE scoring call reads
+# one block = the facts every self-teacher would be shown at this step, each line once, at most JR_POOL_MAX of them (nearest
+# place first, then latest episode: the proposer block's own order), and the action taken is argmax log q (run with beta 1,
+# eps 0: log p + (log q - log p)).  Nothing that works on a self-teacher's reward applies: no evidence gate, no cap, no
+# JR_LOCAL / JR_SREC / JR_ENDCAP / JR_FRONT.
+STALL = bool(os.environ.get('JR_STALL'))
+# JR_NOSCORE=1 (12/25): nothing of the game's score reaches the agent (the protocol of GUIDE_JSC0.md / GUIDE_ERSC.md case sc0).
+#   - no score facts (--score_in_skills is not passed), so the switches that read them cannot be on (JR_DROP=2, JR_SFIRST,
+#     JR_NTH, JR_SREC, JR_VISIT=2);
+#   - the game's own score message ("[Your score has just gone up by five points.]", library) is removed from every reply
+#     before anything reads it (pi_1, the self-teachers, the fact writer): the pattern of envs_text.GAME_SCORE on origin;
+#   - the consistency test of JR_NOEFFC no longer counts "the score changed" as "the action did something".
+# The score is still saved per step and per episode for the report.  The environment's end of the attempt is still seen
+# (JR_ENDCAP), as upstream JitRL sc0 keeps its -10 on the last step of an episode that was not won.
+assert not NOSCORE or not (DROP2 or SFIRST or NTH or SREC or VISIT == 2), 'JR_NOSCORE: a switch that reads the score facts is on'
+# JR_NOMEM=1 (12/25): the control of a run.  Every attempt starts with no memory at all (no facts, no moves, no records of earlier
+# attempts), so each one is pi_1 alone under the same flags and prompt, with the LLM seed of its own episode index.
+PD = int(os.environ.get('JR_PD', '1'))
+POOL_MAX = int(os.environ.get('JR_POOL_MAX', '0'))   # proposer block: at most this many facts (nearest place first, then latest episode); 0 = all
+MASK = variant.startswith('relm')
+NOMOVE = bool(os.environ.get('JR_NOMOVE'))
+PVERB = bool(os.environ.get('JR_PVERB'))
+END = bool(os.environ.get('JR_END'))
+DELTA = bool(os.environ.get('JR_DELTA'))
+FRONT = int(os.environ.get('JR_FRONT', '0'))   # 1: the action about to be taken was taken at this place before (any attempt); 2: in this attempt
+CUR = {}     # JR_FRONT: the step being decided (agent, candidates, place, log p), for the accumulate wrapper
+TERMS = []   # one entry per trial in the order run_text rebuilds / runs them: (place, action) of the step that ended it, or None
+ENDS = []    # JR_ENDCAP: one entry per trial in the same order: (did the game end it, number of steps)
+END_WINDOW = 3   # the step that ended the attempt and the two before it (the writer's follow-up window W = 2)
+VERB_NOTE = ' An action taken from a fact must be written exactly as the fact writes it.'
+INF = int(os.environ.get('JR_INF', '0'))   # 1: evidence-based silence (facts here + first move of a shown way); 2: facts here only; 3: place-free word cover + ways
+assert not RAW or INF, 'JR_RAW needs JR_INF (the gate gives the 0 its meaning)'
+assert not SAME or (DROP and CAP), 'JR_SAME refines JR_DROP and the cap'
+if SAME:
+    print('JR_SAME: a fact is used up by its own reply, an in-place action by a remembered or repeated reply', flush=True)
+if RAW:
+    print('JR_RAW: r = log q - log p, not centered (0 = the prior)', flush=True)
+if SFIRST:
+    print('JR_SFIRST: a score fact is kept by the self-teacher of the attempt that first recorded it'
+          + ('; at other places its copies still show the way' if SFIRST == 2 else ''), flush=True)
+if NTH:
+    print('JR_NTH: a score fact is used up by the n-th event of its (place, score change), n = its rank in its own attempt', flush=True)
+if LOCAL:
+    print('JR_LOCAL: a candidate that a fact filed here is about is spoken of by the holders of such facts only', flush=True)
+if SREC:
+    print('JR_SREC: a fact that states no score can lower a candidate anywhere, and raise one only at a place where a score is still open', flush=True)
+if ALIAS:
+    print('JR_ALIAS: every recorded wording of a move counts as the first move of a way; the way is written with the most used wording', flush=True)
+if NOEFFC:
+    print('JR_NOEFFC: a "gives no change" fact is not shown when the memory holds a step where the same action at the same place had an effect', flush=True)
+if ENDCAP:
+    print('JR_ENDCAP: the facts written from the last 3 steps of an attempt that the game ended can lower a candidate, not raise it', flush=True)
+STOP = {'the', 'and', 'with', 'from', 'into', 'onto', 'all', 'here', 'after', 'leads', 'gives', 'score', 'change', 'there', 'that', 'this', 'you', 'your', 'are', 'for', 'not', 'then'}
+cwords = lambda t: {w for w in re.findall(r'[a-z0-9]+', t) if len(w) >= 3 and w not in STOP}   # the rule of k46_informed.py (wordall-any)
+BASE = ['--mode', 'proposed', '--no_state_retrieval', '--k', '5', '--seed_llm', *([] if MASK else ['--no_mask']), '--beta', '1.5', '--lam', '0.5',
+        '--accum', 'ema' if variant == 'rel_ema' else 'action_mean', '--score_in_skills']
+if NOSCORE:
+    BASE.remove('--score_in_skills')
+if NOMEM:
+    print('JR_NOMEM: every attempt starts without memory (pi_1 alone; control)', flush=True)
+if SEED_ADD:   # two streams of one arm otherwise send the same seed at the same (episode, step) and differ only by the server's noise
+    print(f'JR_SEED_ADD={SEED_ADD}: the seed of every episode is shifted (LLM calls, random, numpy); the game seed is not touched', flush=True)
+if STALL:
+    BASE += ['--beta', '1', '--eps', '0']
+    print('JR_STALL: one self-teacher reads all shown facts in one block; the action is argmax log q (beta 1, eps 0)', flush=True)
+sys.argv = ['run_text.py', '--bench', 'jericho', '--task_ids', ids, '--port', port, '--out', out, *BASE, *extra]
+import run_text  # noqa: E402
+from agent_skill import centered  # noqa: E402
+from agent_text import TextSkillAgent, clean  # noqa: E402
+from evidence import norm  # noqa: E402
+from src.openai_helpers import chat_completion_with_retries, extract_json_from_response, response_text  # noqa: E402
+
+SPLIT = 'TASK:\n1. Analyze progress'
+
+ROUTE_MAX = 3
+if os.environ.get('JR_ROUTE_MAX'):     # ways of up to n moves (default 3); kept as a separate statement: the k4x-k7x scripts read the line above
+    ROUTE_MAX = int(os.environ['JR_ROUTE_MAX'])
+    print(f'JR_ROUTE_MAX: ways of up to {ROUTE_MAX} moves', flush=True)
+HEAD = ('FACTS OBSERVED IN YOUR PREVIOUS ATTEMPTS AT THIS TASK. Each fact starts with the location where it was observed; '
+        '"here" in a fact means that location; "from here" gives the known way from your current location to it. '
+        'You are now at [{here}].\n{skills}\n\nUse these facts when choosing the action.\n')
+
+
+class Ways(dict):
+    """{place: [actions]} plus .same: {first action: every recorded wording of that move from the start place} (JR_ALIAS)."""
+    same = {}
+
+
+def routes_from(skeletons, here):
+    """{place: [actions]}: shortest known way from `here` over the moves of the earlier episodes' skeletons.
+    JR_ALIAS: one move (place -> place) recorded under several wordings ("west", "go west") is ONE move: the way is written
+    with its most used wording, and every wording counts as that first move (first_moves)."""
+    nxt = defaultdict(Counter)
+    for sk in skeletons.values():
+        for x in sk:
+            if x.get('to') and x['to'] != x['s']:
+                nxt[(x['s'], norm(x['a']))][x['to']] += 1
+    edges = defaultdict(list)
+    seen = Ways({here: []})
+    if ALIAS:
+        word = defaultdict(Counter)      # (place, next place) -> wordings
+        for (p, a), c in nxt.items():
+            q, n = c.most_common(1)[0]
+            word[(p, q)][a] += n
+        for (p, q), c in word.items():
+            edges[p].append((min(c, key=lambda a: (-c[a], a)), q))
+            if p == here:
+                seen.same = dict(seen.same, **{a: set(c) for a in c})
+    else:
+        for (p, a), c in nxt.items():
+            edges[p].append((a, c.most_common(1)[0][0]))
+    todo = [here]
+    while todo:
+        new = []
+        for p in todo:
+            for a, q in sorted(edges[p]):
+                if q not in seen:
+                    seen[q] = seen[p] + [a]
+                    new.append(q)
+        todo = new
+    return seen
+
+
+def first_moves(routes, key):
+    """The wordings of the first move of the way to `key` (one, or with JR_ALIAS every recorded wording of that move)."""
+    a = norm(routes[key][0])
+    return set(getattr(routes, 'same', {}).get(a, ())) | {a}
+
+
+DONE_NOTE = ' "(already done in this attempt)" marks a fact whose action you have already taken at that location in the current attempt.'
+MARK = '(already done in this attempt) '
+REC = {}   # record id -> record (key, action, ...), filled as the run's evidence table grows
+first1 = lambda s: re.split(r'(?<=[.!?])\s+|\n', norm(s), 1)[0][:90]     # JR_SAME: first sentence of a reply
+
+
+def replies_of(x):
+    """JR_SAME: {(action, first sentence of the reply)} of the step(s) of its evidence record that a fact is about."""
+    acts, out = acts_of(x), set()
+    for e in x.get('evidence') or []:
+        r = REC.get(e)
+        for st in ([r] + list(r.get('follow') or [])) if r else ():
+            if norm(st.get('action')) in acts and st.get('delta') is not None:
+                out.add((norm(st['action']), first1(st['delta'])))
+    return out
+
+
+def acts_of(x):
+    """The action(s) a fact is about: the scoring action of a score fact, else the action of its evidence record(s)."""
+    if x.get('source') == 'score':
+        pre, t = f"at {x['key']}, ", x['text']
+        if not t.startswith(pre):
+            return set()
+        body = t[len(pre):].rsplit(' gives score ', 1)[0]
+        return {norm(body.rsplit(', ', 1)[-1] if body.startswith('after ') else body)}
+    if 'act' in x:      # filed by jr_place.py (JR_EXACT): the action of the step the fact is about; none for a present fact
+        return {x['act']} if x['act'] else set()
+    t, out = norm(x['text']), set()
+    for e in x.get('evidence') or []:      # the action of the record, or of its follow-up steps, that the sentence names last
+        r = REC.get(e)
+        if r:
+            pos = [(t.rfind(norm(a)), norm(a)) for a in [r['action']] + [f['action'] for f in r.get('follow') or []] if norm(a) and norm(a) in t]
+            if pos:
+                out.add(max(pos)[1])
+    return out
+
+
+def score_id(x):
+    """JR_SFIRST: what a score fact records: (place, action, score change)."""
+    m = re.search(r'gives score ([+-]?\d+(?:\.\d+)?)\.?$', x['text'])
+    return (x['key'], tuple(sorted(acts_of(x))), float(m.group(1)) if m else None)
+
+
+def block_of(facts, here, routes, done=None, drop=False, scored=None, gonefn=None):
+    if drop:    # the facts already used in this attempt are left out; no mark, no note
+        def gone(x):    # scored (JR_DROP=2): the (place, score change) events this attempt already got (the repo's done_scored)
+            if scored is not None and x.get('source') == 'score':
+                m = re.search(r'gives score ([+-]?\d+(?:\.\d+)?)\.?$', x['text'])
+                return bool(m) and (x['key'], float(m.group(1))) in scored
+            return bool(done) and any((x['key'], a) in done for a in acts_of(x))
+        facts = [x for x in facts if not (gonefn or gone)(x)]      # gonefn: the agent's own test (JR_SAME)
+        if not facts:
+            return None
+        done = None
+    def text(x):  # the score facts of --score_in_skills say "at <place>, <action> gives score +N."; the place moves to the tag
+        t = x['text']
+        pre = f"at {x['key']}, "
+        return t[len(pre):].replace(' gives score ', ' here gives score ') if x.get('source') == 'score' and t.startswith(pre) else t
+
+    def place(x):
+        r = routes.get(x['key'])
+        return f"[{x['key']}: {', then '.join(r)} from here]" if r and len(r) <= ROUTE_MAX else f"[{x['key']}]"
+
+    def mark(x):
+        return MARK if done and any((x['key'], a) in done for a in acts_of(x)) else ''
+
+    lines = [t for _, t in sorted({(len(routes.get(x['key'], [0] * 99)), f'- {place(x)} {mark(x)}{text(x)}') for x in facts})]
+    head = HEAD.replace(' You are now at', DONE_NOTE + ' You are now at') if done is not None else HEAD
+    return head.format(here=here, skills='\n'.join(lines)) + '\n'
+
+
+def speaks_of(facts, here, routes, candidates):
+    """JR_INF: for each candidate, does this block say something about it at the current place?"""
+    lines = [norm(x['text']) for x in facts if x['key'] == here]
+    first = set() if INF == 2 else {m for x in facts if x['key'] != here and routes.get(x['key']) and len(routes[x['key']]) <= ROUTE_MAX
+                                    for m in first_moves(routes, x['key'])}
+    if INF == 3:    # place-free: one fact, filed anywhere, holds every content word of the candidate
+        fw = [cwords(norm(x['text'])) for x in facts]
+        return [bool(norm(c)) and (norm(c) in first or (bool(cwords(norm(c))) and any(cwords(norm(c)) <= ws for ws in fw))) for c in candidates]
+    out = []
+    for c in candidates:
+        a = norm(c)
+        out.append(bool(a) and (a in first or any(re.search(r'(?<![a-z0-9])' + re.escape(a) + r'(?![a-z0-9])', t) for t in lines)))
+    return out
+
+
+# JR_CAND (12/24): the block of a scoring call holds only the facts that say something about one of the OFFERED candidates (a fact
+# filed here that names a candidate; a fact filed elsewhere whose way starts with a candidate).  Found on library (v18s1 episode
+# 19 step 23, k95_blockedit.py): at the Lobby one local score fact whose action is not offered ("give attendant debt here gives
+# score +2", no debt in hand) turned r(west) of three self-teachers from +2.2 to -0.5 .. -1.5 although four score facts lie "west
+# from here"; the scoring call moved the mass to look-alike candidates ("talk to circulation desk attendant").  JR_INF already
+# zeroes r of a candidate nobody names; JR_CAND applies the same test to the facts.  The self-teacher's proposer still reads the
+# whole block.
+CAND = bool(os.environ.get('JR_CAND'))
+if CAND:
+    print('JR_CAND: a scoring block holds only the facts that name one of the offered candidates', flush=True)
+
+
+def naming(facts, here, routes, candidates):
+    """JR_CAND: the facts that say something about one of the candidates (the test of speaks_of with JR_INF=1, per fact)."""
+    cs = [norm(c) for c in candidates if norm(c)]
+    pats = [re.compile(r'(?<![a-z0-9])' + re.escape(a) + r'(?![a-z0-9])') for a in cs]
+    out = []
+    for x in facts:
+        if x['key'] == here:
+            t = norm(x['text'])
+            if any(p_.search(t) for p_ in pats):
+                out.append(x)
+        elif routes.get(x['key']) and len(routes[x['key']]) <= ROUTE_MAX and first_moves(routes, x['key']) & set(cs):
+            out.append(x)
+    return out
+
+
+# JR_ENDC=<n> (12/24, needs JR_ENDCAP): the step that ENDED an attempt is a regularity only as far as the memory's own records agree.
+# Found with k98_endfacts.py / k98b_endcount.py on the v18 streams (GPU-free):
+#   zork1 s2: "hit troll with sword" was taken ONCE (attempt 1, the troll won, -10); the score fact of that step made its holder
+#     lower pi_1's first choice by -8 .. -10 at every later arrival, the blow was never struck again in 34 attempts, and the agent
+#     did something else there 49 times (give troll sword, throw lantern at axe, put down sword), 19 of those 28 attempts died.
+#     zork1 s1: "[Cellar #169] north -10" (a grue death after the lantern was lost) turned the agent away from pi_1's "north" at the
+#     lit Cellar at 89 of 91 offers (look, examine sword, throw lantern at ramp ...).  A death is one sample of an event whose
+#     cause can lie earlier; once it is written as "x here gives score -10" x is never tried again and nothing can correct it.
+#   zork3: "play figure" / "play shadow" ended the attempt 30 of 30 times they were taken (two streams, 73 attempts), pi_1's first
+#     choice 24 times, and the memory never lowered them (mean R 0.0): no score is attached to that death, and the writer's
+#     fact is filed under one of the seven situations of the Land of Shadow.
+# Rule: per (location, action), location = the place without its situation hash, over all saved steps of the earlier attempts:
+#   n = times taken, k = times it was the step after which the game ended the attempt.
+#   k = n >= <n> ("every time, at least <n> times"): each holder (an attempt that ended so) shows, at every situation of that
+#     location, the rule-written fact "<action> here ended the attempt (the game was over) every time it was tried: k of k
+#     times."; it can lower, never raise (as JR_ENDCAP).
+#   otherwise: the facts of the holder about that step (its score fact, the writer's facts about that action at that place) are
+#     not shown to anybody: not a regularity yet (k < <n>) or contradicted by the memory itself (k < n).
+# Reads the environment's end signal and the memory's own steps (the test of JR_NOEFFC applied to the end); no score is read.
+# JR_ENDX=<m> (12/24 17:00, with JR_ENDC): the same test at the EXACT situation (place with its hash), threshold <m>.  Found on
+# detective (fs_v18s1_fix, attempts 1-3): "north" at "Outside #4ad" ends the attempt at step 5 every time (two men kill you); no
+# score comes with it, the writer's fact stops before the death ("after north, you are about to enter the restraunt when two guys
+# jump you."), its holder's r on "north" is -0.1, attempts 2 and 3 repeat the same five steps and write nothing new (E_k = 0).
+# The location name cannot be pooled there: detective has several different rooms called "Outside" (a safe "north" at one of
+# them would contradict the fatal one).  So two levels:
+#   exact:   k_x = n_x >= <m> at the situation of the end step -> the holder says it AT THAT SITUATION;
+#   pooled:  k = n >= JR_ENDC over the location name        -> the holder says it at every situation of the location
+#            (zork3: the hooded figure meets the agent in seven situations of the Land of Shadow);
+#   neither: the holder's facts about that step are hidden (contradicted, or not yet a regularity).
+ENDC = int(os.environ.get('JR_ENDC') or 0)
+ENDX = int(os.environ.get('JR_ENDX') or 0)
+assert not ENDX or ENDC, 'JR_ENDX is the exact-situation level of JR_ENDC'
+ENDC_LOG = []    # one entry per trial, in the order run_text rebuilds / runs them: (did the game end it, [(place, action) of every step])
+loc_of = lambda key: key.split(' #')[0]      # the place without its situation hash
+if ENDC:
+    assert os.environ.get('JR_ENDCAP') and os.environ.get('JR_INF') == '1', 'JR_ENDC refines JR_ENDCAP (JR_INF=1)'
+    print(f'JR_ENDC={ENDC}: the step that ended an attempt is shown only if that action at that location ended the attempt every time it '
+          f'was taken, at least {ENDC} times (then to every situation of the location); otherwise its facts are not shown', flush=True)
+    if ENDX:
+        print(f'JR_ENDX={ENDX}: ... or if it did so at that exact situation at least {ENDX} time(s) (then said at that situation only)', flush=True)
+# JR_ENDP=<m> (12/24 19:40 KST, with JR_ENDC / JR_ENDX): the ENTRY of the place where attempts end.  Found on detective
+# (k102_entry.py, GPU-free): "west" at "Back of Music Store #db0" leads into "Music Store #2f6", where a dazed man attacks after
+# a few turns WHATEVER is done there and blocks the exits.  The step that ends the attempt is a different one every time (take
+# paper, examine paper, shoot man, north, show paper ...), so the end-step level blames a new action at each death and the
+# attempts keep walking in: 8 of 11 (e1), 7 of 9 (e2), 10 of 16 (v18 s1) attempts ended there at 100 points; "north" at the Back
+# of the Music Store (+10, the way on) was never tried.
+#   last stay  = the steps at the place where the game ended the attempt, back to the arrival there;
+#   entry step = the step before it (the action that led into that place);
+#   n = times the entry step (place, action) was taken in the earlier attempts with a known outcome (the place it led to was
+#       left again, or the game ended the attempt there; a stay cut by the step limit is not counted), k = times the game ended
+#       the attempt there.
+#   Back-off by contradiction, per holder (an attempt the game ended):
+#     1. its end step is said if the memory does not contradict it (JR_ENDC / JR_ENDX: k = n);
+#     2. else (that action was also taken there WITHOUT ending the attempt: the end does not depend on it) its entry step is
+#        said if k = n >= <m>: at the place of the entry step, "<action> here led to <place>, where the attempt ended without
+#        leaving (the game was over) every time it was tried: k of k times."; it can lower, never raise;
+#     3. else nothing.
+#   (A first draft asked for "at least 2 different end actions at the place" instead of step 2's condition: it would blame the
+#   entry of a place with two different instantly fatal moves - detective "Hallway #729": west = sauna, east = pool - and that
+#   entry is the way on, +10.  k102_entry.py.)
+# Reads the end signal and the memory's own steps, as JR_ENDC.
+ENDP = int(os.environ.get('JR_ENDP') or 0)
+assert not ENDP or ENDC, 'JR_ENDP is the entry level of JR_ENDC'
+if ENDP:
+    print(f'JR_ENDP={ENDP}: a holder whose end step is contradicted by the memory says the action that led into the place where its attempt '
+          f'ended, at the place of that action, if every such entry ended the attempt there, at least {ENDP} times', flush=True)
+
+
+# JR_VLIST (12/24): the engine's valid-action list counts when pi_1 chooses.  Found with k92_offlist.py / k93_valid.py: in library
+# 56-66% of the executed actions are not on the list and 70-80% of those are refused by the parser or do nothing.
+#   M  every candidate line of the scoring prompt ends with "[listed]" or "[not listed]"
+#   H  the header of the list in the scoring prompt says what the list is (instead of "other commands may also work")
+#   P  the proposal prompts (pi_1 and the self-teacher's proposer) read that header too
+# JR_VLIST=HM is the variant of the open-loop probe; HMP adds the proposal side.  Nothing is forbidden: a command that is not listed
+# can still be proposed and chosen.
+VLIST = os.environ.get('JR_VLIST', '')
+assert set(VLIST) <= set('HMP'), VLIST
+VHEAD_OLD = 'VALID ACTIONS (detected by the game engine; other commands may also work):'
+VHEAD_NEW = ('VALID ACTIONS (the commands the game engine detected as doing something right now; a command that is not listed is '
+             'often not understood or changes nothing):')
+if VLIST:
+    print(f'JR_VLIST={VLIST}: ' + '; '.join(t for f, t in (('M', 'candidates are marked listed / not listed in the scoring prompt'),
+          ('H', 'the scoring prompt reads the new header of the valid-action list'), ('P', 'the proposal prompts read it too')) if f in VLIST), flush=True)
+
+
+class RelAgent(TextSkillAgent):
+    def start_trial(self, *a, **k):
+        if SEED_ADD and k.get('seed') is not None:
+            import random as _random
+            import numpy as _np
+            k = dict(k, seed=k['seed'] + SEED_ADD)
+            _random.seed(k['seed'])
+            _np.random.seed(k['seed'])
+        if NOMEM:    # run_text calls start_trial(trial, F, seed=, skeletons=, events=, scores=)
+            assert len(a) == 2 and set(k) <= {'seed', 'skeletons', 'events', 'scores', 'rec_trials'}, (len(a), sorted(k))
+            a, k = (a[0], {}), dict(k, skeletons={}, events={}, scores={}, **({'rec_trials': {}} if 'rec_trials' in k else {}))
+            REC.clear()
+        super().start_trial(*a, **k)
+        assert not NOMEM or (not self.skills and not self.skeletons)
+        self.inplace = set()    # (place, action) pairs of this attempt after which the agent was still at that place
+        self.moves = {j: {(m['s'], norm(m['a'])) for m in sk if m.get('to') and m['to'] != m['s']} for j, sk in self.skeletons.items()}
+        self.term = {}
+        self.visited = set()   # JR_VISIT: the places the agent has been at in this attempt
+        self.got = set()       # JR_SAME: (place, action, first sentence of the reply) of this attempt
+        self.score_count = Counter()   # JR_NTH: (place, score change) -> how many times this attempt has got it
+        self._nth_key = None           # JR_NTH: the ranks are rebuilt for every attempt (the facts may be new objects)
+        self.sitrep = defaultdict(set)   # JR_SAME: (situation, action) -> first sentences it gave there in this attempt
+        self._front = None
+        self.movecmd = {a_ for mv in self.moves.values() for (_, a_) in mv}      # commands that changed the place in an earlier attempt
+        self.tried_before = {(r['key'], norm(r['action'])) for r in REC.values()}   # (place, action) executed in an earlier attempt
+        self.first_reply = {}  # JR_SAME: (place, action) -> first sentence of the reply the memory first recorded
+        for r in sorted(REC.values(), key=lambda r: (int(r.get('trial') or 0), int(r.get('step') or 0))):
+            self.first_reply.setdefault((r['key'], norm(r['action'])), first1(r.get('delta')))
+        if FRONT:
+            print(f'JR_FRONT: {len(self.movecmd)} move commands, {len(self.tried_before)} (place, action) pairs tried before', flush=True)
+        self.endfacts = {}     # JR_ENDCAP: self-teacher -> ids of its facts written from the last steps of an attempt the game ended
+        self.endscore = set()  # JR_ENDCAP: ids of the score facts of the step that ended an attempt (no way is shown to it, it opens no place)
+        if ENDCAP:
+            trial = a[0] if a else k['trial']
+            assert len(ENDS) >= trial - 1, (len(ENDS), trial)
+            for j, (ended, n, tail) in enumerate(ENDS[len(ENDS) - (trial - 1):], 1):
+                if ended and j in self.skills:
+                    late = {id(x) for x in self.skills[j] if x.get('source') != 'score' and any(
+                        ev in REC and int(REC[ev].get('trial') or 0) == j and int(REC[ev].get('step') or 0) >= n - END_WINDOW
+                        for ev in x.get('evidence') or [])}
+                    if ENDCAP == 2:     # by the step the fact is ABOUT (its evidence is the record whose follow-ups hold that step)
+                        late |= {id(x) for x in self.skills[j] if x.get('source') != 'score' and any((x['key'], a_) in tail for a_ in acts_of(x))}
+                    last = {id(x) for x in self.skills[j] if x.get('source') == 'score' and (x.get('evidence') or [None])[0] == n - 1}
+                    self.endscore |= last      # the score of the step that ended the attempt: not a goal
+                    if late or last:
+                        self.endfacts[j] = late | last
+            print('JR_ENDCAP: facts of the last steps of an ended attempt: ' + ', '.join(f'{j}: {len(v)}' for j, v in self.endfacts.items())
+                  + f' | score facts of the ending step: {len(self.endscore)}', flush=True)
+        self.endc_hide, self.endc_fact = {}, {}     # JR_ENDC: holder -> ids of its facts about the step that ended it | holder -> (location, action, text)
+        if ENDC:
+            trial = a[0] if a else k['trial']
+            assert len(ENDC_LOG) >= trial - 1, (len(ENDC_LOG), trial)
+            mine = ENDC_LOG[len(ENDC_LOG) - (trial - 1):]
+            taken, ends, taken_x, ends_x = Counter(), Counter(), Counter(), Counter()
+            for ended_, acts_ in mine:
+                for k_, a_ in acts_:
+                    taken[(loc_of(k_), a_)] += 1
+                    taken_x[(k_, a_)] += 1
+                if ended_ and acts_:
+                    ends[(loc_of(acts_[-1][0]), acts_[-1][1])] += 1
+                    ends_x[acts_[-1]] += 1
+            n_exact = 0
+            for j, (ended_, acts_) in enumerate(mine, 1):
+                if not (ended_ and acts_ and j in self.skills):
+                    continue
+                key_, a_ = acts_[-1]
+                lk = (loc_of(key_), a_)
+                if ends[lk] >= ENDC and taken[lk] == ends[lk]:
+                    self.endc_fact[j] = (lk[0], a_, f'{a_} here ended the attempt (the game was over) every time it was tried: {ends[lk]} of {ends[lk]} times.')
+                elif ENDX and ends_x[(key_, a_)] >= ENDX and taken_x[(key_, a_)] == ends_x[(key_, a_)]:    # at that exact situation only
+                    c_ = ends_x[(key_, a_)]
+                    self.endc_fact[j] = (None, a_, f'{a_} here ended the attempt (the game was over) every time it was tried: {c_} of {c_} times.', key_)
+                    n_exact += 1
+                else:
+                    self.endc_hide[j] = {id(x) for x in self.skills[j] if x['key'] == key_ and a_ in acts_of(x)}
+            if ENDX:
+                print(f'JR_ENDX: holders that say their end step at its exact situation: {n_exact} ('
+                      + '; '.join(sorted({f"[{v[3]}] {v[1]}" for v in self.endc_fact.values() if v[0] is None})) + ')', flush=True)
+            print('JR_ENDC: end steps that are a regularity (k = n >= %d): ' % ENDC
+                  + ('; '.join(f'[{l}] {a_} {c}/{taken[(l, a_)]}' for (l, a_), c in sorted(ends.items()) if c >= ENDC and taken[(l, a_)] == c) or 'none')
+                  + ' | not shown: ' + ('; '.join(f'[{l}] {a_} {c}/{taken[(l, a_)]}' for (l, a_), c in sorted(ends.items()) if not (c >= ENDC and taken[(l, a_)] == c)) or 'none')
+                  + f' | facts hidden: {sum(len(v) for v in self.endc_hide.values())}', flush=True)
+        self.endp_fact = {}      # JR_ENDP: holder -> (place of the entry step, action, text)
+        if ENDP:
+            n_in, k_in, entry_of = Counter(), Counter(), {}
+            for j, (ended_, acts_) in enumerate(mine, 1):
+                starts = [i for i in range(1, len(acts_)) if acts_[i][0] != acts_[i - 1][0]]     # where a new stay starts
+                for b_, i in enumerate(starts):
+                    if b_ < len(starts) - 1:        # the place it led to was left again
+                        n_in[acts_[i - 1]] += 1
+                    elif ended_:                    # the game ended the attempt in the place it led to
+                        n_in[acts_[i - 1]] += 1
+                        k_in[acts_[i - 1]] += 1
+                        entry_of[j] = acts_[i - 1]
+            for j, (ended_, acts_) in enumerate(mine, 1):
+                e_ = entry_of.get(j)
+                if e_ is None or j not in self.skills or j in self.endc_fact:      # no entry step | its end step is said
+                    continue
+                P_ = acts_[-1][0]
+                if k_in[e_] == n_in[e_] >= ENDP:
+                    self.endp_fact[j] = (e_[0], e_[1], f'{e_[1]} here led to {loc_of(P_)}, where the attempt ended without leaving (the game was over) '
+                                                       f'every time it was tried: {k_in[e_]} of {k_in[e_]} times.')
+            print('JR_ENDP: entries said: ' + ('; '.join(sorted({f"[{v[0]}] {v[1]} ({k_in[(v[0], v[1])]}/{n_in[(v[0], v[1])]})" for v in self.endp_fact.values()})) or 'none')
+                  + ' | entries of a last stay, not said: '
+                  + ('; '.join(f'[{e_[0]}] {e_[1]} {c}/{n_in[e_]}' for e_, c in sorted(k_in.items()) if e_ not in {(v[0], v[1]) for v in self.endp_fact.values()}) or 'none'), flush=True)
+        if END:     # the trials of this task are the last (trial - 1) entries
+            trial = a[0] if a else k['trial']
+            assert len(TERMS) >= trial - 1, (len(TERMS), trial)
+            for j, t in enumerate(TERMS[len(TERMS) - (trial - 1):], 1):
+                if t:
+                    self.term[j] = dict(key=t[0], type='end', source='end', act=norm(t[1]), text=f'{t[1]} here gives game over.', trial=j)
+            print('JR_END facts: ' + '; '.join(f"{j}: [{x['key']}] {x['text']}" for j, x in self.term.items()), flush=True)
+
+    def endc_at(self, j, here):
+        """JR_ENDC / JR_ENDX: the end fact of holder j if it is said at the situation `here` (pooled: any situation of its location)."""
+        ef = self.endc_fact.get(j)
+        if ef is None or here is None:
+            return None
+        return ef if (loc_of(here) == ef[0] if ef[0] is not None else here == ef[3]) else None
+
+    def gone(self, x):
+        """JR_DROP: is the step this fact describes already behind the agent in this attempt?  (the test of block_of)"""
+        if DROP2 and x.get('source') == 'score':     # its (place, score change) event: has this attempt already got it?
+            m = re.search(r'gives score ([+-]?\d+(?:\.\d+)?)\.?$', x['text'])
+            if NTH and m:
+                return self.score_count[(x['key'], float(m.group(1)))] >= self.score_rank().get(id(x), 1)
+            return bool(m) and (x['key'], float(m.group(1))) in self.done_scored
+        if SAME and x.get('source') != 'score':      # used up only by its own reply; no record to compare with: by the try
+            rep = replies_of(x)
+            if rep:
+                return any((x['key'], a, r) in self.got for a, r in rep)
+        return any((x['key'], a) in self.executed for a in acts_of(x))
+
+    def away(self, facts, here):
+        """JR_VISIT: a fact filed at ANOTHER place is shown (with its way) only if the agent has not been at that place yet in this
+        attempt, or it states a score the attempt has not got yet (JR_VISIT=2: only the latter, "a way leads to a score").
+        Facts filed at the current place are untouched."""
+        if not VISIT:
+            return facts
+        return [x for x in facts if x['key'] == here or (VISIT == 1 and x['key'] not in self.visited)
+                or (x.get('source') == 'score' and id(x) not in self.endscore and not self.gone(x))]
+
+    def shown(self, j, here=None, scoring=False):
+        """The facts of episode j that can be written in a block (JR_NOMOVE: without the bare move facts)."""
+        facts = self.skills[j]
+        if NOMOVE:
+            mv = self.moves.get(j, ())
+            facts = [x for x in facts if not (x.get('source') != 'score' and x.get('type') == 'sequence' and any((x['key'], a) in mv for a in acts_of(x)))]
+        if SFIRST:      # a score fact recorded by an earlier attempt is not repeated in the block of a later one
+            first = self.score_first()   # (JR_SFIRST=2: only at the place of the fact; elsewhere the copy still shows the way)
+            facts = [x for x in facts if not (x.get('source') == 'score' and first.get(score_id(x), j) != j
+                                              and (SFIRST == 1 or x['key'] == here))]
+        if NOEFFC:      # "x here gives no change" against a step in which x did something here: not asserted
+            keep = [x for x in facts if not (x.get('type') == 'no_effect' and any((x['key'], a_) in WORKED for a_ in acts_of(x)))]
+            if len(keep) != len(facts):
+                self.counters['n_noeffc_dropped'] = self.counters.get('n_noeffc_dropped', 0) + len(facts) - len(keep)
+            facts = keep
+        if j in self.term:
+            facts = facts + [self.term[j]]
+        if ENDC:
+            hide = self.endc_hide.get(j)
+            if hide:        # the step that ended attempt j: one sample, or contradicted by the memory's other steps
+                keep = [x for x in facts if id(x) not in hide]
+                if len(keep) != len(facts):
+                    self.counters['n_endc_hidden'] = self.counters.get('n_endc_hidden', 0) + len(facts) - len(keep)
+                facts = keep
+            ef = self.endc_at(j, here)
+            if scoring and ef:     # a regularity: said at every situation of the location (JR_ENDX: or at the exact situation of the end step)
+                facts = facts + [dict(key=here, type='end', source='end', act=ef[1], text=ef[2], trial=j)]
+            pf = self.endp_fact.get(j)
+            if scoring and pf and here == pf[0]:      # JR_ENDP: the entry of the place where the attempts ended
+                facts = facts + [dict(key=here, type='end', source='end', act=pf[1], text=pf[2], trial=j)]
+        return facts
+
+    def score_rank(self):
+        """JR_NTH: id(score fact) -> its rank among the score facts of the same (place, score change) of its own attempt
+        (the score facts of an attempt are written in step order)."""
+        key = tuple(sorted(self.skills))
+        if getattr(self, '_nth_key', None) != key:
+            self._nth_key, self._nth = key, {}
+            for j in key:
+                seen = Counter()
+                for x in sorted((x for x in self.skills[j] if x.get('source') == 'score'), key=lambda x: min(x.get('evidence') or [0])):
+                    e_ = (x['key'], score_id(x)[2])
+                    seen[e_] += 1
+                    self._nth[id(x)] = seen[e_]
+            print(f'JR_NTH: {sum(1 for v in self._nth.values() if v > 1)} score facts of rank 2+', flush=True)
+        return self._nth
+
+    def score_first(self):
+        """JR_SFIRST: score fact (place, action, score change) -> the earliest attempt that holds it."""
+        key = tuple(sorted(self.skills))
+        if getattr(self, '_sf_key', None) != key:
+            self._sf_key, self._sf = key, {}
+            for j in key:
+                for x in self.skills[j]:
+                    if x.get('source') == 'score':
+                        self._sf.setdefault(score_id(x), j)
+            n = sum(1 for j in key for x in self.skills[j] if x.get('source') == 'score' and self._sf[score_id(x)] != j)
+            print(f'JR_SFIRST: {len(self._sf)} score facts, {n} repeats left out', flush=True)
+        return self._sf
+
+    def after_step(self, prev_info, info, done):
+        super().after_step(prev_info, info, done)
+        tr = self.trace[-1]
+        if DELTA and tr.get('no_change') and tr.get('world_change'):
+            # the reply repeats the previous reply ("Taken." after "Taken.") but the look / inventory probe changed:
+            # the step did work; the record carries the reply, not "(no change)"
+            tr['delta'] = (self.recent[-1][1] or '').strip()
+            tr['no_change'] = False
+            self.counters['n_no_change'] -= 1
+            self.counters['n_delta_fixed'] = self.counters.get('n_delta_fixed', 0) + 1
+        if info.get('score') != prev_info.get('score') and None not in (info.get('score'), prev_info.get('score')):
+            self.score_count[(tr['state_key'], float(info['score'] - prev_info['score']))] += 1
+        act, rep = norm(tr['candidates'][tr['chosen']]), first1(tr.get('delta'))
+        self.got.add((tr['state_key'], act, rep))
+        if info.get('state_key') == tr['state_key']:
+            sit = (tr['state_key'], prev_info.get('look'), prev_info.get('inv')) if SCAP else tr['state_key']
+            if not SAME or rep == self.first_reply.get((tr['state_key'], act)) or rep in self.sitrep[(sit, act)]:
+                self.inplace.add((sit, act))
+            elif (sit, act) not in self.inplace:
+                self.counters['n_retry_open'] = self.counters.get('n_retry_open', 0) + 1     # a new reply: one more try allowed
+            self.sitrep[(sit, act)].add(rep)
+
+    def get_prompts(self, state_node, info=None):
+        self._node = state_node
+        sys_p, user, extra = super().get_prompts(state_node, info=info)
+        if 'P' in VLIST:        # JR_VLIST=..P: the proposal prompt reads the same header of the engine's list as the scoring prompt
+            assert VHEAD_OLD in user, 'JR_VLIST: the header of the valid-action list was not found in the prompt'
+            user = user.replace(VHEAD_OLD, VHEAD_NEW)
+        return sys_p, user, extra
+
+    def score(self, sys_prompt, context, candidates, skill_texts=None, block=None):
+        """JR_VLIST: what the scoring call (pi_1 and every self-teacher alike, so r = log q - log p stays the effect of the memory)
+        reads about the engine's valid-action list.  H: the header says what the list is; M: every candidate is marked."""
+        if VLIST:
+            assert self.scoring == 'label', 'JR_VLIST marks the candidate lines; it needs label scoring'
+            if 'H' in VLIST:
+                context = context.replace(VHEAD_OLD, VHEAD_NEW)
+                assert VHEAD_NEW in context, 'JR_VLIST: the header of the valid-action list was not found in the scoring context'
+            if 'M' in VLIST:
+                vn = {norm(v) for v in (self._info.get('valid') or [])}
+                on = [norm(c) in vn for c in candidates]
+                candidates = [c + ('  [listed]' if o else '  [not listed]') for c, o in zip(candidates, on)]
+                self._vlist_on = on
+        return super().score(sys_prompt, context, candidates, skill_texts=skill_texts, block=block)
+
+    def propose(self, sys_prompt, user_prompt, valid, goal):
+        candidates, raw = super().propose(sys_prompt, user_prompt, valid, goal)
+        self.visited.add(self._info.get('state_key'))
+        if not PM or not any(self.skills.values()):
+            return candidates, raw
+        here = self._info.get('state_key')
+        routes = routes_from(self.skeletons, here)
+        pool = [(len(routes.get(x['key'], [0] * 99)), -j, i, x) for j in sorted(self.skills) for i, x in enumerate(self.away(self.shown(j, here), here))]
+        pool = sorted((t for t in pool if t[0] <= PD), key=lambda t: t[:3])
+        facts = [t[3] for t in (pool[:POOL_MAX] if POOL_MAX else pool)]
+        if not facts:
+            return candidates, raw
+        block = block_of(facts, here, routes, self.executed if DONE or DROP else None, drop=DROP, scored=self.done_scored if DROP2 else None,
+                         gonefn=self.gone if SAME or NTH else None)
+        if block is None:
+            return candidates, raw
+        if PVERB:
+            block = block.rstrip('\n') + VERB_NOTE + '\n'
+            pfacts = [x for x in facts if not self.gone(x)] if DROP else facts
+        k0 = self.args.top_actions
+        self.args.top_actions = PM
+        try:
+            _, user_m, _ = super().get_prompts(self._node, info=self._info)
+            rf = self._response_format()
+        finally:
+            self.args.top_actions = k0
+        if 'P' in VLIST:
+            user_m = user_m.replace(VHEAD_OLD, VHEAD_NEW)
+        head, tail = user_m.split(SPLIT)
+        if os.environ.get('JR_DEBUG') and len(self.trace) == 0:
+            print(f'--- proposer block, step 0 ---\n{block}---', flush=True)
+        res = chat_completion_with_retries(
+            model=self.args.llm_model, sys_prompt=sys_prompt, prompt=head + block + SPLIT + tail, max_tokens=1500,
+            temperature=self.args.llm_temperature, response_format=rf, base_url=self.args.llm_base_url,
+            enable_thinking=False, seed=(self.seed * 1000 + len(self.trace)) * 10 + 1)
+        parsed = extract_json_from_response(response_text(res)) or {}
+        self.counters['n_tp_calls'] = self.counters.get('n_tp_calls', 0) + 1
+        taken, added = {norm(c) for c in candidates}, []
+        for i in range(1, PM + 1):
+            o = clean(parsed.get(f'option{i}'))
+            if o and norm(o) not in taken:
+                if PVERB and not speaks_of(pfacts, here, routes, [o])[0]:
+                    self.counters['n_tp_unbacked'] = self.counters.get('n_tp_unbacked', 0) + 1
+                    continue
+                taken.add(norm(o))
+                added.append(o)
+        self._injected = self._injected + added   # logged as the step's `injected` / `injected_chosen`
+        self.counters['n_injected'] += len(added)
+        return candidates + added, raw
+
+    def teacher_terms(self, sys_prompt, context, candidates, s, log_p):
+        assert not self.env_notes and not self.score_block and self.use_mask == MASK
+        routes = routes_from(self.skeletons, s)
+        if FRONT:
+            if self.trace and self.trace[-1]['state_key'] != s:      # the last action moved the agent: a move command
+                self.movecmd.add(norm(self.trace[-1]['candidates'][self.trace[-1]['chosen']]))
+            CUR.update(agent=self, cands=list(candidates), s=s, log_p=list(log_p))
+        ratios, r_all, masked = [], {}, []
+        own = {}     # JR_LOCAL: self-teacher -> per candidate, does it hold a fact filed here about that action
+        self._own = {}
+        if STALL:
+            assert RAW and DROP and self.beta == 1.0 and self.eps == 0.0
+            self._r_raw, self._r_full, self._open_here = {}, {}, None
+            self.visited.add(s)
+            pool, seen_ = [], set()
+            for j in sorted(self.skills):
+                for i, x in enumerate(self.away(self.shown(j, s, scoring=True), s)):
+                    if not self.gone(x) and (x['key'], x['text']) not in seen_:
+                        seen_.add((x['key'], x['text']))
+                        pool.append((len(routes.get(x['key'], [0] * 99)), -j, i, x))
+            pool.sort(key=lambda t: t[:3])
+            facts = [t[3] for t in (pool[:POOL_MAX] if POOL_MAX else pool)]
+            js = sorted(self.skills)
+            if not facts:
+                return [(j, None) for j in js], {}, []
+            block = block_of(facts, s, routes, None)
+            self.counters['n_stall_facts'] = self.counters.get('n_stall_facts', 0) + len(facts)
+            self.counters['n_stall_cut'] = self.counters.get('n_stall_cut', 0) + len(pool) - len(facts)
+            self.counters['n_stall_chars_max'] = max(self.counters.get('n_stall_chars_max', 0), len(block))
+            if os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
+                print(f'--- JR_STALL block, step {len(self.trace)} ---\n{block}---', flush=True)
+            lq = self.score(sys_prompt, context, candidates, block=block)
+            self.counters['n_teacher_calls'] += 1
+            r = [q - p_ for q, p_ in zip(lq, log_p)]
+            return [(j, r if j == js[-1] else None) for j in js], {js[-1]: r}, []
+        # JR_SREC: is a score that this attempt has not got yet filed at this place, in anybody's memory?
+        open_here = SREC and any(x['key'] == s and x.get('source') == 'score' and id(x) not in self.endscore and not self.gone(x)
+                                 for fs in self.skills.values() for x in fs)
+        self._open_here = bool(open_here) if SREC else None
+        sit = (s, self._info.get('look'), self._info.get('inv')) if SCAP else s
+        used = [(sit, norm(c)) in (self.inplace if KCAP else self.executed) for c in candidates] if CAP else None
+        self._r_raw, self._r_full = {}, {}
+        self.visited.add(s)
+        for j in sorted(self.skills):
+            facts = self.away(self.shown(j, s, scoring=True), s)
+            if not facts:
+                ratios.append((j, None))
+                continue
+            if self.use_mask and (j, s) in self.mask_off:   # the method's mask, as in the repo's teacher_terms
+                masked.append(j)
+                ratios.append((j, None))
+                continue
+            block = block_of(facts, s, routes, self.executed if DONE or DROP else None, drop=DROP, scored=self.done_scored if DROP2 else None,
+                             gonefn=self.gone if SAME or NTH else None)
+            if block is None:
+                ratios.append((j, None))
+                continue
+            if INF:   # the facts the block shows (used ones already left out); no named candidate: silent, not called
+                kept = [x for x in facts if not self.gone(x)] if DROP else facts
+                speak = speaks_of(kept, s, routes, candidates)
+                if not any(speak):
+                    ratios.append((j, None))
+                    continue
+                if CAND:    # the block of this call: only the facts that name an offered candidate
+                    assert INF == 1 and DROP, 'JR_CAND is written for JR_INF=1 with JR_DROP'
+                    named = naming(kept, s, routes, candidates)
+                    self.counters['n_cand_dropped'] = self.counters.get('n_cand_dropped', 0) + len(kept) - len(named)
+                    self.counters['n_cand_kept'] = self.counters.get('n_cand_kept', 0) + len(named)
+                    assert named, 'JR_CAND: a candidate is named but no fact names one'
+                    kept = named
+                    block = block_of(kept, s, routes, None)
+            if os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6) and j == max(self.skills):
+                print(f'--- self-teacher {j} block, step 0 ---\n{block}---', flush=True)
+            lq = self.score(sys_prompt, context, candidates, block=block)
+            r = [q - p for q, p in zip(lq, log_p)] if RAW else centered(lq, log_p)
+            self.counters['n_teacher_calls'] += 1
+            if CAP and any(used):
+                self._r_raw[str(j)] = r
+                r = [min(x, 0.0) if u else x for x, u in zip(r, used)]
+            if INF:
+                self._r_full[str(j)] = r
+                r = [x if sp else 0.0 for x, sp in zip(r, speak)]
+            if ENDCAP and j in self.endfacts and any(id(x) in self.endfacts[j] for x in kept):
+                rest = speaks_of([x for x in kept if id(x) not in self.endfacts[j]], s, routes, candidates)   # what its other facts name
+                for i in range(len(candidates)):
+                    if r[i] > 0 and not rest[i]:
+                        r[i] = 0.0
+                        self.counters['n_endcap'] = self.counters.get('n_endcap', 0) + 1
+            if ENDC and self.endc_at(j, s):
+                for i, c in enumerate(candidates):
+                    if norm(c) == self.endc_fact[j][1]:
+                        if r[i] > 0:
+                            r[i] = 0.0
+                        self.counters['n_endc_said'] = self.counters.get('n_endc_said', 0) + 1
+                        self.counters['n_endc_lowered'] = self.counters.get('n_endc_lowered', 0) + (r[i] < -1)
+            if ENDP and j in self.endp_fact and self.endp_fact[j][0] == s:
+                for i, c in enumerate(candidates):
+                    if norm(c) == self.endp_fact[j][1]:
+                        if r[i] > 0:
+                            r[i] = 0.0
+                        self.counters['n_endp_said'] = self.counters.get('n_endp_said', 0) + 1
+                        self.counters['n_endp_lowered'] = self.counters.get('n_endp_lowered', 0) + (r[i] < -1)
+            if SREC and not open_here:   # no score is open here: only the first move of a way to an open score can be raised
+                up = {m for x in kept if x['key'] != s and x.get('source') == 'score' and id(x) not in self.endscore
+                      and routes.get(x['key']) and len(routes[x['key']]) <= ROUTE_MAX for m in first_moves(routes, x['key'])}
+                for i, c in enumerate(candidates):
+                    if r[i] > 0 and norm(c) not in up:
+                        r[i] = 0.0
+                        self.counters['n_srec_capped'] = self.counters.get('n_srec_capped', 0) + 1
+            if LOCAL:   # the candidates this self-teacher knows first-hand: the own action of a fact it holds at this place
+                acts = {a for x in kept if x['key'] == s and (not SREC or open_here or x.get('source') in ('score', 'end')) for a in acts_of(x)}
+                own[j] = [norm(c) in acts for c in candidates]
+            r_all[j] = r
+            ratios.append((j, r))
+        if LOCAL and own:   # where somebody knows a candidate first-hand, the others (copies elsewhere, ways) do not speak about it
+            owned = [any(o[i] for o in own.values()) for i in range(len(candidates))]
+            for j, r in r_all.items():
+                for i, ow in enumerate(owned):
+                    if ow and not own[j][i] and r[i]:
+                        r[i] = 0.0
+                        self.counters['n_local_muted'] = self.counters.get('n_local_muted', 0) + 1
+            self._own = {str(j): [i for i, o in enumerate(v) if o] for j, v in own.items() if any(v)}
+        return ratios, r_all, masked
+
+    def observe(self, prev_observation, observation):
+        d = super().observe(prev_observation, observation)
+        if CAP and getattr(self, '_r_raw', None):
+            self.trace[-1]['r_raw'] = self._r_raw
+        if INF and getattr(self, '_r_full', None):
+            self.trace[-1]['r_full'] = self._r_full
+        if LOCAL and getattr(self, '_own', None):
+            self.trace[-1]['own'] = self._own
+        if SREC and getattr(self, '_open_here', None) is not None:
+            self.trace[-1]['open_here'] = self._open_here
+        if FRONT and getattr(self, '_front', None):
+            self.trace[-1]['front'] = self._front
+            self._front = None
+        if 'M' in VLIST and getattr(self, '_vlist_on', None) is not None:
+            self.trace[-1]['listed'] = self._vlist_on      # per candidate: is it on the engine's list (as the scoring prompt said)
+            self._vlist_on = None
+        self._r_raw, self._r_full = {}, {}
+        return d
+
+
+if variant != 'score':
+    run_text.TextSkillAgent = RelAgent
+if NOEFFC:
+    _score_events_w = run_text.score_events
+
+    def score_events_worked(steps, ended):
+        for i_, t in enumerate(steps):
+            moved = i_ + 1 < len(steps) and steps[i_ + 1]['state_key'] != t['state_key']
+            if t.get('world_change') or (t.get('reward') and not NOSCORE) or moved:
+                WORKED.add((t['state_key'], norm(t['action'])))
+        return _score_events_w(steps, ended)
+    run_text.score_events = score_events_worked
+if ENDCAP:
+    _score_events0 = run_text.score_events
+
+    def score_events_len(steps, ended):
+        k = 0      # the last stay: the steps at the place where the attempt ended, back to the arrival there
+        while k < len(steps) and steps[-1 - k]['state_key'] == steps[-1]['state_key']:
+            k += 1
+        ENDS.append((bool(ended), len(steps), {(t['state_key'], norm(t['action'])) for t in steps[-max(k, END_WINDOW):]} if steps else set()))
+        return _score_events0(steps, ended)
+    run_text.score_events = score_events_len
+if ENDC:
+    _score_events_c = run_text.score_events
+
+    def score_events_endc(steps, ended):
+        ENDC_LOG.append((bool(ended), [(t['state_key'], norm(t['action'])) for t in steps]))
+        return _score_events_c(steps, ended)
+    run_text.score_events = score_events_endc
+if END:
+    _score_events = run_text.score_events
+
+    def score_events(steps, ended):
+        TERMS.append((steps[-1]['state_key'], steps[-1]['action']) if ended and steps else None)
+        return _score_events(steps, ended)
+    run_text.score_events = score_events
+    print('JR_END: the step that ended an earlier attempt is written as a fact of that attempt ("<action> here gives game over.")', flush=True)
+if VISIT:
+    print('JR_VISIT: facts of a place already visited in this attempt are not shown from elsewhere, except a score not got yet', flush=True)
+    if VISIT == 2:
+        print('JR_VISIT=2: from elsewhere only a score not got yet is shown (a way leads to a score)', flush=True)
+if DROP2:
+    print('JR_DROP=2: a score fact is used up when this attempt already got its (place, score change), not when its action was merely tried', flush=True)
+if PVERB:
+    print('JR_PVERB: a self-teacher proposal is kept only if its own block names it for the current place', flush=True)
+if NOMOVE:
+    print('JR_NOMOVE: a fact that only says where a move leads is not a line of its own; moves are written as ways', flush=True)
+if INF:
+    print(f"JR_INF={INF}: a self-teacher speaks only about the candidates its block names "
+          f"({ {2: 'facts filed here', 3: 'a fact filed anywhere holds every content word of the candidate, or the first move of a shown way'}.get(INF, 'facts filed here, or the first move of a shown way') }); others: silent", flush=True)
+if FRONT:
+    import agent_skill as _as  # noqa: E402
+    _acc = _as.accumulate
+
+    def accumulate_front(ratios, rule, lam, eps, n, weights=None):
+        R, cases, same = _acc(ratios, rule, lam, eps, n, weights=weights)
+        ag = CUR.get('agent')
+        if STALL or ag is None or len(CUR['cands']) != n:
+            return R, cases, same
+        cands, s_, log_p = CUR['cands'], CUR['s'], CUR['log_p']
+        sc = [lp + ag.beta * x for lp, x in zip(log_p, R)]
+        a = max(range(n), key=lambda i: sc[i])
+        tried = lambda c: (s_, norm(c)) in ag.tried_before or (s_, norm(c)) in ag.executed  # noqa: E731
+        ag._front = None
+        again = (s_, norm(cands[a])) in ag.executed if FRONT == 2 else tried(cands[a])
+        if again and R[a] <= eps:      # a repeat that no self-teacher backs
+            F = [i for i in range(n) if norm(cands[i]) in ag.movecmd and not tried(cands[i]) and R[i] >= -eps]
+            if F:
+                f_ = max(F, key=lambda i: sc[i])
+                R = list(R)
+                R[f_] += (sc[a] - sc[f_]) / ag.beta + 0.01
+                ag._front = dict(instead_of=cands[a], took=cands[f_], gap=round(sc[a] - sc[f_], 2))
+                ag.counters['n_front'] = ag.counters.get('n_front', 0) + 1
+        return R, cases, same
+    _as.accumulate = accumulate_front
+    print(f"JR_FRONT={FRONT}: a repeat ({'of this attempt' if FRONT == 2 else 'of any attempt'}) that no self-teacher backs gives way to an untried move command at this place", flush=True)
+if DONE or DROP or NOMOVE or FRONT:
+    from evidence import EvidenceTable  # noqa: E402
+    _add_trial = EvidenceTable.add_trial
+
+    def add_trial(self, *a, **k):
+        new = _add_trial(self, *a, **k)
+        for r in self.records[len(REC):]:
+            REC[r['id']] = r
+        return new
+    EvidenceTable.add_trial = add_trial
+if variant.startswith('relseq'):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from jr_seq import score_skills_seq  # noqa: E402
+    run_text.score_skills = score_skills_seq
+if os.environ.get('JR_STRICT'):
+    # the valid-action list worded as the upstream JitRL actor words it (jr_pi1.py strict); everything else unchanged
+    STRICT = ('REFERENCE ACTIONS (ONLY VALID ACTIONS):\n{valid}\n\n**STRICT REQUIREMENT**: These are the ONLY valid actions for the '
+              'current state. You MUST select your actions EXCLUSIVELY from this list. Any action not in this list is INVALID and '
+              'will be rejected by the game. Do NOT create, modify, or suggest any custom actions.**')
+    _make_env0 = run_text.make_env
+
+    def make_env_strict(plan, task, seed, roms=None):
+        env = _make_env0(plan, task, seed, roms=roms)
+        _info = env._info
+
+        def info(raw, done):
+            d = _info(raw, done)
+            d['reference'] = STRICT.format(valid=str(d['valid']) if d['valid'] else '(none detected)')
+            return d
+        env._info = info
+        return env
+    run_text.make_env = make_env_strict
+    print('JR_STRICT: the valid-action list is shown with the upstream JitRL wording (only these actions)', flush=True)
+EXACT, PLACE = bool(os.environ.get('JR_EXACT')), bool(os.environ.get('JR_PLACE'))
+DESC = bool(os.environ.get('JR_DESC'))    # place key = room name + a short tag of the first words of its description (observable)
+assert not (DESC and EXACT) and (PLACE or not DESC), 'JR_DESC goes with JR_PLACE, not with JR_EXACT'
+if DELTA:
+    print('JR_DELTA: a step whose reply repeats the previous reply is recorded as changed when the look / inventory probe changed', flush=True)
+if EXACT or PLACE:
+    import skills as _skills  # noqa: E402
+    from evidence import EvidenceTable as _ET  # noqa: E402
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from jr_place import about, desc_key, steps_of  # noqa: E402
+    LAST = {}
+    _make_env1 = run_text.make_env
+
+    def make_env_exact(plan, task, seed, roms=None):
+        env = _make_env1(plan, task, seed, roms=roms)
+        _info1 = env._info
+
+        def info(raw, done):
+            d = _info1(raw, done)
+            loc = env.env.get_player_location()
+            if EXACT and loc is not None:
+                d['state_key'] = f"{d['state_key']} #{loc.num}"
+            if DESC:
+                d['state_key'] = desc_key(d['state_key'], d.get('look'), LAST.get('key'))
+            LAST['key'] = d['state_key']
+            return d
+        env._info = info
+        return env
+    run_text.make_env = make_env_exact
+    _add_trial1 = _ET.add_trial
+
+    def add_trial_exact(self, trial, buffer, *a, **k):
+        out = _add_trial1(self, trial, buffer, *a, **k)
+        n = len(buffer)
+        key_at = lambda t: buffer[t][0] if t < n else (LAST.get('key') or buffer[-1][0])   # after the last step: the final place
+        for r in out:   # the place of every follow-up step, and the place after each step
+            t = r['step']
+            r['after'] = key_at(t + 1)
+            for i, fo in enumerate(r['follow']):
+                fo['key'], fo['after'] = key_at(t + 1 + i), key_at(t + 2 + i)
+        return out
+    _ET.add_trial = add_trial_exact
+    _validate1 = _skills.validate
+
+    def validate_exact(items, new_records, trial):
+        kept, dropped = _validate1(items, new_records, trial)
+        by_id = {r['id']: r for r in new_records}
+        for x in kept:   # the step of its own record the sentence is about: that step's place and action (jr_place.py)
+            x['key'], x['act'] = about(x['type'], x['text'], steps_of(by_id[x['evidence'][0]]))
+        return kept, dropped
+    _skills.validate = validate_exact
+    print(('JR_EXACT: place key = "<name> #<room number>"; ' if EXACT else 'JR_PLACE: ') + 'each fact filed under the place where its content holds', flush=True)
+    if DESC:
+        print('JR_DESC: place key = "<name> #<tag of the first words of the room description>"', flush=True)
+if os.environ.get('JR_ENV_SEED') == 'default':
+    # the upstream JitRL protocol: its env never passes the seed on, so every episode runs in jericho's default-seed
+    # world (zork1 12, zork3 0, library 0). Here the seed is dropped for the game only; the LLM seeds stay per episode.
+    _make_env = run_text.make_env
+    run_text.make_env = lambda plan, task, seed, roms=None: _make_env(plan, task, None, roms=roms)
+    print('JR_ENV_SEED=default: the game runs with jericho\'s default seed in every episode', flush=True)
+if NOSCORE:
+    _GAME_SCORE = re.compile(r'\s*\[?\s*your score has (?:just )?(?:gone|went) (?:up|down)[^.\]]*\.?\s*\]?', re.IGNORECASE)
+    _make_env_ns = run_text.make_env
+    NS_CUT = Counter()
+
+    def make_env_noscore(plan, task, seed, roms=None):
+        env = _make_env_ns(plan, task, seed, roms=roms)
+        _reset, _step = env.reset, env.step
+
+        def strip(t):
+            out, n = _GAME_SCORE.subn('', t or '')
+            NS_CUT['n'] += n
+            return out.strip()
+
+        def reset():
+            obs, info = _reset()
+            return strip(obs), info
+
+        def step(action):
+            obs, reward, done, info = _step(action)
+            if done:
+                print(f"JR_NOSCORE: score messages removed so far: {NS_CUT['n']}", flush=True)
+            return strip(obs), reward, done, info
+        env.reset, env.step = reset, step
+        return env
+    run_text.make_env = make_env_noscore
+    print('JR_NOSCORE: no score facts; the game\'s score messages are removed from every reply', flush=True)
+if os.environ.get('JR_JVALID'):
+    # the upstream JitRL driver's hand-added valid action of library (jr_jvalid.py): the list our agent reads = the list JitRL reads
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import jr_jvalid as _jv  # noqa: E402
+    _make_env_jv = run_text.make_env
+    JV_N = Counter()
+
+    def make_env_jvalid(plan, task, seed, roms=None):
+        if JV_N['n']:
+            print(f"JR_JVALID: '{_jv.ADDED}' added to the valid-action list at {JV_N['n']} steps so far", flush=True)
+        return _jv.wrap(_make_env_jv(plan, task, seed, roms=roms), JV_N)
+    run_text.make_env = make_env_jvalid
+    print(f"JR_JVALID: the valid-action list is the upstream JitRL driver's ('{_jv.ADDED}' added when the reply mentions the technician)", flush=True)
+if os.environ.get('JR_XPRI'):
+    # the exploration sentence of the upstream JitRL actor system prompt (jitrl_agent.py), appended to the repo's system
+    # prompt; pi_1 and every self-teacher read the same system prompt, so it moves pi_1's prior only
+    import agent_text as _at  # noqa: E402
+    _at.SYS['jericho'] += ("\n\n**EXPLORATION PRIORITY**: When you arrive at a NEW location you haven't fully explored before, "
+                           "you MUST thoroughly explore it FIRST before leaving.")
+    print('JR_XPRI: the actor system prompt ends with the upstream JitRL exploration-priority sentence', flush=True)
+if os.environ.get('JR_SYSX'):
+    # one more sentence at the end of the actor's SYSTEM prompt.  The system prompt is read by pi_1's proposal call, by the
+    # scoring call of pi_1 and of every self-teacher, and by the self-teacher's proposal call (JR_PM), so log q - log p keeps
+    # its meaning.  Why: the repo's line "Don't repeat actions that had no effect or create loops" stands in the proposal
+    # prompt only; the scoring prompt (system prompt + context + candidates), which picks the action, never reads it.
+    #   B  that repo line itself          A  a general anti-idle sentence (no game word; probe k89_sys.py)
+    import agent_text as _at  # noqa: E402
+    _SX = dict(
+        B="Don't repeat actions that had no effect or create loops.",
+        A=("RECENT STEPS show what you have already tried. Do not choose an action again, or a rewording of it, when it changed "
+           "nothing before. When your last few actions produced nothing new, do something you have not tried yet or move on to "
+           "a part of the environment you have not explored."))
+    _at.SYS['jericho'] += '\n\n' + _SX[os.environ['JR_SYSX']]
+    print(f"JR_SYSX={os.environ['JR_SYSX']}: the actor system prompt ends with: {_SX[os.environ['JR_SYSX']]}", flush=True)
+run_text.main()
