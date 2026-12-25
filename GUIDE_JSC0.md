@@ -86,3 +86,17 @@ VLLM_PYTHON=~/vllm_env/bin/python bash tools/jitrl_sc0_serve.sh down    # 두 �
 | library | 15.84 | 11.96 | 이 실행 |
 | zork1 | 25.56 | 16.60 | 이 실행 |
 | zork3 | 2.12 | 2.04 | 이 실행 |
+
+## 5. 50 에피소드 묶음 `e50` (2026-12-25 추가)
+
+같은 스크립트로 이름 붙은 실행 묶음을 돌릴 수 있다. 묶음은 자기 디렉터리(`runs/noreward/<SET>/`), 자기 로그
+(`logs/jitrl_sc0/<SET>/`), 자기 pack(`results/jitrl_sc0_<SET>_jer__<server>.*`)을 쓰므로 위 1~4절의 출력과 섞이지 않는다.
+
+```bash
+SET=e50 EPISODES=50 RUNS="sc0n:library:0 sc0n:library:1 sc0:zork1:0 sc0:zork1:1 sc0:library:0" bash tools/jitrl_sc0.sh r4090 check
+```
+
+- `RUNS`의 항목은 `변형:게임:seed`이고, 한 묶음의 실행은 모두 동시에 시작한다. `check`부터 `pack`까지 세 변수를 똑같이 준다.
+- 변형 `sc0n`은 `sc0`에서 upstream이 Library에 손으로 넣는 행동("ask technician about gate", `evaluation.py` 116~119행)을
+  뺀 것이다. `status`의 `hand-added command listed at N steps`가 `sc0n`에서는 0이어야 한다.
+- 실행 순서와 보고는 `coord/queue/r4090.md`의 R2에 있다.

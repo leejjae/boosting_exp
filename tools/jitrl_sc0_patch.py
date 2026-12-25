@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a patched copy of the upstream JitRL Jericho code (experiments/jitrl_jericho) that does not read the game's score.
 
-    python3 tools/jitrl_sc0_patch.py <experiments/jitrl_jericho> <destination dir> <sc0 | strip>
+    python3 tools/jitrl_sc0_patch.py <experiments/jitrl_jericho> <destination dir> <sc0 | strip | sc0n>
 
 The repo code is not changed: main.py and src/ are copied to the destination and the copy is edited. Every edit must
 match exactly once, so a different upstream text stops the script instead of giving a half-patched copy.
@@ -13,8 +13,12 @@ Edits (both variants):
                      rewards shown in the trajectory (fixed scale -10..10)
   4. env.py          the game's own score sentence ("[Your score has just gone up by five points.]") is removed from
                      every observation, with the same pattern as experiments/textgame_skill_sd/envs_text.py GAME_SCORE
-Only sc0:
+sc0 and sc0n:
   5. utils.py        the step scorer does not see the episode's final score ("Final Result: FAILURE" stays)
+Only sc0n (coord/BOARD.md, the comparison of 12/25):
+  6. evaluation.py   upstream's hand-added command is not added: lines 116-119 append "ask technician about gate" to
+                     the game's valid-action list whenever the reply mentions the technician (Library only). With
+                     sc0n JitRL reads the list the game itself gives, like every other agent of the comparison.
 
 Kept as upstream: the LLM step scorer itself (the agent's own reward), -10 on the last step of an episode that is not
 won, retrieval, exploration, prompts.
@@ -56,10 +60,19 @@ SC0_ONLY = {
          'Final Result: {"SUCCESS" if success else "FAILURE"}\n'),
     ],
 }
+HAND_ADDED = 'ask technician about gate'
+SC0N_ONLY = {
+    'src/evaluation.py': [
+        ("                # Add missing action for technician interaction\n"
+         "                if 'technician' in ob.lower() and 'copier technician' not in ob.lower():\n"
+         "                    if 'ask technician about gate' not in info['valid']:\n"
+         "                        info['valid'].append('ask technician about gate')\n", ""),
+    ],
+}
 
 
 def main():
-    if len(sys.argv) != 4 or sys.argv[3] not in ('sc0', 'strip'):
+    if len(sys.argv) != 4 or sys.argv[3] not in ('sc0', 'strip', 'sc0n'):
         sys.exit(__doc__)
     src, dst, variant = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
     if dst.exists():
@@ -68,8 +81,11 @@ def main():
     shutil.copy(src / 'main.py', dst / 'main.py')
     shutil.copytree(src / 'src', dst / 'src', ignore=shutil.ignore_patterns('__pycache__'))
     edits = {f: list(e) for f, e in EDITS.items()}
-    if variant == 'sc0':
+    if variant in ('sc0', 'sc0n'):
         for f, e in SC0_ONLY.items():
+            edits[f] += e
+    if variant == 'sc0n':
+        for f, e in SC0N_ONLY.items():
             edits[f] += e
     for f, pairs in edits.items():
         text = (dst / f).read_text()
@@ -91,6 +107,10 @@ def main():
     probe = 'You found a red herring!\n\n[Your score has just gone up by five points.]'
     if ns['GAME_SCORE'].sub('', probe).strip().lower() != 'you found a red herring!':
         sys.exit('PATCH FAILED: the score sentence is not removed from the probe text')
+    # the hand-added command: nowhere in the sc0n copy, still in the others (so the three variants differ only as documented)
+    holders = sorted(str(f.relative_to(dst)) for f in dst.rglob('*.py') if HAND_ADDED in f.read_text())
+    if holders != ([] if variant == 'sc0n' else ['src/evaluation.py']):
+        sys.exit(f'PATCH FAILED: "{HAND_ADDED}" is in {holders} of the {variant} copy')
     print(f'PATCHED {variant}: {dst}')
 
 
