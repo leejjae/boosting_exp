@@ -29,7 +29,11 @@
       {"arm": "nf46st", "stream": 1, "game": "zork1", "port": 8000},
       {"arm": "nf46st", "stream": 1, "game": "library", "port": 8000},
       {"arm": "nf46st", "stream": 2, "game": "zork1", "port": 8000},
-      {"arm": "nf46st", "stream": 2, "game": "library", "port": 8000}
+      {"arm": "nf46st", "stream": 2, "game": "library", "port": 8000},
+      {"arm": "nf46s", "stream": 4, "game": "zork1", "port": 8000},
+      {"arm": "nf46s", "stream": 4, "game": "library", "port": 8000},
+      {"arm": "nf46st", "stream": 4, "game": "zork1", "port": 8000},
+      {"arm": "nf46st", "stream": 4, "game": "library", "port": 8000}
     ]},
     "a3090": {"streams": [
       {"arm": "nf46s", "stream": 3, "game": "zork1", "port": 8000},
