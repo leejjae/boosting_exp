@@ -1,6 +1,6 @@
 {
   "set": "r2",
-  "what": "Jericho without the game's score, round 2: the aggregation of the per-attempt self-teachers. Same f as the finalists of round 1 (pilot/f_build.py kind recall), same candidates; only the rule that turns the r_j into R differs: nf46e = EMA (R_0 = 0, lambda 0.5), nf46w = |r|-weighted mean (the repo's action_wmean), nf46a = the mean over every self-teacher that has a block at the step, a silent one counted as r = 0 (score_w with every weight 1, JR_WUNI); all beta 1.5. Compared with nf46m (mean over the self-teachers that speak about the candidate) and nf46st (one block) of round 1. NS=assign/ns_r2.json bash tools/ns.sh <server> ...",
+  "what": "Jericho without the game's score, round 2: the aggregation of the per-attempt self-teachers. Same f as the finalists of round 1 (pilot/f_build.py kind recall), same candidates; only the rule that turns the r_j into R differs: nf46e = EMA (R_0 = 0, lambda 0.5), nf46w = |r|-weighted mean (the repo's action_wmean), nf46a = the mean over every self-teacher that has a block at the step, a silent one counted as r = 0 (score_w with every weight 1, JR_WUNI); all beta 1.5. Compared with nf46m (mean over the self-teachers that speak about the candidate) and nf46st (one block) of round 1. NS=assign/ns_r2.json bash tools/ns.sh <server> ... 12/26 16:58: a3090 keeps Library s1 of nf46a and nf46e only (the other four Library streams are stopped with `ns.sh a3090 prune`): Library does not separate the arms and an episode takes an hour; the places go to round 3 on Zork1.",
   "episodes": 25,
   "max_steps": 50,
   "task_id": {
@@ -88,34 +88,10 @@
           "port": 8002
         },
         {
-          "arm": "nf46e",
-          "stream": 2,
-          "game": "library",
-          "port": 8000
-        },
-        {
-          "arm": "nf46w",
-          "stream": 1,
-          "game": "library",
-          "port": 8002
-        },
-        {
-          "arm": "nf46w",
-          "stream": 2,
-          "game": "library",
-          "port": 8000
-        },
-        {
           "arm": "nf46a",
           "stream": 1,
           "game": "library",
           "port": 8002
-        },
-        {
-          "arm": "nf46a",
-          "stream": 2,
-          "game": "library",
-          "port": 8000
         }
       ]
     },

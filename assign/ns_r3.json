@@ -1,0 +1,108 @@
+{
+  "set": "r3",
+  "what": "Jericho without the game's score, round 3: f without the list of what the game listed as possible and attempt j did not do (pilot/f_build.py kind recend = F2 + F4, no F6), so a self-teacher speaks only about what its own attempt did. Why (coord/BOARD.md, 12/26 16:58): in the last 6 steps before the game ended an attempt of nf46m, pi_1's choice was overturned at 52% of the steps, and at more than half of those most of the support came from that list. nf4a = mean over every self-teacher with a block at the step, silent = 0 (as nf46a); nf4e = EMA lambda 0.5 (as nf46e); nf4st = the one-block self-teacher that reads the same kind of f. All else as round 2. NS=assign/ns_r3.json bash tools/ns.sh <server> ... nf46sc = the one-block self-teacher that reads the blocks of nf46m's self-teachers one after another instead of the merged table (JR_STCAT): the baseline 'all f_j in one context' read literally.",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nf4a": {
+      "env": "NC19 T4 JR_F=recend JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "F2 + F4 (no F6); proposed, mean over all self-teachers with a block here, silent = 0 (beta 1.5)"
+    },
+    "nf4e": {
+      "env": "NC19 T4 JR_F=recend",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "F2 + F4 (no F6); proposed, EMA (lambda 0.5, beta 1.5)"
+    },
+    "nf4st": {
+      "env": "NC19 T4 JR_F=recend JR_STALL=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F2 + F4 (no F6); self-teacher baseline: one block of all attempts, argmax log q"
+    },
+    "nf46sc": {
+      "env": "NC19 T4 JR_F=recall JR_STALL=1 JR_STCAT=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F4 + F6 as nf46m reads it; self-teacher baseline read literally: ONE call whose block is every attempt's own block one after another, not merged (up to 40,000 characters, the latest attempts first), argmax log q"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nf4st",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf4st",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46sc",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46sc",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": [
+        {
+          "arm": "nf4a",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf4a",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8002
+        },
+        {
+          "arm": "nf4e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf4e",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8002
+        }
+      ]
+    },
+    "r4090": {
+      "streams": []
+    }
+  }
+}

@@ -281,6 +281,12 @@ GATE = os.environ.get('JR_GATE')
 # that have a block at this step, a self-teacher that is silent about a counted as r_j[a] = 0 (the formula read literally:
 # "silent = pi_theta").  The repo's action_mean leaves the silent ones out of the mean.  No score is read for the weights.
 WUNI = bool(os.environ.get('JR_WUNI'))
+# JR_STCAT=1 (12/26, with JR_STALL=1): the one block is not the merged table (the latest record of each (place, action)) but the
+# blocks of the attempts one after another, each as its own self-teacher reads it ("all f_j in one context", read literally).
+# The latest attempts first until JR_STCAT_CHARS characters are used, written oldest first.  The self-teacher's own two
+# options are still proposed from the merged block, so the candidates are those of every other JR_F arm.
+STCAT = bool(os.environ.get('JR_STCAT'))
+STCAT_CHARS = int(os.environ.get('JR_STCAT_CHARS', '40000'))   # about 10k tokens (4.0 characters a token); the rest of the scoring prompt is 2-3k of 16k
 THREADS = int(os.environ.get('JR_THREADS') or (8 if GATE else 1))   # JR_F: the scoring calls of one step that are in flight together
 VCACHE = os.environ.get('JR_VALID_CACHE')   # older runs did not save the game's list of possible actions per step: re-read from the engine, kept here
 if FKIND:
@@ -324,6 +330,9 @@ if SEED_ADD:   # two streams of one arm otherwise send the same seed at the same
 if STALL:
     BASE += ['--beta', '1', '--eps', '0']
     print('JR_STALL: one self-teacher reads all shown facts in one block; the action is argmax log q (beta 1, eps 0)', flush=True)
+assert not STCAT or (STALL and FKIND), 'JR_STCAT is for JR_F with JR_STALL'
+if STCAT:
+    print(f'JR_STCAT: the one block is the attempts\' own blocks one after another, not merged (the latest first, up to {STCAT_CHARS} characters)', flush=True)
 sys.argv = ['run_text.py', '--bench', 'jericho', '--task_ids', ids, '--port', port, '--out', out, *BASE, *extra]
 import run_text  # noqa: E402
 from agent_skill import centered  # noqa: E402
@@ -781,7 +790,13 @@ class RelAgent(TextSkillAgent):
         keys, js = [norm(c) for c in candidates], sorted(self.frecs)
         if STALL:       # one self-teacher, one block of all attempts, argmax log q (beta 1, eps 0); it speaks about every candidate
             assert RAW and self.beta == 1.0 and self.eps == 0.0
-            block = fb.text(self.f_view(self.fall, s, routes, ROUTE_MAX, max_lines=POOL_MAX), s, None) if js else ''
+            if STCAT:
+                block, n_in, n_had = fb.text_many([(j, self.f_view(self.frecs[j], s, routes, ROUTE_MAX)) for j in js], s, STCAT_CHARS)
+                self.counters['n_stcat_steps'] = self.counters.get('n_stcat_steps', 0) + bool(block)
+                self.counters['n_stcat_attempts'] = self.counters.get('n_stcat_attempts', 0) + n_in
+                self.counters['n_stcat_left_out'] = self.counters.get('n_stcat_left_out', 0) + n_had - n_in
+            else:
+                block = fb.text(self.f_view(self.fall, s, routes, ROUTE_MAX, max_lines=POOL_MAX), s, None) if js else ''
             if not block:
                 return [(j, None) for j in js], {}, []
             self.counters['n_stall_chars_max'] = max(self.counters.get('n_stall_chars_max', 0), len(block))

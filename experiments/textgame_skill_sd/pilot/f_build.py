@@ -205,6 +205,32 @@ def text(v, here, j=None):
     return head.format(j=j, here=here) + LEGEND + '\n'.join(body) + '\n' + last + TAIL
 
 
+HEAD_MANY = 'WHAT THE ENVIRONMENT DID IN YOUR EARLIER ATTEMPTS AT THIS TASK, attempt by attempt. You are now at [{here}].\n'
+
+
+def text_many(items, here, budget):
+    """The one block of a self-teacher that reads every attempt's own block, not merged: "all f_j in one context" read
+    literally (text(v, here, None) is the other one-block reader: one table, the latest record of each (place, action)).
+    items = [(j, view of attempt j)], oldest first.  Each attempt's part is the body of the block its own self-teacher
+    reads.  The context is finite: the attempts are taken from the latest back until `budget` characters are used (the
+    latest one always), and written oldest first.  -> (block, attempts written, attempts that had something to say)"""
+    bodies = []
+    for j, v in items:
+        t = text(v, here, j)
+        if t:
+            pre = HEAD_ONE[0].format(j=j, here=here) + LEGEND
+            assert t.startswith(pre) and t.endswith(TAIL), 'text() changed its frame'
+            bodies.append(f'ATTEMPT {j}:\n' + t[len(pre):len(t) - len(TAIL)])
+    if not bodies:
+        return '', 0, 0
+    n = used = 0
+    for b in reversed(bodies):
+        if n and used + len(b) > budget:
+            break
+        n, used = n + 1, used + len(b)
+    return HEAD_MANY.format(here=here) + LEGEND + '\n'.join(bodies[-n:]) + TAIL, n, len(bodies)
+
+
 def check(v, done, here):
     """The invariants of specification_inject_logratio.md appendix D that apply to a block (4-6)."""
     todo, did, no = ([(r['place'], r['key']) for _, r in rs] for rs in v['lists'])

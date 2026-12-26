@@ -2,7 +2,7 @@
 # GUIDE_NS.md: Jericho without the game's score, the formula + silence only (coord/BOARD.md). The streams of a server are
 # listed in assign/ns.json (round 0) or in the file named by NS (NS=assign/ns_r1.json: round 1); each is one process of
 # experiments/textgame_skill_sd/pilot/jr_rel.py (a wrapper around run_text.py: the repo code is imported, not changed).
-#   [NS=assign/ns_r1.json] bash tools/ns.sh <a3090|r4090|s5090> check | smoke | run | status | stop | formula | pack | carry
+#   [NS=assign/ns_r1.json] bash tools/ns.sh <a3090|r4090|s5090> check | smoke | run | status | stop | prune | formula | pack | carry
 #   carry (only a file with "carry_n", e.g. assign/ns_f50.json): a stream goes on from the episodes the same stream finished in
 #   an earlier set ("from" of the stream, else "carry_from"): they are copied, never moved; run leaves a stream alone until then
 #   run: background, resumable (run it again: complete streams are left alone, the others go on after their saved episodes)
@@ -113,6 +113,18 @@ stop)  # the streams this script started, by the process group of each; saved ep
   streams | while IFS='|' read -r name rest; do
     alive "$name" || continue
     p=$(cat "$LOGS/pids/$name.pid"); kill -TERM -- "-$p" 2> /dev/null; say "$name: stopped (process group $p)"
+  done; sleep 3 ;;
+prune)  # an assignment was shortened: stop the running streams of this set that the file no longer lists for this server
+  # (started by this script: the pid file must still point at "tools/ns.sh <server> one <name>"). Saved episodes stay.
+  # DRY=1 prints what would be stopped.
+  keep=$(streams | cut -d'|' -f1)
+  for f in "$LOGS"/pids/*.pid; do
+    [ -f "$f" ] || continue
+    name=$(basename "$f" .pid); p=$(cat "$f")
+    echo "$keep" | grep -qxF "$name" && continue
+    ps -o args= -p "$p" 2> /dev/null | grep -qF "tools/ns.sh $SERVER one $name" || continue
+    if [ -n "${DRY:-}" ]; then say "$name: no longer in $NS for $SERVER, would be stopped (process group $p)"; continue; fi
+    kill -TERM -- "-$p" 2> /dev/null; say "$name: no longer in $NS for $SERVER, stopped (process group $p)"
   done; sleep 3 ;;
 formula)
   args=$(streams | while IFS='|' read -r name tag game rest; do [ "$(done_n "$tag" "$game")" -gt 0 ] && printf '%s %s ' "$tag" "$game"; done)

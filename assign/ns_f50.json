@@ -1,6 +1,6 @@
 {
   "set": "f50",
-  "what": "Jericho without the game's score, the finalists of round 1 to 50 episodes: each stream goes on from its own 25 episodes of round 1 (carry). nf46m = proposed (f by rule, kind recall; one self-teacher per attempt, mean over those that speak), nf46st = self-teacher baseline (the same f as one block), nmc19 = pi_1 alone. NS=assign/ns_f50.json bash tools/ns.sh <server> carry | run | status | formula | pack",
+  "what": "Jericho without the game's score, the finalists of round 1 to 50 episodes: each stream goes on from its own 25 episodes of round 1 (carry). nf46m = proposed (f by rule, kind recall; one self-teacher per attempt, mean over those that speak), nf46st = self-teacher baseline (the same f as one block), nmc19 = pi_1 alone. NS=assign/ns_f50.json bash tools/ns.sh <server> carry | run | status | formula | pack 12/26 16:58: the four Library streams of nf46m (s5090 s3, s4; a3090 s1, s2) are paused at 25/50 (`ns.sh <server> prune`; their saved episodes stay, and putting them back in this list lets `run` go on): the mean of nf46m leaves the silent self-teachers out, the arm that replaces it is being chosen on Zork1.",
   "episodes": 50,
   "max_steps": 50,
   "carry_from": "r1",
@@ -87,20 +87,8 @@
         },
         {
           "arm": "nf46m",
-          "stream": 3,
-          "game": "library",
-          "port": 8000
-        },
-        {
-          "arm": "nf46m",
           "stream": 4,
           "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "nf46m",
-          "stream": 4,
-          "game": "library",
           "port": 8000
         }
       ]
@@ -115,21 +103,9 @@
         },
         {
           "arm": "nf46m",
-          "stream": 1,
-          "game": "library",
-          "port": 8002
-        },
-        {
-          "arm": "nf46m",
           "stream": 2,
           "game": "zork1",
           "port": 8000
-        },
-        {
-          "arm": "nf46m",
-          "stream": 2,
-          "game": "library",
-          "port": 8002
         },
         {
           "arm": "nf46st",
