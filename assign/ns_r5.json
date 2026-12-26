@@ -1,0 +1,109 @@
+{
+  "set": "r5",
+  "what": "Jericho without the game's score, round 5: f = pilot/f_build.py kind recs4, as recs8 of round 4 with 4 steps: a record is written only if its attempt went on for at least 4 more steps after it; the last 4 steps of an attempt that the environment ended are not written, nothing is said about the end, no F6. Why (coord/BOARD.md, 12/26 19:53): in the saved 50 attempts of nf46m_s3, recs8 writes 'down' (living room to cellar) in 16 of the 49 attempts that did it and 'turn on lantern' in 21 of 34, because most attempts that go down are ended within 8 steps; recs4 writes them in 41 of 49 and 34 of 34, and still leaves out most of what ends an attempt at once ('throw lantern at axe': written by 2 of the 22 attempts that did it with recs8, by 5 with recs4). The ratio between what leads down and what ends the attempt stays about the same, the level of what leads down is kept. Three arms, with the scale of round 4's beta 3 arms: nfs4a3 = mean over every self-teacher with a block at the step, silent = 0; nfs4e3 = EMA lambda 0.5; nfs4st = the one-block self-teacher on the same kind of f. NS=assign/ns_r5.json bash tools/ns.sh <server> ...",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfs4a3": {
+      "env": "NC19 T4 JR_F=recs4 JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 3",
+      "what": "F2, only what the attempt went on from (4 steps); proposed, mean over all self-teachers with a block here, silent = 0 (beta 3)"
+    },
+    "nfs4e3": {
+      "env": "NC19 T4 JR_F=recs4",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0 --beta 3",
+      "what": "F2, only what the attempt went on from (4 steps); proposed, EMA (lambda 0.5, beta 3)"
+    },
+    "nfs4st": {
+      "env": "NC19 T4 JR_F=recs4 JR_STALL=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F2, only what the attempt went on from (4 steps); self-teacher baseline: one block of all attempts, argmax log q"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfs4a3",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs4e3",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs4st",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": [
+        {
+          "arm": "nfs4a3",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8002
+        },
+        {
+          "arm": "nfs4e3",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8002
+        },
+        {
+          "arm": "nfs4st",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8002
+        }
+      ]
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "nfs4a3",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs4e3",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs4st",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}
