@@ -88,6 +88,18 @@
           "stream": 2,
           "game": "zork1",
           "port": 8000
+        },
+        {
+          "arm": "nfs8e3",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs8e3",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
         }
       ]
     },

@@ -445,7 +445,7 @@ Zork1 s1, s2는 s5090(14:41 시작), Library s1, s2는 a3090(queue A4, 라운드
 | `nfs8e` | `recs8` | 시도별 self-teacher, EMA lambda 0.5, beta 1.5 | s5090 s1, s2 / r4090 s3 |
 | `nfs8st` | `recs8` | 한 블록 self-teacher (합친 표) | s5090 s1, s2 / r4090 s3 |
 | `nfs8a3` | `recs8` | `nfs8a`와 같고 beta 3 | a3090 s1, s2 (18:12에 queue A5로 넘김) |
-| `nfs8e3` | `recs8` | `nfs8e`와 같고 beta 3 | 아직 배정 없음 (smoke만 통과) |
+| `nfs8e3` | `recs8` | `nfs8e`와 같고 beta 3 | s5090 s1, s2 (18:13 시작) |
 
 s5090은 17:57에 시작했다(세 arm 모두 smoke 통과). r4090은 JitRL(R3)이 끝난 뒤 시작한다(`coord/queue/r4090.md` R4).
 
