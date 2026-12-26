@@ -35,6 +35,16 @@ A line states what was done and what came back.  Nothing says that an action is 
                  call raises what a block names, whatever is written next to it; "(the environment ended attempt j n steps
                  after this)" does not lower it.
   recs4     F2S4 as recs8 with 4 steps.
+  recallg   F46G as recall, but the list of the block of attempt j holds only what NO earlier attempt did there (of what
+                 the environment listed during attempt j).  recall's list is "not done in attempt j": an action that
+                 another attempt did is offered again by every attempt that did not do it, for ever.  Why (coord/BOARD.md,
+                 12/26 21:40): at the steps where the lantern was given up, 65-91% of the self-teachers that raised the
+                 action were ones whose own attempt had not done it.  The one block of all attempts reads as with recall.
+  recs4f    F2S4G  recs4 + the list of recallg.  "Done" is counted on every record of every attempt, also on those recs4
+                 does not write: an action done only in the last 4 steps of an attempt the environment ended is on no
+                 list at all (not written, and not offered as not done), so every self-teacher is silent about it.
+                 Why (coord/BOARD.md, 12/26 21:25): without the list of what was not done, 5 of 16 streams stayed at the
+                 places of their first attempts (0 of 16 with recall).
 
 view() returns the lines and the set of actions the block speaks about at the current place (`named`): a self-teacher
 is silent (r = 0) about every other candidate.
@@ -44,10 +54,11 @@ import re
 from evidence import norm
 from record_teacher import refuses
 
-KINDS = ('rec', 'recend', 'recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recs8', 'recs4')
-SURVIVED = {'recs8': 8, 'recs4': 4}    # a record is written only if its attempt went on for at least this many steps after it
-WITH_END = ('recend', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8')
-WITH_FRONT = ('recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8')
+KINDS = ('rec', 'recend', 'recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recs8', 'recs4', 'recallg', 'recs4f')
+SURVIVED = {'recs8': 8, 'recs4': 4, 'recs4f': 4}    # a record is written only if its attempt went on for at least this many steps after it
+WITH_END = ('recend', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recallg')
+WITH_FRONT = ('recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recallg', 'recs4f')
+FRONT_ANY = ('recallg', 'recs4f')      # the list of what was not done: not done by any earlier attempt (the others: by the block's attempt)
 END_LIST = ('recallE', 'recallE8')
 END_STEPS = {'recall8': 8, 'recallA': 10 ** 9, 'recallE8': 8}   # how far before the end the distance is written (other kinds: the last stay)
 REPLY_CHARS, LAST_CHARS = 200, 400    # a reply in a line; the last reply of an attempt the environment ended
@@ -113,7 +124,7 @@ def ended_pairs(recs_by_trial):
     return {(r['place'], r['key']) for recs in recs_by_trial.values() for r in recs if r['end']}
 
 
-def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=(), valid_now=None, max_lines=0):
+def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=(), valid_now=None, max_lines=0, done_any=None):
     """What a block says at the place `here`.
     recs        one attempt's records (self-teacher j), or the records of all earlier attempts, oldest first (one block)
     done        {(place, action)} of the current attempt;  visited = the places the current attempt has been at
@@ -121,11 +132,15 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
     ended       ended_pairs() of all earlier attempts (kind rec / recfront: those steps are not written)
     valid_now   the game's list at the current step (kind recfront / recall)
     max_lines   one block: at most this many lines, the nearest places first (0 = all)
+    done_any    {(place, action)} of every earlier attempt (kinds of FRONT_ANY: what any attempt did is not on the list
+                of what was not done)
     -> dict(lists=[todo, did, no] of (where, record), untried=[(where, [actions])], named={actions}, ends=[records])"""
     assert kind in KINDS, kind
+    assert kind not in FRONT_ANY or done_any is not None, 'this kind needs what every earlier attempt did'
     with_end, with_front = kind in WITH_END, kind in WITH_FRONT
+    by_any = done_any if kind in FRONT_ANY else ()
     ok, todo, did, no = set(), {}, {}, {}
-    went_on = SURVIVED.get(kind)
+    went_on, every = SURVIVED.get(kind), recs   # every: also the records a kind does not write (what was done is done)
     if went_on:         # to_end is set only on the records of an attempt the environment ended (records_of)
         recs = [r for r in recs if r.get('to_end', went_on) >= went_on]
     for r in recs:      # the latest record of each (place, action); an accepted one is never replaced by a refused one
@@ -156,7 +171,7 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
     untried = []
     if with_front:
         listed, tried = {}, {}
-        for r in recs:
+        for r in every:
             tried.setdefault(r['place'], set()).add(r['key'])
             if r['valid'] is not None:
                 listed.setdefault(r['place'], set()).update(r['valid'])
@@ -164,7 +179,7 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
         for place in sorted(listed, key=lambda p: (len(routes.get(p) or ()), p)):
             if place != here and (not far(place) or len(untried) > UNTRIED_PLACES):
                 continue
-            left = sorted(a for a in listed[place] - tried[place] if (place, a) not in done
+            left = sorted(a for a in listed[place] - tried[place] if (place, a) not in done and (place, a) not in by_any
                           and (place != here or now is None or a in now))
             if left:
                 untried.append((place, left[:UNTRIED_HERE if place == here else UNTRIED_ELSE]))
@@ -194,6 +209,8 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
 def text(v, here, j=None):
     """The block ('' = nothing to say).  j = the attempt of a self-teacher, None = the one block of all attempts."""
     head, whose = HEAD_ONE if j is not None else HEAD_ALL
+    if v['kind'] in FRONT_ANY:
+        whose = HEAD_ALL[1]
     with_end = v['kind'] in WITH_END
 
     def line(w, r):

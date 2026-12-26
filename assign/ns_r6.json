@@ -1,0 +1,163 @@
+{
+  "set": "r6",
+  "what": "Jericho without the game's score, round 6: the list of what was not done (F6) holds only what NO earlier attempt did. Two kinds of pilot/f_build.py: recallg = recall (rounds 1-2) with that list; recs4f = recs4 (round 5: a record is written only if its attempt went on for at least 4 more steps) + that list. Why (coord/BOARD.md, 12/26 21:25 and 21:40): (1) without a list of what was not done, 5 of 16 streams of rounds 3-5 stayed at 0-5 points (0 of 16 with recall); (2) recall's list in the block of attempt j is 'not done in attempt j', so an action another attempt did is offered again by every attempt that did not do it: at the steps where the lantern was given up, 65-91% of the self-teachers that raised the action were ones whose own attempt had not done it (the one block of all attempts lists only what no attempt did). Offline on the saved attempts of nf46m (blocks that name the action, of the blocks that speak): giving up the lantern 36-73% with recall, 13-48% with recallg, 8-19% with recs4f; 'down' in the living room 100%, 100%, 85%. Arms: nfga = recallg, mean over every self-teacher with a block at the step, silent = 0 (the rule of nf46a; its one-block baseline is nf46st, the one block of recallg reads as recall); nfsfa / nfsfa3 = recs4f with that rule, beta 1.5 / 3; nfsfe = recs4f, EMA lambda 0.5; nfsfst = the one-block self-teacher on recs4f; nfsfst3 = the control of round 5 (the merged block as the only self-teacher of the proposed rule, beta 3). NS=assign/ns_r6.json bash tools/ns.sh <server> ...",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfga": {
+      "env": "NC19 T4 JR_F=recallg JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "F4 + F6 (not done by any attempt); proposed, mean over all self-teachers with a block here, silent = 0 (beta 1.5)"
+    },
+    "nfsfa": {
+      "env": "NC19 T4 JR_F=recs4f JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "F2, only what the attempt went on from (4 steps) + F6 (not done by any attempt); proposed, mean over all self-teachers with a block here, silent = 0 (beta 1.5)"
+    },
+    "nfsfa3": {
+      "env": "NC19 T4 JR_F=recs4f JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 3",
+      "what": "as nfsfa, beta 3"
+    },
+    "nfsfe": {
+      "env": "NC19 T4 JR_F=recs4f",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "F2 (went on 4 steps) + F6 (not done by any attempt); proposed, EMA (lambda 0.5, beta 1.5)"
+    },
+    "nfsfst": {
+      "env": "NC19 T4 JR_F=recs4f JR_STALL=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F2 (went on 4 steps) + F6 (not done by any attempt); self-teacher baseline: one block of all attempts, argmax log q"
+    },
+    "nfsfst3": {
+      "env": "NC19 T4 JR_F=recs4f JR_STALL=1 JR_STALLP=1",
+      "variant": "relp2",
+      "extra": "--beta 3",
+      "what": "control: the merged block of all attempts as the only self-teacher of the proposed rule (silent about what it does not name), beta 3"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfga",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfa",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfa3",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfst",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": [
+        {
+          "arm": "nfsfa",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8002
+        },
+        {
+          "arm": "nfsfa3",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8002
+        },
+        {
+          "arm": "nfsfe",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8002
+        },
+        {
+          "arm": "nfsfst",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8002
+        }
+      ]
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "nfga",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfa",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfa3",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfe",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfst",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfst3",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfga",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}

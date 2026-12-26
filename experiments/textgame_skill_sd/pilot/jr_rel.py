@@ -352,6 +352,22 @@ if WUNI:
 from agent_text import TextSkillAgent, clean  # noqa: E402
 from evidence import norm  # noqa: E402
 from src.openai_helpers import chat_completion_with_retries, extract_json_from_response, response_text  # noqa: E402
+# 12/26: jericho's FrotzEnv starts a pool of cpu_count worker processes at its first get_valid_actions() and its close() leaves
+# the pool running, so one pool (128 processes on s5090) stayed behind for every episode until the stream's process ended.
+# close() now ends the pool as well.  Nothing the agent reads changes.
+import jericho as _jericho  # noqa: E402
+_frotz_close = _jericho.FrotzEnv.close
+
+
+def _frotz_close_pool(self):
+    pool = self.__dict__.pop('pool', None)
+    if pool is not None:
+        pool.terminate()
+        pool.join()
+    _frotz_close(self)
+
+
+_jericho.FrotzEnv.close = _frotz_close_pool
 if FKIND:
     import json  # noqa: E402
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -726,7 +742,7 @@ class RelAgent(TextSkillAgent):
                 if t:
                     self.term[j] = dict(key=t[0], type='end', source='end', act=norm(t[1]), text=f'{t[1]} here gives game over.', trial=j)
             print('JR_END facts: ' + '; '.join(f"{j}: [{x['key']}] {x['text']}" for j, x in self.term.items()), flush=True)
-        self.frecs, self.fended, self.fall = {}, set(), []
+        self.frecs, self.fended, self.fall, self.fdone = {}, set(), [], set()
         if FKIND and not NOMEM:     # the records of the earlier attempts of this task: the last (trial - 1) entries
             trial = a[0] if a else k['trial']
             assert len(F_LOG) >= trial - 1, (len(F_LOG), trial)
@@ -734,12 +750,13 @@ class RelAgent(TextSkillAgent):
                           for j, (en_, st_) in enumerate(F_LOG[len(F_LOG) - (trial - 1):], 1)}
             self.fended = fb.ended_pairs(self.frecs)
             self.fall = [r for j in sorted(self.frecs) for r in self.frecs[j]]
+            self.fdone = {(r['place'], r['key']) for r in self.fall}    # f_build.FRONT_ANY: what any earlier attempt did
             print(f'JR_F: records of {len(self.frecs)} attempts ({len(self.fall)} steps); the game ended '
                   f"{sum(any(r['end'] for r in rs) for rs in self.frecs.values())} of them", flush=True)
 
     def f_view(self, recs, s, routes, route_max, kind=None, max_lines=0):
         return fb.view(recs, kind or FKIND, s, self.executed, self.visited, routes, route_max, lambda place: first_moves(routes, place),
-                       ended=self.fended, valid_now=self._info.get('valid'), max_lines=max_lines)
+                       ended=self.fended, valid_now=self._info.get('valid'), max_lines=max_lines, done_any=self.fdone)
 
     def score_many(self, sys_prompt, context, candidates, blocks):
         """log q for several blocks at one step, asked together (JR_THREADS in flight).  Each call is the same request as when

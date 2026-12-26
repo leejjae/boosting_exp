@@ -10,6 +10,9 @@ What is checked, for every block kind and at every place of every made-up attemp
   4  recs8 / recs4: no record of the last 8 / 4 steps of an attempt the environment ended is written, nothing is said about
      an end, an attempt that was not ended writes what rec writes, and the attempts that name an action at a place are
      exactly those that did it there and went on.
+  4b recallg / recs4f: the three lists (and the ends) of recall / recs4; the list of what was not done holds only what the
+     environment listed during the block's attempt(s) and no earlier attempt did there, written or not; the one block
+     of all attempts has the list of recall / recfront.
   5  the kinds with the end write the distance only on the records f_build.end_dist() gives one.
   6  text_many(): each attempt's part is the body its own self-teacher reads, oldest first, the latest attempts within the
      budget, the latest one always.
@@ -74,7 +77,7 @@ def lines_of(v):
 
 def main(seed=0, cases=120):
     rng = random.Random(seed)
-    n_views = n_marks = n_left_out = n_many = 0
+    n_views = n_marks = n_left_out = n_many = n_front = 0
     for case in range(cases):
         k = rng.randint(1, 7)
         eps = {j: (attempt(rng, rng.randint(3, 30)), rng.random() < 0.6) for j in range(1, k + 1)}
@@ -96,11 +99,12 @@ def main(seed=0, cases=120):
         first = lambda place: {norm(routes[place][0])} if routes.get(place) else set()  # noqa: E731
         valid_now = rng.sample(IN_PLACE, 4) + [a for (p, a) in MOVES if p == here]
         merged = [r for j in sorted(recs) for r in recs[j]]
+        by_any = {(r['place'], r['key']) for r in merged}
         for kind in fb.KINDS:
             went_on = fb.SURVIVED.get(kind)
-            views = [(j, fb.view(recs[j], kind, here, done, visited, routes, 8, first, ended=ended, valid_now=valid_now))
+            views = [(j, fb.view(recs[j], kind, here, done, visited, routes, 8, first, ended=ended, valid_now=valid_now, done_any=by_any))
                      for j in sorted(recs)]
-            views.append((None, fb.view(merged, kind, here, done, visited, routes, 8, first, ended=ended, valid_now=valid_now)))
+            views.append((None, fb.view(merged, kind, here, done, visited, routes, 8, first, ended=ended, valid_now=valid_now, done_any=by_any)))
             for j, v in views:
                 n_views += 1
                 fb.check(v, done, here)                                                                              # 1
@@ -125,17 +129,37 @@ def main(seed=0, cases=120):
                     assert not v['ends']
                 if went_on:                                                                                           # 4
                     assert all(r.get('to_end', went_on) >= went_on for _, r in lines_of(v)), 'a record of the last steps'
-                    assert not v['untried'] and 'LISTED BY THE ENVIRONMENT' not in t
+                    front = kind in fb.WITH_FRONT
+                    if not front:
+                        assert not v['untried'] and 'LISTED BY THE ENVIRONMENT' not in t
                     if j is not None and not eps[j][1]:
                         ref = fb.view(recs[j], 'rec', here, done, visited, routes, 8, first, ended=())
-                        assert fb.text(ref, here, j) == t, 'an attempt that was not ended must read as rec'
+                        assert v['lists'] == ref['lists'], 'an attempt that was not ended must write what rec writes'
+                        assert front or fb.text(ref, here, j) == t, 'an attempt that was not ended must read as rec'
                     if j is not None:
                         did_here = {r['key'] for r in recs[j] if r['place'] == here and r.get('to_end', went_on) >= went_on}
                         assert {r['key'] for _, r in lines_of(v) if r['place'] == here} == did_here
                         n_left_out += sum(r['place'] == here and r.get('to_end', went_on) < went_on for r in recs[j])
+                if kind in fb.FRONT_ANY:                                                                              # 4b
+                    src = merged if j is None else recs[j]
+                    twin = 'recall' if kind == 'recallg' else 'recs4'
+                    a = fb.view(src, twin, here, done, visited, routes, 8, first, ended=ended, valid_now=valid_now)
+                    assert v['lists'] == a['lists'] and v['ends'] == a['ends'] and v['endl'] == a['endl'], kind
+                    for w, acts in v['untried']:
+                        place = here if w == 'here' else next(p for p in PLACES if w.startswith(f'[{p}: '))
+                        listed = {x for r in src if r['place'] == place and r['valid'] is not None for x in r['valid']}
+                        assert set(acts) <= listed and not any((place, x) in by_any or (place, x) in done for x in acts), 'done, and offered as not done'
+                    if j is None:
+                        b = fb.view(merged, 'recall' if kind == 'recallg' else 'recfront', here, done, visited, routes, 8, first, ended=ended, valid_now=valid_now)
+                        assert v['untried'] == b['untried'], 'the one block: the list of recall / recfront'
+                        if kind == 'recallg':
+                            assert t == fb.text(b, here, None), 'the one block of recallg must read as recall'
+                    else:
+                        assert 'AND NOT DONE THERE in attempt' not in t
+                        n_front += bool(v['untried'])
                 body = t[t.index(fb.LEGEND) + len(fb.LEGEND):len(t) - len(fb.TAIL)].split('\n') if t else []        # 7
                 allowed = set(fb.HEADS) | {h.format(j=j) for h in fb.HEAD_END} | {''}
-                allowed.add(f"LISTED BY THE ENVIRONMENT AS POSSIBLE THERE, AND NOT DONE THERE {(fb.HEAD_ONE if j is not None else fb.HEAD_ALL)[1].format(j=j)}:")
+                allowed.add(f"LISTED BY THE ENVIRONMENT AS POSSIBLE THERE, AND NOT DONE THERE {(fb.HEAD_ONE if j is not None and kind not in fb.FRONT_ANY else fb.HEAD_ALL)[1].format(j=j)}:")
                 allowed |= {f"- {w} | {'; '.join(acts)}" for w, acts in v['untried']}
                 for w, r in lines_of(v):        # a line = where | action | the environment's reply, and the distance to an end
                     base = f"- {w} | {r['action']} | {fb.cut(r['reply'], fb.REPLY_CHARS) or '(no reply)'}"
@@ -170,9 +194,10 @@ def main(seed=0, cases=120):
                 size = lambda j: len(f'ATTEMPT {j}:\n') + len(bodies[j]) - len(fb.HEAD_ONE[0].format(j=j, here=here) + fb.LEGEND) - len(fb.TAIL)  # noqa: E731
                 assert n == 1 or sum(size(j) for j in had[-n:]) <= budget, 'more than the budget was written'
                 assert n == m or sum(size(j) for j in had[-n - 1:]) > budget, 'one more attempt would have fit'
-    assert n_marks and n_left_out, 'the made-up attempts never exercised the end of an attempt'
+    assert n_marks and n_left_out and n_front, 'the made-up attempts never exercised the end of an attempt'
     print(f'ok: {cases} cases, {n_views} blocks of {len(fb.KINDS)} kinds, {n_marks} end marks, '
-          f'{n_left_out} records left out by recs8 / recs4 at the current place, {n_many} concatenated blocks')
+          f'{n_left_out} records left out by recs8 / recs4 / recs4f at the current place, {n_front} blocks of one attempt with a list of '
+          f'what no attempt did, {n_many} concatenated blocks')
 
 
 if __name__ == '__main__':
