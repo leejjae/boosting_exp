@@ -315,6 +315,16 @@ FRESET = bool(os.environ.get('JR_FRESET'))
 # (library, ns_fin nfga_s4: r_full +3.6 .. +6.9 for the wording that was not recorded).  Who is called, the aggregation
 # and beta are the arm's; saved r = r_full.
 NOSIL = bool(os.environ.get('JR_NOSIL'))
+# JR_CENT=1 (12/27): the silence rule as odds (f_build.silence_odds).  Among the candidates block j does not name (U_j) the
+# self-teacher keeps the odds of pi_1; their common log ratio is c_j = log q_j(U_j) - log p(U_j).  What block j says about a
+# candidate it names is its log ratio against that level, r_j[a] = log q_j(a) - log p(a) - c_j (the change of the odds of a
+# against the candidates the block is silent about), and r_j[a] = 0 on U_j as before.  Why: with the plain rule a block that
+# lowers pi_1's first choice raises every candidate it names by what in truth moved to all the others (r_full +2 .. +5 on
+# the unnamed ones at the same steps), so "named" and "unnamed" entries of one self-teacher are on two scales, and a mean
+# over self-teachers mixes them.  Who is called, the aggregation and beta are the arm's (--accum action_mean --eps 0: the
+# mean over the self-teachers whose block names the candidate).  Saved per step: r (as above), r_full = log q_j - log p,
+# r_shift = {j: c_j}; a saved episode carries counters['f_cent'].
+CENT = bool(os.environ.get('JR_CENT'))
 F_PTS = re.compile(r' \(score [+-]\d+\)')    # a mark of f_build.text(); counted per episode as counters['n_fpts_marks'], so a saved episode shows its setting
 STCAT_CHARS = int(os.environ.get('JR_STCAT_CHARS', '40000'))   # about 10k tokens (4.0 characters a token); the rest of the scoring prompt is 2-3k of 16k
 THREADS = int(os.environ.get('JR_THREADS') or (8 if GATE else 1))   # JR_F: the scoring calls of one step that are in flight together
@@ -368,6 +378,9 @@ assert not RENV or (FKIND and not STCAT and not NOMEM and (STALLP or not STALL))
 assert not NOSIL or (FKIND and not STALL and not NOMEM and not RENV), 'JR_NOSIL is for JR_F, one self-teacher per attempt'
 if NOSIL:
     print('JR_NOSIL: no silence rule - a self-teacher that is called gives its log ratio for every candidate', flush=True)
+assert not CENT or (FKIND and not STALL and not NOMEM and not RENV and not NOSIL and not WUNI), 'JR_CENT is for JR_F, one self-teacher per attempt, with the silence rule'
+if CENT:
+    print('JR_CENT: silence as odds - r_j[a] = log q_j(a) - log p(a) - c_j for a candidate block j names, c_j = the log ratio of the mass of the candidates it does not name; 0 for those', flush=True)
 if RENV:
     print('JR_RENV: r_j = log q_j - log q_j°; q_j° reads the same actions without anything the environment returned (f_build.text_ref)', flush=True)
 if STCAT:
@@ -861,8 +874,10 @@ class RelAgent(TextSkillAgent):
         routes = routes_from(self.skeletons, s)
         self.visited.add(s)
         self._r_raw, self._r_full, self._own, self._open_here = {}, {}, {}, None
-        self._r_p, self._r_ref = {}, {}
+        self._r_p, self._r_ref, self._r_shift = {}, {}, {}
         keys, js = [norm(c) for c in candidates], sorted(self.frecs)
+        if CENT:
+            self.counters['f_cent'] = 1         # the setting of the stream, readable from its saved episodes (check_formula.py)
         if FPTS:
             self.counters.setdefault('n_fpts_marks', 0)
         if FRESET:
@@ -928,7 +943,9 @@ class RelAgent(TextSkillAgent):
                 self._r_p[str(j)], self._r_ref[str(j)] = r, [q - p_ for q, p_ in zip(lq0, log_p)]
                 r = [q - q0 for q, q0 in zip(lqs[j], lq0)]
             self._r_full[str(j)] = r
-            if not NOSIL:
+            if CENT:        # silence as odds: against the common log ratio of the candidates block j does not name
+                r, self._r_shift[str(j)] = fb.silence_odds(lqs[j], log_p, said[j])
+            elif not NOSIL:
                 r = [x if sp else 0.0 for x, sp in zip(r, said[j])]
             r_all[j] = r
             ratios.append((j, r))
@@ -1325,6 +1342,9 @@ class RelAgent(TextSkillAgent):
         if RENV and getattr(self, '_r_p', None):
             self.trace[-1]['r_p'], self.trace[-1]['r_ref'] = self._r_p, self._r_ref
         self._r_p, self._r_ref = {}, {}
+        if CENT and getattr(self, '_r_shift', None):
+            self.trace[-1]['r_shift'] = self._r_shift
+        self._r_shift = {}
         if LOCAL and getattr(self, '_own', None):
             self.trace[-1]['own'] = self._own
         if SREC and getattr(self, '_open_here', None) is not None:

@@ -69,7 +69,12 @@ score either way; this is hindsight in f only ("where the points were gained", c
 
 view() returns the lines and the set of actions the block speaks about at the current place (`named`): a self-teacher
 is silent (r = 0) about every other candidate.
+
+silence_odds() (jr_rel.py JR_CENT=1, 12/27) is that silence rule written for the self-teacher's distribution instead of for
+single entries: among the candidates its block does not name the self-teacher keeps the odds of pi_1, and what it says
+about a named candidate is the change of that candidate's odds against them.  No block changes.
 """
+import math
 import re
 
 from evidence import norm
@@ -101,6 +106,31 @@ LEGEND_PTS = ('A line ends with "(score +N)" or "(score -N)" when doing that the
 RESET = False       # jr_rel.py JR_FRESET=1 sets it (12/27; gate probe g11, then assign/ns_n2.json): the legend says that an attempt starts again
 LEGEND_RESET = ('Every attempt starts again from the beginning: nothing that an earlier attempt did has happened in the current '
                 'attempt.\n')
+
+
+def _lse(v):
+    m = max(v)
+    return m + math.log(sum(math.exp(x - m) for x in v))
+
+
+def silence_odds(log_q, log_p, speak):
+    """The silence rule as odds.  log_q, log_p: the self-teacher's and pi_1's log probabilities of the candidates;
+    speak[a]: does the block name candidate a at the current place.
+
+    U = the candidates the block does not name.  A self-teacher that "is pi_1" about them keeps their odds among
+    themselves, so all of them share one log ratio, that of their total mass: c = log q(U) - log p(U).  The plain
+    rule writes 0 there and leaves log q - log p on the named ones, although c of it is only the mass that moved between
+    the named candidates and U as a whole (a block that lowers pi_1's first choice raises everything else by the same c,
+    named or not).  Here the log ratio of a named candidate is taken against that level:
+
+        r[a] = log q(a) - log p(a) - c    for a the block names   (the change of the odds of a against U)
+        r[a] = 0                          for a in U
+
+    c = 0 when the block names every candidate (no level to compare with).  Returns (r, c).  A named candidate never
+    gets exactly 0.0 (1e-12 instead): 0.0 is how the aggregation rules read "this self-teacher is silent about a"."""
+    U = [a for a, sp in enumerate(speak) if not sp]
+    c = (_lse([log_q[a] for a in U]) - _lse([log_p[a] for a in U])) if U else 0.0
+    return [((q - p - c) or 1e-12) if sp else 0.0 for q, p, sp in zip(log_q, log_p, speak)], c
 
 
 def legend():

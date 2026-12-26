@@ -5,7 +5,9 @@
 
 <runs root> is the --out of the stream (it holds jericho/<tag>/<game>/results/).  For every saved step it checks
   A  no trace of a rule outside the formula: no frontier override ('front'), no cap ('r_raw'), no JR_LOCAL ('own')
-  B  silence only: each r_j[a] is either the raw log ratio r_full_j[a] or exactly 0
+  B  silence only: each r_j[a] is either the raw log ratio r_full_j[a] or exactly 0.  A stream of jr_rel.py JR_CENT=1 (silence
+     as odds, f_build.silence_odds): each r_j[a] is 0 or r_full_j[a] - c_j, and the saved c_j (r_shift) is the log ratio of the
+     total mass of the candidates with r_j = 0, recomputed here from log p and r_full
   C  the saved R is the episode's aggregation rule applied to the saved r_j (action_mean: mean over |r| > eps;
      sum: sum over |r| > eps; ema: R <- (1 - lam) R + lam r_j over the self-teachers called, oldest first;
      action_wmean: |r|-weighted mean; score_w: the mean over the self-teachers called, silent = 0, every weight 1),
@@ -17,10 +19,12 @@ The line of a stream also says how many of the log ratios the silence rule set t
 A stream run with jr_rel.py JR_FPTS=1 is another setting: its f writes "(score +N)" on the record lines (f_build.POINTS).
 Its episodes carry counters['n_fpts_marks'], and the line of the stream then says so.  A stream of jr_rel.py JR_FRESET=1 (one more
 sentence in the legend of every block) carries counters['f_reset'] in every episode, and its line says so too.  A-D are checked as for any stream
-(D: the replies pi_1 reads and the weights hold nothing of the score).
+(D: the replies pi_1 reads and the weights hold nothing of the score).  A stream of jr_rel.py JR_CENT=1 carries counters['f_cent'] and its line
+says so; check B is then the one for that rule.
 """
 import glob
 import json
+import math
 import sys
 
 TID = {'library': 3, 'zork1': 7, 'detective': 2, 'zork3': 8}
@@ -28,6 +32,11 @@ TID = {'library': 3, 'zork1': 7, 'detective': 2, 'zork3': 8}
 
 def argmax(v):
     return max(range(len(v)), key=lambda i: v[i])
+
+
+def lse(v):
+    m = max(v)
+    return m + math.log(sum(math.exp(x - m) for x in v))
 
 
 def aggregate(rule, rs, eps, n, lam=0.5):
@@ -57,6 +66,7 @@ def check(root, tag, game):
     c = dict(episodes=len(files), steps=0, spoke=0, changed=0, proposal=0, A=0, B=0, C=0, D=0, calls=0, ratios=0, silenced=0)
     pts = None      # JR_FPTS: the marks "(score +N)" in the blocks that were scored
     reset = 0       # JR_FRESET: episodes whose blocks said that an attempt starts again from the beginning
+    cent = 0        # JR_CENT: episodes scored with the silence rule as odds
     bad = []
     rule = beta = eps = None
     for f in files:
@@ -65,6 +75,8 @@ def check(root, tag, game):
         if 'n_fpts_marks' in (d.get('counters') or {}):
             pts = (pts or 0) + d['counters']['n_fpts_marks']
         reset += bool((d.get('counters') or {}).get('f_reset'))
+        is_cent = bool((d.get('counters') or {}).get('f_cent'))
+        cent += is_cent
         for x in d.get('skills') or []:
             if 'score' in (x.get('text') or '').lower():
                 c['D'] += 1
@@ -82,8 +94,19 @@ def check(root, tag, game):
             r = {j: v for j, v in (s.get('r') or {}).items() if v is not None}
             full = s.get('r_full') or {}
             c['calls'] += len(r)
+            shift = s.get('r_shift') or {}
+            if bool(shift) != (is_cent and bool(r)) or (shift and set(shift) != set(r)):
+                c['B'] += 1
+                bad.append(('B r_shift', f[-11:], i, sorted(shift), sorted(r)))
             for j, v in r.items():
-                if j in full and any(x != 0.0 and abs(x - y) > 1e-9 for x, y in zip(v, full[j])):
+                if j in full and j in shift:    # JR_CENT: 0, or the log ratio against the candidates the block does not name
+                    U = [a for a, x in enumerate(v) if x == 0.0]
+                    c0 = (lse([lp[a] + full[j][a] for a in U]) - lse([lp[a] for a in U])) if U else 0.0
+                    if abs(c0 - shift[j]) > 1e-6 or any(x != 0.0 and abs(x - (y - shift[j])) > 1e-9 and not (x == 1e-12 and abs(y - shift[j]) < 1e-9)
+                                                        for x, y in zip(v, full[j])):
+                        c['B'] += 1
+                        bad.append(('B odds', f[-11:], i, j, round(c0, 4), round(shift[j], 4)))
+                elif j in full and any(x != 0.0 and abs(x - y) > 1e-9 for x, y in zip(v, full[j])):
                     c['B'] += 1
                     bad.append(('B', f[-11:], i, j))
                 if j in full:       # how much the silence rule set to 0 (a stream of jr_rel.py JR_NOSIL=1: nothing)
@@ -114,7 +137,8 @@ def check(root, tag, game):
           f"{100 * c['changed'] / st:.0f}%, a self-teacher proposal executed at {100 * c['proposal'] / st:.0f}% | "
           f"violations A {c['A']} B {c['B']} C {c['C']} D {c['D']}"
           + ('' if pts is None else f" | SETTING: f writes where the game's score changed (JR_FPTS; {pts} marks in the blocks scored)")
-          + (f" | SETTING: the legend of f says that an attempt starts again (JR_FRESET; {reset} of {c['episodes']} episodes)" if reset else ''))
+          + (f" | SETTING: the legend of f says that an attempt starts again (JR_FRESET; {reset} of {c['episodes']} episodes)" if reset else '')
+          + (f" | SETTING: silence as odds, r_j = log q_j - log p - c_j on what block j names (JR_CENT; {cent} of {c['episodes']} episodes)" if cent else ''))
     for b in bad[:6]:
         print('   ', b)
     return not (c['A'] or c['B'] or c['C'] or c['D'])

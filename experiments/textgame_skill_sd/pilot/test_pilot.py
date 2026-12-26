@@ -28,7 +28,13 @@ What is checked, for every block kind and at every place of every made-up attemp
      under a candidate the block does not write for this place.
   11 RESET (jr_rel.py JR_FRESET=1, gate probe g11): the block is the block without it plus the one sentence of the legend,
      once; text_many() too.
+  12 silence_odds() (jr_rel.py JR_CENT=1): 0.0 exactly on the candidates the block does not name and nowhere else; on a named
+     one the log ratio minus the log ratio of the total mass of the unnamed ones (brute force); the same for scores that are
+     not normalised; a self-teacher that only moves mass among the named candidates keeps its plain log ratios; a
+     self-teacher that only lowers one named candidate says nothing about any other candidate; a block that names every
+     candidate keeps its plain log ratios.
 """
+import math
 import random
 import re
 import sys
@@ -84,6 +90,42 @@ def routes_from(here):
 
 def lines_of(v):
     return [(w, r) for rs in v['lists'] for w, r in rs] + list(v.get('endl', ()))
+
+
+def odds_cases(rng, cases=400):                                                                                        # 12
+    logs = lambda w: [math.log(x / sum(w)) for x in w]  # noqa: E731
+    for _ in range(cases):
+        n = rng.randint(2, 9)
+        p, q = [rng.random() + 1e-3 for _ in range(n)], [rng.random() + 1e-3 for _ in range(n)]
+        speak = [rng.random() < 0.5 for _ in range(n)]
+        lp, lq = logs(p), logs(q)
+        r, c = fb.silence_odds(lq, lp, speak)
+        U = [a for a in range(n) if not speak[a]]
+        c0 = math.log(sum(q[a] for a in U) / sum(q)) - math.log(sum(p[a] for a in U) / sum(p)) if U else 0.0
+        assert abs(c - c0) < 1e-9 and all((x == 0.0) == (not sp) for x, sp in zip(r, speak))
+        assert all(abs(r[a] - (lq[a] - lp[a] - c0)) < 1e-9 for a in range(n) if speak[a])
+        k1, k2 = rng.uniform(-5, 5), rng.uniform(-5, 5)                 # scores that are not normalised: the same odds
+        r2, _ = fb.silence_odds([x + k1 for x in lq], [x + k2 for x in lp], speak)
+        assert all(abs(x - y) < 1e-9 for x, y in zip(r, r2)) or not U   # (with no unnamed candidate there is no level: plain log ratios)
+        N = [a for a in range(n) if speak[a]]
+        if len(N) >= 2 and U:                                           # mass moved among the named candidates only
+            w = [rng.random() + 1e-3 for _ in N]
+            tot = sum(p[a] for a in N)
+            q3 = list(p)
+            for a, x in zip(N, w):
+                q3[a] = tot * x / sum(w)
+            r3, c3 = fb.silence_odds(logs(q3), lp, speak)
+            assert abs(c3) < 1e-9 and all(abs(r3[a] - (math.log(q3[a]) - math.log(p[a]))) < 1e-9 for a in N)
+        if N and U:                                                     # only one named candidate is lowered: silent about every other
+            a0 = rng.choice(N)
+            q4 = list(p)
+            q4[a0] *= rng.uniform(0.01, 0.9)
+            r4, c4 = fb.silence_odds(logs(q4), lp, speak)
+            assert c4 > 0 and r4[a0] < 0 and all(abs(r4[a]) < 1e-9 for a in range(n) if a != a0)
+            assert all(r4[a] != 0.0 for a in N)
+        r5, c5 = fb.silence_odds(lq, lp, [True] * n)                    # every candidate named
+        assert c5 == 0.0 and all(abs(x - (a - b)) < 1e-12 for x, a, b in zip(r5, lq, lp))
+    return cases
 
 
 def main(seed=0, cases=120):
@@ -277,7 +319,8 @@ def main(seed=0, cases=120):
     print(f'ok: {cases} cases, {n_views} blocks of {len(fb.KINDS)} kinds, {n_marks} end marks, '
           f'{n_left_out} records left out by recs8 / recs4 / recs4f at the current place, {n_front} blocks of one attempt with a list of '
           f'what no attempt did, {n_many} concatenated blocks, {n_ref} reference blocks (nothing the environment returned), '
-          f'{n_pts} score marks with POINTS, {n_al} lines under candidates (aligned), {n_reset} blocks with RESET')
+          f'{n_pts} score marks with POINTS, {n_al} lines under candidates (aligned), {n_reset} blocks with RESET, '
+          f'{odds_cases(random.Random(seed))} cases of silence_odds')
 
 
 if __name__ == '__main__':
