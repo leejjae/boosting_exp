@@ -1445,6 +1445,12 @@ if os.environ.get('JR_SYSX'):
         A=("RECENT STEPS show what you have already tried. Do not choose an action again, or a rewording of it, when it changed "
            "nothing before. When your last few actions produced nothing new, do something you have not tried yet or move on to "
            "a part of the environment you have not explored."))
+    # AE (12/26): A, and what the end of an attempt is.  A rule of the environment, not a statement about any action: the
+    # records of f_build.py mark the steps before an end, and nothing in the prompt said what an end costs.
+    # Tested with the gate only (g5: 24 steps, gate.py --sysx AE): the log ratios of the marked records did not move
+    # (coord/BOARD.md, 12/26 17:58).  No arm uses it.
+    _SX['AE'] = _SX['A'] + (" The environment can end an attempt before the step limit. After that nothing more can be done "
+                            "in that attempt.")
     _at.SYS['jericho'] += '\n\n' + _SX[os.environ['JR_SYSX']]
     print(f"JR_SYSX={os.environ['JR_SYSX']}: the actor system prompt ends with: {_SX[os.environ['JR_SYSX']]}", flush=True)
 if FKIND:

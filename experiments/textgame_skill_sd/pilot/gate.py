@@ -2,7 +2,7 @@
 choice the right way on steps that were already played?
 
   gate.py run  <stream results dir> <task id> <episode> [<episode> ...] --out DIR [--kinds rec,recend,recfront,recall]
-               [--every N] [--port 8000] [--jobs 4]
+               [--every N] [--port 8000] [--jobs 4] [--from N] [--sysx KEY]
         replays each named episode of the stream with the memory of its earlier episodes (pilot/jr_rel.py, JR_GATE): the
         saved candidates are scored again without memory and with every block kind, per self-teacher and as one block,
         and every candidate is tried on a copy of the game state.  One jsonl per episode in DIR.
@@ -64,6 +64,8 @@ def run(argv):
         assert saved.exists(), saved
         env = dict(os.environ, **dict(x.split('=', 1) for x in NC19.split()), JR_F='rec', JR_GATE=str(saved), JR_GATE_OUT=str(dest),
                    JR_GATE_F=kinds, JR_GATE_EVERY=every, JR_GATE_FROM=opt(argv, '--from', '0'), JR_VALID_CACHE=str(out / 'valid'), PYTHONUNBUFFERED='1')
+        if opt(argv, '--sysx'):     # another system-prompt sentence than NC19's (jr_rel.py JR_SYSX)
+            env['JR_SYSX'] = opt(argv, '--sysx')
         cmd = [py, '-u', str(HERE / 'jr_rel.py'), str(work), port, str(tid), 'relp2', '--trials', str(ep), '--tag', tag]
         log = open(out / f'{dest.stem}.log', 'w')
         procs.append((dest, subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, cwd=str(HERE.parents[2]))))

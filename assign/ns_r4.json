@@ -1,0 +1,108 @@
+{
+  "set": "r4",
+  "what": "Jericho without the game's score, round 4: f = what an attempt did AND went on from (pilot/f_build.py kind recs8): a record is written only if its attempt went on for at least 8 more steps after it; the last 8 steps of an attempt that the environment ended are not written, and nothing is said about the end. No list of what the game listed (no F6). Why (coord/BOARD.md, 12/26 evening): the scoring call raises whatever a block names; a mark such as '(the environment ended attempt j n steps after this)' does not lower it, with or without a system-prompt sentence about the end. So the end of an attempt can only act through what is written. With recs8 the number of self-teachers that name an action at a place is the number of attempts that did it there and went on; the one block (latest record of each place, action) cannot count that. nfs8a = mean over every self-teacher with a block at the step, silent = 0; nfs8e = EMA lambda 0.5; nfs8st = the one-block self-teacher on the same kind of f. NS=assign/ns_r4.json bash tools/ns.sh <server> ...",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfs8a": {
+      "env": "NC19 T4 JR_F=recs8 JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "F2, only what the attempt went on from (8 steps); proposed, mean over all self-teachers with a block here, silent = 0 (beta 1.5)"
+    },
+    "nfs8e": {
+      "env": "NC19 T4 JR_F=recs8",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "F2, only what the attempt went on from (8 steps); proposed, EMA (lambda 0.5, beta 1.5)"
+    },
+    "nfs8st": {
+      "env": "NC19 T4 JR_F=recs8 JR_STALL=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F2, only what the attempt went on from (8 steps); self-teacher baseline: one block of all attempts, argmax log q"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfs8a",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs8a",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs8e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs8e",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs8st",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs8st",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "nfs8a",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs8e",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs8st",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}

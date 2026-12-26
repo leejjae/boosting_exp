@@ -27,6 +27,15 @@ A line states what was done and what came back.  Nothing says that an action is 
                  third list is grouped by what it did with them.
   recallE8  F4E8 as recallE with the records of recall8 (the last 8 steps of an attempt the environment ended).
 
+  recs8     F2S  as rec, but a record is written only if its attempt went on for at least 8 more steps after it: the last 8
+                 steps of an attempt that the environment ended are not written at all (accepted or not), and nothing else is
+                 said about the end.  rec leaves out one (place, action) for every attempt (the step that ended any attempt);
+                 here each attempt leaves out its own last steps, so the number of self-teachers that name an action at a
+                 place is the number of attempts that did it there and went on.  Why (coord/BOARD.md, 12/26): the scoring
+                 call raises what a block names, whatever is written next to it; "(the environment ended attempt j n steps
+                 after this)" does not lower it.
+  recs4     F2S4 as recs8 with 4 steps.
+
 view() returns the lines and the set of actions the block speaks about at the current place (`named`): a self-teacher
 is silent (r = 0) about every other candidate.
 """
@@ -35,7 +44,8 @@ import re
 from evidence import norm
 from record_teacher import refuses
 
-KINDS = ('rec', 'recend', 'recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8')
+KINDS = ('rec', 'recend', 'recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recs8', 'recs4')
+SURVIVED = {'recs8': 8, 'recs4': 4}    # a record is written only if its attempt went on for at least this many steps after it
 WITH_END = ('recend', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8')
 WITH_FRONT = ('recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8')
 END_LIST = ('recallE', 'recallE8')
@@ -115,9 +125,12 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
     assert kind in KINDS, kind
     with_end, with_front = kind in WITH_END, kind in WITH_FRONT
     ok, todo, did, no = set(), {}, {}, {}
+    went_on = SURVIVED.get(kind)
+    if went_on:         # to_end is set only on the records of an attempt the environment ended (records_of)
+        recs = [r for r in recs if r.get('to_end', went_on) >= went_on]
     for r in recs:      # the latest record of each (place, action); an accepted one is never replaced by a refused one
         pair = (r['place'], r['key'])
-        if not with_end and pair in ended:
+        if not with_end and not went_on and pair in ended:
             continue
         if r['accepted']:
             ok.add(pair)
