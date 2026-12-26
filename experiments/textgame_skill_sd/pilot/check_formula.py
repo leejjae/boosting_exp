@@ -17,7 +17,7 @@ import glob
 import json
 import sys
 
-TID = {'library': 3, 'zork1': 7, 'detective': 2}
+TID = {'library': 3, 'zork1': 7, 'detective': 2, 'zork3': 8}
 
 
 def argmax(v):

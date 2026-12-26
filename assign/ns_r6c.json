@@ -1,0 +1,81 @@
+{
+  "set": "r6c",
+  "what": "Jericho without the game's score, round 6, the self-teacher baseline the user proposed on 12/26 22:10: every attempt's own block in one context, one after another (JR_STCAT), first in first out when the context is full (the latest attempts within 40,000 characters, about 10k of the 16k tokens; the oldest attempts are left out first). The per-attempt blocks are the very blocks the proposed arms of round 6 read (pilot/f_build.py kinds recallg, recs4f), so the only difference from the proposed method is one context against one context per attempt with the log ratios aggregated. The action is argmax log q. nfgsc pairs with nfga, nfsfsc with nfsfa / nfsfa3 / nfsfe (assign/ns_r6.json); nf46sc (assign/ns_r3.json) is the same reader on recall. The merged table (nf46st, nfsfst) stays as a second, compressed form of the self-teacher. NS=assign/ns_r6c.json bash tools/ns.sh <server> ...",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfgsc": {
+      "env": "NC19 T4 JR_F=recallg JR_STALL=1 JR_STCAT=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F4 + F6 (not done by any attempt); self-teacher baseline: every attempt's block in one context, first in first out, argmax log q"
+    },
+    "nfsfsc": {
+      "env": "NC19 T4 JR_F=recs4f JR_STALL=1 JR_STCAT=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F2 (went on 4 steps) + F6 (not done by any attempt); self-teacher baseline: every attempt's block in one context, first in first out, argmax log q"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfgsc",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfsc",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgsc",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfsc",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "nfgsc",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfsc",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}

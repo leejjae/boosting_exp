@@ -1,0 +1,102 @@
+{
+  "set": "z3",
+  "what": "Jericho without the game's score, Zork3 (task 8), a check asked on 12/26 22:00: can the method beat JitRL's no-score Zork3 number (sc0, 25 episodes: mean 1.76, max 3; first run 2.04; with the score, 50 episodes: 2.26) and is the gain the method's or pi_1's? Zork3 was never run in the no-score series; all 731 saved Zork3 attempts of ours read the score and none passed 3 points (coord/BOARD.md section 6, \"Zork3\", 12/26). Four arms x 2 streams x 25 episodes, the flags of the no-score series: nmc19 = pi_1 alone; nf46st = the one-block self-teacher on recall; nfga = proposed on recallg (the list of what was not done holds only what no attempt did), mean over every self-teacher with a block at the step, silent = 0; nfsfa = the same rule on recs4f (the last 4 steps of an attempt the environment ended are not written). Offline on the saved Zork3 attempts the rule of recs4 keeps 72% of the steps that gained score and 88% of the others, so nfsfa is expected not to help here: this set also tests whether that filter is specific to Zork1. NS=assign/ns_z3.json bash tools/ns.sh <server> ...",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7,
+    "zork3": 8
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfga": {
+      "env": "NC19 T4 JR_F=recallg JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "F4 + F6 (not done by any attempt); proposed, mean over all self-teachers with a block here, silent = 0 (beta 1.5)"
+    },
+    "nfsfa": {
+      "env": "NC19 T4 JR_F=recs4f JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "F2, only what the attempt went on from (4 steps) + F6 (not done by any attempt); proposed, mean over all self-teachers with a block here, silent = 0 (beta 1.5)"
+    },
+    "nf46st": {
+      "env": "NC19 T4 JR_F=recall JR_STALL=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F4 + F6; self-teacher baseline: one block of all attempts, argmax log q"
+    },
+    "nmc19": {
+      "env": "NC19 JR_NOMEM=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "pi_1 alone (no memory)"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfga",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "nfga",
+          "stream": 2,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfa",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfa",
+          "stream": 2,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "nf46st",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "nf46st",
+          "stream": 2,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "nmc19",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "nmc19",
+          "stream": 2,
+          "game": "zork3",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}
