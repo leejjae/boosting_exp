@@ -1,0 +1,149 @@
+{
+  "set": "fin",
+  "what": "Final comparison, new streams (12/27 00:37 KST 12/27). Jericho without the game's score, Library and Zork1, 50 episodes, f = recallg. Proposed: nfga (mean of r_j over every self-teacher with a block here, silent = 0, beta 1.5). Main self-teacher baseline (the user's proposal of 12/26 22:10): nfgsc, every attempt's block in one context, first in first out, argmax log q. Second baseline row: the merged table nf46st of assign/ns_f50.json (one block of recallg reads as recall). Target: 5 streams per arm and game at 50 episodes. The other streams of the same arms: Library s1, s2 in assign/ns_l50.json (r4090); Zork1 s1..s3 go on from round 6 in assign/ns_finc.json. nfge / nfgw (EMA, |r|-weighted mean) on Library: one stream each, for the aggregation question. The key a3090_sc exists only so that the concatenation path can be smoked on a3090 (bash tools/ns.sh a3090_sc smoke); it is never run.",
+  "episodes": 50,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfga": {
+      "env": "NC19 T4 JR_F=recallg JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "F4 + F6 (not done by any attempt); proposed, mean over all self-teachers with a block here, silent = 0 (beta 1.5)"
+    },
+    "nfgsc": {
+      "env": "NC19 T4 JR_F=recallg JR_STALL=1 JR_STCAT=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F4 + F6 (not done by any attempt); self-teacher baseline: every attempt's block in one context, first in first out, argmax log q"
+    },
+    "nfge": {
+      "env": "NC19 T4 JR_F=recallg",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "F4 + F6 (not done by any attempt); proposed, EMA (lambda 0.5, beta 1.5)"
+    },
+    "nfgw": {
+      "env": "NC19 T4 JR_F=recallg",
+      "variant": "relp2",
+      "extra": "--accum action_wmean --eps 0",
+      "what": "F4 + F6 (not done by any attempt); proposed, |r|-weighted mean (beta 1.5)"
+    }
+  },
+  "servers": {
+    "a3090": {
+      "streams": [
+        {
+          "arm": "nfga",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgsc",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfga",
+          "stream": 5,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgsc",
+          "stream": 5,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090_sc": {
+      "streams": [
+        {
+          "arm": "nfgsc",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "nfga",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfgsc",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfga",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfgsc",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfgsc",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfga",
+          "stream": 5,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfgsc",
+          "stream": 5,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfge",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfgw",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}

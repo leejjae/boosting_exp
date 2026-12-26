@@ -1,0 +1,79 @@
+{
+  "set": "finc",
+  "what": "Final comparison, the Zork1 streams of round 6 carried on to 50 episodes (12/27 00:37 KST 12/27): nfga s1..s3 from set r6, nfgsc s1 and s3 from set r6c. bash tools/ns.sh <server> carry copies the first 25 episodes of a stream once it has them and has stopped in its set; run then goes on from episode 26 (run leaves a stream alone until then). Same arms as assign/ns_fin.json.",
+  "episodes": 50,
+  "carry_from": "r6",
+  "carry_n": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfga": {
+      "env": "NC19 T4 JR_F=recallg JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "F4 + F6 (not done by any attempt); proposed, mean over all self-teachers with a block here, silent = 0 (beta 1.5)"
+    },
+    "nfgsc": {
+      "env": "NC19 T4 JR_F=recallg JR_STALL=1 JR_STCAT=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F4 + F6 (not done by any attempt); self-teacher baseline: every attempt's block in one context, first in first out, argmax log q"
+    }
+  },
+  "servers": {
+    "r4090": {
+      "streams": [
+        {
+          "arm": "nfga",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfga",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgsc",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000,
+          "from": "r6c"
+        }
+      ]
+    },
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfga",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgsc",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000,
+          "from": "r6c"
+        }
+      ]
+    }
+  }
+}
