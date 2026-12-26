@@ -1,6 +1,6 @@
 {
   "set": "r4",
-  "what": "Jericho without the game's score, round 4: f = what an attempt did AND went on from (pilot/f_build.py kind recs8): a record is written only if its attempt went on for at least 8 more steps after it; the last 8 steps of an attempt that the environment ended are not written, and nothing is said about the end. No list of what the game listed (no F6). Why (coord/BOARD.md, 12/26 evening): the scoring call raises whatever a block names; a mark such as '(the environment ended attempt j n steps after this)' does not lower it, with or without a system-prompt sentence about the end. So the end of an attempt can only act through what is written. With recs8 the number of self-teachers that name an action at a place is the number of attempts that did it there and went on; the one block (latest record of each place, action) cannot count that. nfs8a = mean over every self-teacher with a block at the step, silent = 0; nfs8e = EMA lambda 0.5; nfs8st = the one-block self-teacher on the same kind of f. NS=assign/ns_r4.json bash tools/ns.sh <server> ... 18:05: nfs8a3, nfs8e3 = the same with beta 3. With beta 1.5 the mean over all self-teachers moves the choice less often than the one block does (changed the choice at 33-36% of steps against 41-43%), so a difference could be the scale and not the information; with beta 3 the push for an action is beta * (share of self-teachers naming it) * r, equal to the one block's at a share of 1/3.",
+  "what": "Jericho without the game's score, round 4: f = what an attempt did AND went on from (pilot/f_build.py kind recs8): a record is written only if its attempt went on for at least 8 more steps after it; the last 8 steps of an attempt that the environment ended are not written, and nothing is said about the end. No list of what the game listed (no F6). Why (coord/BOARD.md, 12/26 evening): the scoring call raises whatever a block names; a mark such as '(the environment ended attempt j n steps after this)' does not lower it, with or without a system-prompt sentence about the end. So the end of an attempt can only act through what is written. With recs8 the number of self-teachers that name an action at a place is the number of attempts that did it there and went on; the one block (latest record of each place, action) cannot count that. nfs8a = mean over every self-teacher with a block at the step, silent = 0; nfs8e = EMA lambda 0.5; nfs8st = the one-block self-teacher on the same kind of f. NS=assign/ns_r4.json bash tools/ns.sh <server> ... 18:05: nfs8a3, nfs8e3 = the same with beta 3. With beta 1.5 the mean over all self-teachers moves the choice less often than the one block does (changed the choice at 33-36% of steps against 41-43%), so a difference could be the scale and not the information; with beta 3 the push for an action is beta * (share of self-teachers naming it) * r, equal to the one block's at a share of 1/3. 19:40: nfs8w = the same f with the |r|-weighted mean (beta 1.5, as nf46w of round 2), so that EMA and the weighted mean are both measured on this f; the weighted mean does not count how many self-teachers name an action, which the mean over all and EMA do.",
   "episodes": 25,
   "max_steps": 50,
   "task_id": {
@@ -30,6 +30,12 @@
       "variant": "relp2",
       "extra": "--accum ema --lam 0.5 --eps 0",
       "what": "F2, only what the attempt went on from (8 steps); proposed, EMA (lambda 0.5, beta 1.5)"
+    },
+    "nfs8w": {
+      "env": "NC19 T4 JR_F=recs8",
+      "variant": "relp2",
+      "extra": "--accum action_wmean --eps 0",
+      "what": "F2, only what the attempt went on from (8 steps); proposed, |r|-weighted mean (beta 1.5)"
     },
     "nfs8st": {
       "env": "NC19 T4 JR_F=recs8 JR_STALL=1",
@@ -113,6 +119,18 @@
         },
         {
           "arm": "nfs8a3",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8002
+        },
+        {
+          "arm": "nfs8w",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8002
+        },
+        {
+          "arm": "nfs8w",
           "stream": 2,
           "game": "zork1",
           "port": 8002
