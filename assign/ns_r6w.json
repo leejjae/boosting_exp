@@ -1,6 +1,6 @@
 {
   "set": "r6w",
-  "what": "Jericho without the game's score, round 6, one more aggregation rule on the f of round 6: nfsfw = recs4f (as nfsfa, nfsfa3, nfsfe of assign/ns_r6.json) with the |r|-weighted mean of the self-teachers (the rule of nf46w in round 2 and nfs8w in round 4), beta 1.5. Round 6 had the mean (silent = 0) at beta 1.5 and 3 and the EMA, but not this rule. Its baselines are nfsfst (assign/ns_r6.json) and nfsfsc (assign/ns_r6c.json). NS=assign/ns_r6w.json bash tools/ns.sh <server> ...  coord/BOARD.md section 6, 12/26 23:47.",
+  "what": "Jericho without the game's score, round 6, one more aggregation rule on the f of round 6: nfsfw = recs4f (as nfsfa, nfsfa3, nfsfe of assign/ns_r6.json) with the |r|-weighted mean of the self-teachers (the rule of nf46w in round 2 and nfs8w in round 4), beta 1.5. Round 6 had the mean (silent = 0) at beta 1.5 and 3 and the EMA, but not this rule. Its baselines are nfsfst (assign/ns_r6.json) and nfsfsc (assign/ns_r6c.json). NS=assign/ns_r6w.json bash tools/ns.sh <server> ...  coord/BOARD.md section 6, 12/26 23:47. 12/27 05:35 KST: lists shortened (coord/queue, R10 / A11): the streams taken out were stopped with `prune`, their saved episodes stay.",
   "episodes": 25,
   "max_steps": 50,
   "task_id": {
@@ -28,20 +28,7 @@
   },
   "servers": {
     "r4090": {
-      "streams": [
-        {
-          "arm": "nfsfw",
-          "stream": 3,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "nfsfw",
-          "stream": 2,
-          "game": "zork1",
-          "port": 8000
-        }
-      ]
+      "streams": []
     }
   }
 }

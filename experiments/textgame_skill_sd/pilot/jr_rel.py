@@ -305,6 +305,9 @@ RENV = bool(os.environ.get('JR_RENV'))
 # score messages are removed from every reply, no score facts, the final score is not shown), every self-teacher has weight 1,
 # and no rule reads the number.  This is the setting "the environment's reward is in the privileged information f only".
 FPTS = bool(os.environ.get('JR_FPTS'))
+# JR_FRESET=1 (12/27; gate probe g11, then the arms of assign/ns_n2.json): the legend of every block of f says that an attempt
+# starts again from the beginning (f_build.RESET).  Nothing else changes.  A saved episode carries counters['f_reset'].
+FRESET = bool(os.environ.get('JR_FRESET'))
 # JR_NOSIL=1 (12/27): the formula without its one addition (the silence rule).  A self-teacher that is called (its f names at
 # least one of the candidates at the current place) gives its log ratio for EVERY candidate, also for one its f does not
 # name.  Whether f says something about a candidate is then left to the self-teacher that reads it: a record of "look in
@@ -403,10 +406,14 @@ if FKIND:
     from record_teacher import refuses  # noqa: E402
     assert FKIND in fb.KINDS, FKIND
     fb.POINTS = FPTS
+    fb.RESET = FRESET
+    if FRESET:
+        print('JR_FRESET: the legend of a block of f says that every attempt starts again from the beginning', flush=True)
     if FPTS:
         print('JR_FPTS: a record line of f says by how much the game\'s score changed there in that attempt ("(score +N)"); '
               'pi_1 reads nothing of the score', flush=True)
 assert not FPTS or (FKIND and not RENV and not NOMEM), 'JR_FPTS is for JR_F (not with JR_RENV, whose reference block has no such mark; not with JR_NOMEM)'
+assert not FRESET or (FKIND and not RENV and not NOMEM), 'JR_FRESET is for JR_F (not with JR_RENV, whose reference block has no such sentence; not with JR_NOMEM)'
 
 SPLIT = 'TASK:\n1. Analyze progress'
 
@@ -858,6 +865,8 @@ class RelAgent(TextSkillAgent):
         keys, js = [norm(c) for c in candidates], sorted(self.frecs)
         if FPTS:
             self.counters.setdefault('n_fpts_marks', 0)
+        if FRESET:
+            self.counters['f_reset'] = 1        # the setting of the stream, readable from its saved episodes (check_formula.py)
         if STALL:       # one self-teacher, one block of all attempts, argmax log q (beta 1, eps 0); it speaks about every candidate
             assert RAW and self.eps == 0.0 and (STALLP or self.beta == 1.0)
             v = None

@@ -26,6 +26,8 @@ What is checked, for every block kind and at every place of every made-up attemp
      exactly the block's lines about that action at the current place - one per record (reply, end mark and score mark as
      in text()), "NOT ACCEPTED" on the refused ones, one line for an action on the list of what was not done - and nothing
      under a candidate the block does not write for this place.
+  11 RESET (jr_rel.py JR_FRESET=1, gate probe g11): the block is the block without it plus the one sentence of the legend,
+     once; text_many() too.
 """
 import random
 import re
@@ -86,7 +88,7 @@ def lines_of(v):
 
 def main(seed=0, cases=120):
     rng = random.Random(seed)
-    n_views = n_marks = n_left_out = n_many = n_front = n_ref = n_pts = n_al = 0
+    n_views = n_marks = n_left_out = n_many = n_front = n_ref = n_pts = n_al = n_reset = 0
     for case in range(cases):
         k = rng.randint(1, 7)
         eps = {j: (attempt(rng, rng.randint(3, 30)), rng.random() < 0.6) for j in range(1, k + 1)}
@@ -142,6 +144,11 @@ def main(seed=0, cases=120):
                     want_pts = sorted(f" (score {r['pts']:+g})" for _, r in lines_of(v) if r['pts'])
                     assert sorted(PTS.findall(tp)) == want_pts, (kind, j)
                     n_pts += len(want_pts)
+                fb.RESET = True                                                                                       # 11
+                tr = fb.text(v, here, j)
+                fb.RESET = False
+                assert bool(tr) == bool(t) and (not t or (tr.count(fb.LEGEND_RESET) == 1 and tr.replace(fb.LEGEND_RESET, '', 1) == t)), 'RESET changed more than its sentence'
+                n_reset += bool(t)
                 cands = sorted({r['action'] for _, r in lines_of(v)} | {a for _, acts in v['untried'] for a in acts})[:6] + ['wave flag', 'north by northwest']   # 10
                 for pts_on in (False, True):
                     fb.POINTS = pts_on
@@ -246,6 +253,10 @@ def main(seed=0, cases=120):
             fb.POINTS = False
             many = fb.text_many(own, here, 10 ** 9)
             assert many_p[1:] == many[1:] and PTS.sub('', many_p[0].replace(fb.LEGEND_PTS, '', 1)) == many[0], 'text_many with POINTS'
+            fb.RESET = True                                                                                           # 11
+            many_r = fb.text_many(own, here, 10 ** 9)
+            fb.RESET = False
+            assert many_r[1:] == many[1:] and many_r[0].replace(fb.LEGEND_RESET, '', 1) == many[0] and (not many[0] or many_r[0].count(fb.LEGEND_RESET) == 1), 'text_many with RESET'
             for budget in (10 ** 9, 600, 0):
                 block, n, m = fb.text_many(own, here, budget)
                 n_many += 1
@@ -262,11 +273,11 @@ def main(seed=0, cases=120):
                 size = lambda j: len(f'ATTEMPT {j}:\n') + len(bodies[j]) - len(fb.HEAD_ONE[0].format(j=j, here=here) + fb.LEGEND) - len(fb.TAIL)  # noqa: E731
                 assert n == 1 or sum(size(j) for j in had[-n:]) <= budget, 'more than the budget was written'
                 assert n == m or sum(size(j) for j in had[-n - 1:]) > budget, 'one more attempt would have fit'
-    assert n_marks and n_left_out and n_front and n_ref and n_pts and n_al, 'the made-up attempts never exercised the end of an attempt or the points'
+    assert n_marks and n_left_out and n_front and n_ref and n_pts and n_al and n_reset, 'the made-up attempts never exercised the end of an attempt or the points'
     print(f'ok: {cases} cases, {n_views} blocks of {len(fb.KINDS)} kinds, {n_marks} end marks, '
           f'{n_left_out} records left out by recs8 / recs4 / recs4f at the current place, {n_front} blocks of one attempt with a list of '
           f'what no attempt did, {n_many} concatenated blocks, {n_ref} reference blocks (nothing the environment returned), '
-          f'{n_pts} score marks with POINTS, {n_al} lines under candidates (aligned)')
+          f'{n_pts} score marks with POINTS, {n_al} lines under candidates (aligned), {n_reset} blocks with RESET')
 
 
 if __name__ == '__main__':

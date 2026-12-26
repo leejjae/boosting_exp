@@ -15,7 +15,8 @@ and prints how often the memory spoke and changed the choice.  Exit code 1 if an
 
 The line of a stream also says how many of the log ratios the silence rule set to 0 (jr_rel.py JR_NOSIL=1: none).
 A stream run with jr_rel.py JR_FPTS=1 is another setting: its f writes "(score +N)" on the record lines (f_build.POINTS).
-Its episodes carry counters['n_fpts_marks'], and the line of the stream then says so.  A-D are checked as for any stream
+Its episodes carry counters['n_fpts_marks'], and the line of the stream then says so.  A stream of jr_rel.py JR_FRESET=1 (one more
+sentence in the legend of every block) carries counters['f_reset'] in every episode, and its line says so too.  A-D are checked as for any stream
 (D: the replies pi_1 reads and the weights hold nothing of the score).
 """
 import glob
@@ -55,6 +56,7 @@ def check(root, tag, game):
     files = sorted(glob.glob(f'{root}/jericho/{tag}/{game}/results/task_{TID[game]:04d}_run_*.json'))
     c = dict(episodes=len(files), steps=0, spoke=0, changed=0, proposal=0, A=0, B=0, C=0, D=0, calls=0, ratios=0, silenced=0)
     pts = None      # JR_FPTS: the marks "(score +N)" in the blocks that were scored
+    reset = 0       # JR_FRESET: episodes whose blocks said that an attempt starts again from the beginning
     bad = []
     rule = beta = eps = None
     for f in files:
@@ -62,6 +64,7 @@ def check(root, tag, game):
         rule, beta, eps = d['accum'], d['beta'], d['eps']
         if 'n_fpts_marks' in (d.get('counters') or {}):
             pts = (pts or 0) + d['counters']['n_fpts_marks']
+        reset += bool((d.get('counters') or {}).get('f_reset'))
         for x in d.get('skills') or []:
             if 'score' in (x.get('text') or '').lower():
                 c['D'] += 1
@@ -110,7 +113,8 @@ def check(root, tag, game):
           f"self-teacher calls {c['calls']} (log ratios set to 0 by the silence rule: {100 * c['silenced'] / max(c['ratios'], 1):.0f}%) | memory spoke at {100 * c['spoke'] / st:.0f}% of steps, changed the choice at "
           f"{100 * c['changed'] / st:.0f}%, a self-teacher proposal executed at {100 * c['proposal'] / st:.0f}% | "
           f"violations A {c['A']} B {c['B']} C {c['C']} D {c['D']}"
-          + ('' if pts is None else f" | SETTING: f writes where the game's score changed (JR_FPTS; {pts} marks in the blocks scored)"))
+          + ('' if pts is None else f" | SETTING: f writes where the game's score changed (JR_FPTS; {pts} marks in the blocks scored)")
+          + (f" | SETTING: the legend of f says that an attempt starts again (JR_FRESET; {reset} of {c['episodes']} episodes)" if reset else ''))
     for b in bad[:6]:
         print('   ', b)
     return not (c['A'] or c['B'] or c['C'] or c['D'])

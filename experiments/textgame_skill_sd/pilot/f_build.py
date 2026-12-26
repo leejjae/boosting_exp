@@ -54,6 +54,13 @@ A line states what was done and what came back.  Nothing says that an action is 
                  this for one block of raw records; coord/BOARD.md, 12/26 "reward of the form log q' - log q").  A
                  reference block is not an f of its own: view() of a reference kind is the view of its kind.
 
+RESET (jr_rel.py JR_FRESET=1, 12/27; gate probe g11, then the arms of assign/ns_n2.json): one more sentence in the legend of a block, "Every
+attempt starts again from the beginning: nothing that an earlier attempt did has happened in the current attempt."  A fact
+about the setting (every benchmark here restarts the task for each attempt), no word about any action.  Why: a self-teacher
+whose block holds the record of an action raises that same action less than a rewording of it (Library, the +5 action of
+the Second Floor Stacks: log ratio +1.16 for the wording it recorded, +2.31 for the other one; coord/BOARD.md 12/27), as if
+the record were something already done.  With RESET off every block is the block as before.
+
 POINTS (jr_rel.py JR_FPTS=1, 12/27; off for every stream of the setting without the game's score): a record line also says
 by how much the game's score changed when that action was done at that place in that attempt: "(score +5)", "(score -10)".
 The number is the environment's own reward of the saved steps, written as text and nothing else: no weight, no order and
@@ -91,8 +98,13 @@ LEGEND_PTS = ('A line ends with "(score +N)" or "(score -N)" when doing that the
               'in that attempt.\n')
 
 
+RESET = False       # jr_rel.py JR_FRESET=1 sets it (12/27; gate probe g11, then assign/ns_n2.json): the legend says that an attempt starts again
+LEGEND_RESET = ('Every attempt starts again from the beginning: nothing that an earlier attempt did has happened in the current '
+                'attempt.\n')
+
+
 def legend():
-    return LEGEND + (LEGEND_PTS if POINTS else '')
+    return LEGEND + (LEGEND_RESET if RESET else '') + (LEGEND_PTS if POINTS else '')
 
 
 HEAD_END = ('DONE IN THE LAST STEPS OF ATTEMPT {j}, WHICH THE ENVIRONMENT ENDED BEFORE THE STEP LIMIT:',
