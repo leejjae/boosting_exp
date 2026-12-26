@@ -77,7 +77,7 @@ def lines_of(v):
 
 def main(seed=0, cases=120):
     rng = random.Random(seed)
-    n_views = n_marks = n_left_out = n_many = n_front = 0
+    n_views = n_marks = n_left_out = n_many = n_front = n_ref = 0
     for case in range(cases):
         k = rng.randint(1, 7)
         eps = {j: (attempt(rng, rng.randint(3, 30)), rng.random() < 0.6) for j in range(1, k + 1)}
@@ -170,6 +170,28 @@ def main(seed=0, cases=120):
                             f'"{fb.cut(r["end_reply"], fb.LAST_CHARS)}"' for r in v['ends']}
                 assert all(ln in allowed for ln in body), [ln for ln in body if ln not in allowed][:2]
             assert not BANNED.search(' '.join(fb.HEADS + fb.HEAD_END + (fb.HEAD_ONE[0], fb.HEAD_ALL[0], fb.LEGEND, fb.TAIL, fb.HEAD_MANY)))
+            twin = next((k_ for k_, b_ in fb.REF.items() if b_ == kind), None)                                         # 8
+            if twin:    # the reference block f°: the same records, nothing of what the environment returned
+                for j, v in views:
+                    src = merged if j is None else recs[j]
+                    v0 = fb.view(src, twin, here, done, visited, routes, 8, first, ended=ended, valid_now=valid_now, done_any=by_any)
+                    assert v0['ref'] and not v['ref'] and all(v0[x] == v[x] for x in ('lists', 'untried', 'named', 'ends', 'endl', 'kind'))
+                    t0, rows = fb.text(v0, here, j), lines_of(v)
+                    assert bool(t0) == bool(rows), 'a reference block exactly when the block has a record'
+                    n_ref += bool(t0)
+                    if not t0:
+                        continue
+                    pre = fb.HEAD_REF[j is None].format(j=j, here=here) + fb.LEGEND_REF
+                    assert t0.startswith(pre) and t0.endswith(fb.TAIL)
+                    body0 = t0[len(pre):len(t0) - len(fb.TAIL)].split('\n')
+                    names = [f"- {w} | {r['action']}" for w, r in rows]
+                    assert sorted(ln for ln in body0 if ln.startswith('- ')) == sorted(names), 'the same actions at the same places, once each'
+                    assert all(ln in set(names) | set(fb.HEADS_REF) | {''} for ln in body0), [ln for ln in body0 if ln not in names][:2]
+                    old = body0[body0.index(fb.HEADS_REF[1]) + 1:] if fb.HEADS_REF[1] in body0 else []
+                    assert sorted(ln for ln in old if ln) == sorted(f"- {w} | {r['action']}" for w, r in rows if (r['place'], r['key']) in done and r['place'] == here)
+                    assert not any(x in t0 for x in ('ACCEPTED', 'LISTED BY THE ENVIRONMENT', 'ended', '(no reply)')), 'something the environment returned'
+                    assert not any(r['reply'] and fb.cut(r['reply'], fb.REPLY_CHARS) in t0 for _, r in rows if len(r['reply']) > 12), 'a reply on the reference block'
+            assert not BANNED.search(' '.join(fb.HEADS_REF + fb.HEAD_REF + (fb.LEGEND_REF,)))
             if went_on == 8:          # monotone: what recs8 writes at a place, recs4 writes too
                 for j in sorted(recs):
                     a = fb.view(recs[j], 'recs8', here, set(), set(), {}, 8, first)
@@ -194,10 +216,10 @@ def main(seed=0, cases=120):
                 size = lambda j: len(f'ATTEMPT {j}:\n') + len(bodies[j]) - len(fb.HEAD_ONE[0].format(j=j, here=here) + fb.LEGEND) - len(fb.TAIL)  # noqa: E731
                 assert n == 1 or sum(size(j) for j in had[-n:]) <= budget, 'more than the budget was written'
                 assert n == m or sum(size(j) for j in had[-n - 1:]) > budget, 'one more attempt would have fit'
-    assert n_marks and n_left_out and n_front, 'the made-up attempts never exercised the end of an attempt'
+    assert n_marks and n_left_out and n_front and n_ref, 'the made-up attempts never exercised the end of an attempt'
     print(f'ok: {cases} cases, {n_views} blocks of {len(fb.KINDS)} kinds, {n_marks} end marks, '
           f'{n_left_out} records left out by recs8 / recs4 / recs4f at the current place, {n_front} blocks of one attempt with a list of '
-          f'what no attempt did, {n_many} concatenated blocks')
+          f'what no attempt did, {n_many} concatenated blocks, {n_ref} reference blocks (nothing the environment returned)')
 
 
 if __name__ == '__main__':

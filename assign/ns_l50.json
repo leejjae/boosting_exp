@@ -1,0 +1,65 @@
+{
+  "set": "l50",
+  "what": "Jericho without the game's score, Library, 50 episodes: the proposed method against the self-teacher baseline the user proposed on 12/26 22:10 (every attempt's block in one context, first in first out when the context is full). In Library the concatenation passes 40,000 characters from about attempt 25, so this is where first-in-first-out acts. f = recallg; on Library no attempt is ended by the environment, so the blocks of recallg and recs4f are the same text (checked offline on 13,350 blocks, 12/26 22:25), and one block of recallg reads as recall, so the merged-table baseline nf46st of assign/ns_f50.json belongs to the same f. NS=assign/ns_l50.json bash tools/ns.sh <server> ...  coord/BOARD.md section 6, 12/26.",
+  "episodes": 50,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfga": {
+      "env": "NC19 T4 JR_F=recallg JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "F4 + F6 (not done by any attempt); proposed, mean over all self-teachers with a block here, silent = 0 (beta 1.5)"
+    },
+    "nfgsc": {
+      "env": "NC19 T4 JR_F=recallg JR_STALL=1 JR_STCAT=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F4 + F6 (not done by any attempt); self-teacher baseline: every attempt's block in one context, first in first out, argmax log q"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfga",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfgsc",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfga",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfgsc",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}

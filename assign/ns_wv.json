@@ -1,0 +1,77 @@
+{
+  "set": "wv",
+  "what": "Short closed-loop check of the reward form log q_j - log q_j\u00b0 (JR_RENV; coord/BOARD.md section 6, 12/26 'reward of the form log q' - log q'). NOT full streams: every stream starts from the first 14 saved attempts of an existing Zork1 stream (copied result files: stream 2 from ns_r2 nf46a_s2, streams 3 and 4 from ns_f50 nf46m_s3 / nf46m_s4) and plays attempts 15-20 only. Two arms from the same histories with the same seeds: nfga = today's reward (log q_j - log p), nfgv3 = the new form, beta 3. NS=assign/ns_wv.json bash tools/ns.sh s5090 ...",
+  "episodes": 20,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfga": {
+      "env": "NC19 T4 JR_F=recallg JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "F4 + F6 (not done by any attempt); proposed, mean over all self-teachers with a block here, silent = 0 (beta 1.5)"
+    },
+    "nfgv3": {
+      "env": "NC19 T4 JR_F=recallg JR_WUNI=1 JR_RENV=1",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 3",
+      "what": "F4 + F6 (not done by any attempt); reward log q_j - log q_j\u00b0 (reference block: the same actions, nothing the environment returned), mean over all self-teachers, silent = 0, beta 3"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfga",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgv3",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfga",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgv3",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfga",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgv3",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}

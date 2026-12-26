@@ -291,6 +291,14 @@ STCAT = bool(os.environ.get('JR_STCAT'))
 # the current place and 0 for every other candidate (as every self-teacher), and the action is argmax log p + beta r with the
 # arm's beta (--beta in the arm's extra).  JR_STALL alone stays argmax log q: no silence, beta 1.
 STALLP = bool(os.environ.get('JR_STALLP'))
+# JR_RENV=1 (12/26, with JR_F; per attempt, or the one block with JR_STALL=1 JR_STALLP=1; not with JR_STCAT): the reward of a
+# self-teacher is not log q_j - log p but log q_j - log q_j°.  q_j° reads the reference block of block j (f_build.text_ref): the same
+# actions at the same places, nothing of what the environment returned.  What the bare mention of an action does is in both
+# and cancels; what stays is what the environment showed in attempt j (specification_env_reward.md had this for one block of
+# raw records).  A block without a record (only the list of what was listed as possible) has no reference: q_j° = p.
+# Silence, the aggregation and beta are the arm's.  Saved per step: r_full = log q_j - log q_j° (before silence),
+# r_p = log q_j - log p (the reward without JR_RENV), r_ref = log q_j° - log p (what the mention alone does).
+RENV = bool(os.environ.get('JR_RENV'))
 STCAT_CHARS = int(os.environ.get('JR_STCAT_CHARS', '40000'))   # about 10k tokens (4.0 characters a token); the rest of the scoring prompt is 2-3k of 16k
 THREADS = int(os.environ.get('JR_THREADS') or (8 if GATE else 1))   # JR_F: the scoring calls of one step that are in flight together
 VCACHE = os.environ.get('JR_VALID_CACHE')   # older runs did not save the game's list of possible actions per step: re-read from the engine, kept here
@@ -339,6 +347,9 @@ assert not STCAT or (STALL and FKIND), 'JR_STCAT is for JR_F with JR_STALL'
 assert not STALLP or (STALL and FKIND and not STCAT), 'JR_STALLP is for JR_F with JR_STALL, without JR_STCAT'
 if STALLP:
     print('JR_STALLP: the one block is the only self-teacher of the proposed rule (silent about what it does not name; beta from --beta, not 1)', flush=True)
+assert not RENV or (FKIND and not STCAT and not NOMEM and (STALLP or not STALL)), 'JR_RENV is for JR_F: per attempt, or JR_STALL with JR_STALLP'
+if RENV:
+    print('JR_RENV: r_j = log q_j - log q_j°; q_j° reads the same actions without anything the environment returned (f_build.text_ref)', flush=True)
 if STCAT:
     print(f'JR_STCAT: the one block is the attempts\' own blocks one after another, not merged (the latest first, up to {STCAT_CHARS} characters)', flush=True)
 sys.argv = ['run_text.py', '--bench', 'jericho', '--task_ids', ids, '--port', port, '--out', out, *BASE, *extra]
@@ -812,6 +823,7 @@ class RelAgent(TextSkillAgent):
         routes = routes_from(self.skeletons, s)
         self.visited.add(s)
         self._r_raw, self._r_full, self._own, self._open_here = {}, {}, {}, None
+        self._r_p, self._r_ref = {}, {}
         keys, js = [norm(c) for c in candidates], sorted(self.frecs)
         if STALL:       # one self-teacher, one block of all attempts, argmax log q (beta 1, eps 0); it speaks about every candidate
             assert RAW and self.eps == 0.0 and (STALLP or self.beta == 1.0)
@@ -832,6 +844,12 @@ class RelAgent(TextSkillAgent):
             lq = self.score(sys_prompt, context, candidates, block=block)
             self.counters['n_teacher_calls'] += 1
             r = [q - p_ for q, p_ in zip(lq, log_p)]
+            if RENV:        # against the reference block: the same actions, nothing of what the environment returned
+                ref = fb.text_ref(v, s, None)
+                lq0 = self.score(sys_prompt, context, candidates, block=ref) if ref else list(log_p)
+                self.counters['n_ref_calls'] = self.counters.get('n_ref_calls', 0) + bool(ref)
+                self._r_p[str(js[-1])], self._r_ref[str(js[-1])] = r, [q - p_ for q, p_ in zip(lq0, log_p)]
+                r = [q - q0 for q, q0 in zip(lq, lq0)]
             if STALLP:      # as every self-teacher of the proposed rule: silent about a candidate its block does not name here
                 self._r_full[str(js[-1])] = r
                 r = [x if k_ in v['named'] else 0.0 for x, k_ in zip(r, keys)]
@@ -841,17 +859,28 @@ class RelAgent(TextSkillAgent):
             v = self.f_view(self.frecs[j], s, routes, ROUTE_MAX)
             speak = [k_ in v['named'] for k_ in keys]
             if any(speak):          # else block j names none of the candidates: silent, not called
-                ask.append((j, speak, fb.text(v, s, j)))
+                ask.append((j, speak, fb.text(v, s, j), fb.text_ref(v, s, j) if RENV else ''))
         if ask and os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
             print(f'--- JR_F self-teacher {ask[-1][0]} block, step {len(self.trace)} ---\n{ask[-1][2]}---', flush=True)
-        lqs = dict(zip((j for j, _, _ in ask), self.score_many(sys_prompt, context, candidates, [b for _, _, b in ask])))
+            if RENV:
+                print(f'--- JR_RENV its reference block ---\n{ask[-1][3]}---', flush=True)
+        refs = [(j, b0) for j, _, _, b0 in ask if b0]       # JR_RENV: one more call per block that holds a record
+        out_ = self.score_many(sys_prompt, context, candidates, [b for _, _, b, _ in ask] + [b0 for _, b0 in refs])
+        lqs = dict(zip((j for j, _, _, _ in ask), out_))
+        lq0s = dict(zip((j for j, _ in refs), out_[len(ask):]))
         self.counters['n_teacher_calls'] += len(ask)
-        said = {j: sp for j, sp, _ in ask}
+        if RENV:
+            self.counters['n_ref_calls'] = self.counters.get('n_ref_calls', 0) + len(refs)
+        said = {j: sp for j, sp, _, _ in ask}
         for j in js:
             if j not in lqs:
                 ratios.append((j, None))
                 continue
             r = [q - p_ for q, p_ in zip(lqs[j], log_p)]
+            if RENV:
+                lq0 = lq0s.get(j, log_p)
+                self._r_p[str(j)], self._r_ref[str(j)] = r, [q - p_ for q, p_ in zip(lq0, log_p)]
+                r = [q - q0 for q, q0 in zip(lqs[j], lq0)]
             self._r_full[str(j)] = r
             r = [x if sp else 0.0 for x, sp in zip(r, said[j])]
             r_all[j] = r
@@ -1233,6 +1262,9 @@ class RelAgent(TextSkillAgent):
             self.trace[-1]['r_raw'] = self._r_raw
         if INF and getattr(self, '_r_full', None):
             self.trace[-1]['r_full'] = self._r_full
+        if RENV and getattr(self, '_r_p', None):
+            self.trace[-1]['r_p'], self.trace[-1]['r_ref'] = self._r_p, self._r_ref
+        self._r_p, self._r_ref = {}, {}
         if LOCAL and getattr(self, '_own', None):
             self.trace[-1]['own'] = self._own
         if SREC and getattr(self, '_open_here', None) is not None:
@@ -1530,7 +1562,7 @@ if GATE:
     GATE_FROM = int(os.environ.get('JR_GATE_FROM', '0'))       # score only from this step on; negative: the last -n steps of the episode
     GATE_FROM = GATE_FROM if GATE_FROM >= 0 else max(0, len(GATE_EP['steps']) + GATE_FROM)
     GATE_ENV = {}
-    assert all(k_ in fb.KINDS for k_ in GATE_KINDS), GATE_KINDS
+    assert all(k_ in fb.KINDS or k_ in fb.REF for k_ in GATE_KINDS), GATE_KINDS      # fb.REF: reference blocks (responses not shown)
     _make_env_gate = run_text.make_env
 
     def make_env_gate(plan, task, seed, roms=None):

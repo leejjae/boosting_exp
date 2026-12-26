@@ -46,6 +46,14 @@ A line states what was done and what came back.  Nothing says that an action is 
                  Why (coord/BOARD.md, 12/26 21:25): without the list of what was not done, 5 of 16 streams stayed at the
                  places of their first attempts (0 of 16 with recall).
 
+  recallg0, recs4f0, recall0   the REFERENCE block f° of recallg / recs4f / recall (REF): the same records, that is the same
+                 actions at the same places in the same order, WITHOUT anything the environment returned: no reply, no
+                 accepted / not accepted, no word about the end of an attempt, and not the list of what the environment
+                 listed as possible.  For a reward of the form log q(a|s,f) - log q(a|s,f°): what the environment showed,
+                 without what the bare mention of an action does (specification_env_reward.md, GUIDE_ER.md of 12/23 had
+                 this for one block of raw records; coord/BOARD.md, 12/26 "reward of the form log q' - log q").  A
+                 reference block is not an f of its own: view() of a reference kind is the view of its kind.
+
 view() returns the lines and the set of actions the block speaks about at the current place (`named`): a self-teacher
 is silent (r = 0) about every other candidate.
 """
@@ -59,6 +67,7 @@ SURVIVED = {'recs8': 8, 'recs4': 4, 'recs4f': 4}    # a record is written only i
 WITH_END = ('recend', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recallg')
 WITH_FRONT = ('recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recallg', 'recs4f')
 FRONT_ANY = ('recallg', 'recs4f')      # the list of what was not done: not done by any earlier attempt (the others: by the block's attempt)
+REF = {'recallg0': 'recallg', 'recs4f0': 'recs4f', 'recall0': 'recall'}    # reference block f° -> the kind whose records it names
 END_LIST = ('recallE', 'recallE8')
 END_STEPS = {'recall8': 8, 'recallA': 10 ** 9, 'recallE8': 8}   # how far before the end the distance is written (other kinds: the last stay)
 REPLY_CHARS, LAST_CHARS = 200, 400    # a reply in a line; the last reply of an attempt the environment ended
@@ -74,6 +83,11 @@ LEGEND = ('Each line: where you were | what you did | what the environment retur
 HEAD_END = ('DONE IN THE LAST STEPS OF ATTEMPT {j}, WHICH THE ENVIRONMENT ENDED BEFORE THE STEP LIMIT:',
             'DONE IN THE LAST STEPS OF AN EARLIER ATTEMPT THAT THE ENVIRONMENT ENDED BEFORE THE STEP LIMIT:')
 TAIL = '\nUse these records when choosing the action.\n\n'
+HEAD_REF = ('WHAT YOU DID IN ATTEMPT {j} AT THIS TASK. What the environment returned is not shown. You are now at [{here}].\n',
+            'WHAT YOU DID IN YOUR EARLIER ATTEMPTS AT THIS TASK. What the environment returned is not shown. You are now at [{here}].\n')
+LEGEND_REF = ('Each line: where you were | what you did. "here" is your current location; '
+              '"[<place>: <moves> from here]" is another place with the known way to it from your current location.\n')
+HEADS_REF = ('NOT DONE YET IN THE CURRENT ATTEMPT:', 'ALREADY DONE IN THE CURRENT ATTEMPT:')
 
 
 def one_line(text):
@@ -135,7 +149,8 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
     done_any    {(place, action)} of every earlier attempt (kinds of FRONT_ANY: what any attempt did is not on the list
                 of what was not done)
     -> dict(lists=[todo, did, no] of (where, record), untried=[(where, [actions])], named={actions}, ends=[records])"""
-    assert kind in KINDS, kind
+    assert kind in KINDS or kind in REF, kind
+    ref, kind = kind in REF, REF.get(kind, kind)    # a reference block: the view of its kind, written by text_ref()
     assert kind not in FRONT_ANY or done_any is not None, 'this kind needs what every earlier attempt did'
     with_end, with_front = kind in WITH_END, kind in WITH_FRONT
     by_any = done_any if kind in FRONT_ANY else ()
@@ -203,11 +218,13 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
     ends = [r for rs in lists + [endl] for r in rs if end_dist(r, kind) is not None] if with_end else []
     return dict(lists=[[(where(r['place']), r) for r in rs] for rs in lists],
                 untried=[(where(p), acts) for p, acts in untried], named=named, ends=ends, kind=kind,
-                endl=[(where(r['place']), r) for r in endl])
+                endl=[(where(r['place']), r) for r in endl], ref=ref, done_here={a for p, a in done if p == here})
 
 
 def text(v, here, j=None):
     """The block ('' = nothing to say).  j = the attempt of a self-teacher, None = the one block of all attempts."""
+    if v.get('ref'):
+        return text_ref(v, here, j)
     head, whose = HEAD_ONE if j is not None else HEAD_ALL
     if v['kind'] in FRONT_ANY:
         whose = HEAD_ALL[1]
@@ -233,6 +250,20 @@ def text(v, here, j=None):
     last = ''.join(f'The last thing the environment returned in attempt {t}, before it ended that attempt: "{cut(x, LAST_CHARS)}"\n'
                    for t, x in last[-3:])
     return head.format(j=j, here=here) + LEGEND + '\n'.join(body) + '\n' + last + TAIL
+
+
+def text_ref(v, here, j=None):
+    """The reference block f° of a block (REF): its records without anything the environment returned.  The same actions at
+    the same places in the same order; the only grouping is whether the current attempt has done the action here already,
+    which the environment of attempt j did not show.  '' when the block has no record (a block that holds only the list
+    of what was listed as possible has no reference: the self-teacher that reads f° is then the policy without memory)."""
+    rows = [(w, r) for rs in v['lists'] + [v.get('endl') or []] for w, r in rs]
+    old = [r['place'] == here and r['key'] in v['done_here'] for _, r in rows]
+    groups = ([f"- {w} | {r['action']}" for (w, r), o in zip(rows, old) if not o], [f"- {w} | {r['action']}" for (w, r), o in zip(rows, old) if o])
+    body = [x for h, ls in zip(HEADS_REF, groups) if ls for x in [h] + ls]
+    if not body:
+        return ''
+    return HEAD_REF[j is None].format(j=j, here=here) + LEGEND_REF + '\n'.join(body) + '\n' + TAIL
 
 
 HEAD_MANY = 'WHAT THE ENVIRONMENT DID IN YOUR EARLIER ATTEMPTS AT THIS TASK, attempt by attempt. You are now at [{here}].\n'
