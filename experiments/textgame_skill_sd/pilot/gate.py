@@ -11,6 +11,10 @@ choice the right way on steps that were already played?
         the streams (the replayed ones and any other stream of the same games): their saved steps give the map of the
         game (place, action -> place) and the places where points were gained, for the label "toward".
 
+        --kinds takes a form after a kind: <kind>+a (the block, and the records also under the candidates), <kind>+o (under
+        the candidates only), <kind>+m (12/27: the attempts' own blocks one after another, the one block of JR_STCAT; its
+        log ratios are the row's [<kind>+m]['one'], with attempts_in / attempts_had = how many attempts fit the budget).
+
 <stream results dir> = .../jericho/<tag>/<game>/results of a no-score stream (the flags of NC19 are used for the replay).
 The label of a candidate (what the environment did with it) is read from the engine and from the saved score; it is used
 by `show` only and reaches no prompt.

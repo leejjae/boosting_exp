@@ -954,8 +954,16 @@ class RelAgent(TextSkillAgent):
                    new_place=s not in {x['state_key'] for x in GATE_EP['steps'][:t]}, n_attempts=len(self.frecs))
         if t % GATE_EVERY == GATE_PHASE and t >= GATE_FROM and self.frecs:
             keys, routes, want = [norm(c) for c in candidates], routes_from(self.skeletons, s), []
+            many_n = {}
             for kind_ in GATE_KINDS:    # '<kind>+a': the block, and the records also under the candidates; '<kind>+o': under the candidates only
                 kind, _, mode = kind_.partition('+')
+                if mode == 'm':         # '<kind>+m': the attempts' own blocks one after another, as the one block of JR_STCAT (one call)
+                    views = [(j, self.f_view(self.frecs[j], s, routes, ROUTE_MAX, kind=kind)) for j in sorted(self.frecs)]
+                    b, n_in, n_had = fb.text_many(views, s, STCAT_CHARS)
+                    if b:
+                        want.append((kind_, None, [any(k_ in v['named'] for _, v in views) for k_ in keys], (b, None)))
+                        many_n[kind_] = (n_in, n_had)
+                    continue
                 for j in sorted(self.frecs):
                     v = self.f_view(self.frecs[j], s, routes, ROUTE_MAX, kind=kind)
                     speak = [k_ in v['named'] for k_ in keys]
@@ -975,6 +983,8 @@ class RelAgent(TextSkillAgent):
             row.update(log_p=log_p, label=gate_labels(candidates, info), n_calls=len(blocks))
             for kind in GATE_KINDS:
                 row[kind] = dict(r={}, speak={}, chars={})
+            for kind, (n_in, n_had) in many_n.items():
+                row[kind].update(attempts_in=n_in, attempts_had=n_had)
             for kind, j, speak, b in want:
                 r = [q - p_ for q, p_ in zip(lq[b], log_p)]
                 if j is None:
@@ -1612,7 +1622,7 @@ if GATE:
     GATE_FROM = int(os.environ.get('JR_GATE_FROM', '0'))       # score only from this step on; negative: the last -n steps of the episode
     GATE_FROM = GATE_FROM if GATE_FROM >= 0 else max(0, len(GATE_EP['steps']) + GATE_FROM)
     GATE_ENV = {}
-    assert all(k_.partition('+')[0] in fb.KINDS or k_ in fb.REF for k_ in GATE_KINDS) and all(k_.partition('+')[2] in ('', 'a', 'o') for k_ in GATE_KINDS), GATE_KINDS     # fb.REF: reference blocks (responses not shown); '+a' / '+o': fb.aligned()
+    assert all(k_.partition('+')[0] in fb.KINDS or k_ in fb.REF for k_ in GATE_KINDS) and all(k_.partition('+')[2] in ('', 'a', 'o', 'm') for k_ in GATE_KINDS), GATE_KINDS     # fb.REF: reference blocks (responses not shown); '+a' / '+o': fb.aligned()
     _make_env_gate = run_text.make_env
 
     def make_env_gate(plan, task, seed, roms=None):
