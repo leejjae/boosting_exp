@@ -1,0 +1,96 @@
+{
+  "set": "r2",
+  "what": "Jericho without the game's score, round 2: the aggregation of the per-attempt self-teachers. Same f as the finalists of round 1 (pilot/f_build.py kind recall), same candidates; only the rule that turns the r_j into R differs: nf46e = EMA (R_0 = 0, lambda 0.5), nf46w = |r|-weighted mean (the repo's action_wmean); both beta 1.5. Compared with nf46m (mean) and nf46st (one block) of round 1. NS=assign/ns_r2.json bash tools/ns.sh <server> ...",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nf46e": {
+      "env": "NC19 T4 JR_F=recall",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "F4 + F6; proposed, EMA (lambda 0.5, beta 1.5)"
+    },
+    "nf46w": {
+      "env": "NC19 T4 JR_F=recall",
+      "variant": "relp2",
+      "extra": "--accum action_wmean --eps 0",
+      "what": "F4 + F6; proposed, |r|-weighted mean (beta 1.5)"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nf46e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46e",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46w",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nf46w",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": [
+        {
+          "arm": "nf46e",
+          "stream": 1,
+          "game": "library",
+          "port": 8002
+        },
+        {
+          "arm": "nf46e",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nf46w",
+          "stream": 1,
+          "game": "library",
+          "port": 8002
+        },
+        {
+          "arm": "nf46w",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "r4090": {
+      "streams": []
+    }
+  }
+}

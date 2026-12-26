@@ -30,6 +30,9 @@ def aggregate(rule, rs, eps, n, lam=0.5):
         for r in rs:
             out = [(1 - lam) * x + lam * y for x, y in zip(out, r)]
         return out
+    if rule == 'action_wmean':      # |r|-weighted mean over the self-teachers that speak about the candidate (no eps)
+        den = [sum(abs(r[a]) for r in rs) for a in range(n)]
+        return [sum(abs(r[a]) * r[a] for r in rs) / den[a] if den[a] else 0.0 for a in range(n)]
     out = []
     for a in range(n):
         v = [r[a] for r in rs if abs(r[a]) > eps]
