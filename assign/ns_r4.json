@@ -122,13 +122,13 @@
     "r4090": {
       "streams": [
         {
-          "arm": "nfs8a",
+          "arm": "nfs8e3",
           "stream": 3,
           "game": "zork1",
           "port": 8000
         },
         {
-          "arm": "nfs8e",
+          "arm": "nfs8a3",
           "stream": 3,
           "game": "zork1",
           "port": 8000
