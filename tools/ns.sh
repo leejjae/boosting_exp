@@ -19,6 +19,8 @@ RUNS=$REPO/experiments/textgame_skill_sd/runs/ns_$SET/$SERVER      # the --out o
 SMOKE=$REPO/experiments/textgame_skill_sd/runs/smoke_ns/$SERVER
 LOGS=logs/ns_$SET; mkdir -p "$LOGS/pids"
 CARRY_N=$("$PY" -c "import json, os; print(json.load(open(os.environ['NS'])).get('carry_n', 0))")
+# the one-line name of the setting in a pack; a file may give its own ("setting"), e.g. the sets whose f says where the score changed
+SETTING=$("$PY" -c "import json, os; print(json.load(open(os.environ['NS'])).get('setting', 'Jericho without the game\'s score, formula + silence only'))")
 say() { echo "[$(date -u -d '+9 hours' '+%F %T') KST] $*"; }
 # one line per stream: name|tag|game|task id|variant|port|episodes|max steps|env ...|extra ...   (env and extra hold spaces)
 streams() {
@@ -138,14 +140,14 @@ pack)
   T=results/ns_${SET}_jer__$SERVER
   tar -czf "$T.tar.gz" --exclude=pids -C "$RUNS/.." "$SERVER" -C "$REPO" "$LOGS" || { say "tar failed, not packed"; exit 1; }
   { echo "packed_kst: $(date -u -d '+9 hours' '+%F %T')"; echo "server: $SERVER"; echo "host: $(hostname)"; echo "git: $(git rev-parse HEAD)"
-    echo "setting: Jericho without the game's score, formula + silence only (GUIDE_NS.md, $NS set $SET)"
+    echo "setting: $SETTING (GUIDE_NS.md, $NS set $SET)"
     bash tools/ns.sh "$SERVER" status | sed 's/^\[[^]]*\] //'; tail -n 1 "$LOGS/formula.txt"
     nvidia-smi --query-gpu=name --format=csv,noheader | sort | uniq -c
     for p in $(ports); do curl -sf "localhost:$p/v1/models" | "$PY" -c "import json,sys; d=json.load(sys.stdin)['data'][0]; print('llm :$p', d['id'], 'max_model_len', d.get('max_model_len'))" 2> /dev/null; done
   } > "$T.ENV.txt"
   ls -la "$T".*
   git add "$T.tar.gz" "$T.ENV.txt" &&
-    git commit -q -m "Jericho without the game's score, formula + silence only (set $SET; GUIDE_NS.md) results: $SERVER" -- "$T.tar.gz" "$T.ENV.txt" &&
+    git commit -q -m "$SETTING (set $SET; GUIDE_NS.md) results: $SERVER" -- "$T.tar.gz" "$T.ENV.txt" &&
     say "committed; now: bash tools/sync.sh push" || { say "commit failed: the two files of $T are on disk, not committed"; exit 1; } ;;
 *) echo "unknown phase $PHASE" >&2; exit 2 ;;
 esac

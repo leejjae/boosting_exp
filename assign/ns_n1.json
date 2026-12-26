@@ -1,0 +1,60 @@
+{
+  "set": "n1",
+  "setting": "Jericho without the game's score, the formula without the silence rule",
+  "what": "Pilot n1 (12/27 KST): the proposed arm of the final comparison (assign/ns_fin.json, nfga: f = recallg, mean of r_j over the self-teachers that are called, beta 1.5) WITHOUT the silence rule (jr_rel.py JR_NOSIL=1): a self-teacher that is called gives its log ratio for every candidate, also for one its f does not name by the same words. Why: on Library the silence rule sets about half of the log ratios to 0 (ns_fin nfga_s4 48%, nfga_s5 51%), and among them the ones of another wording of a recorded action (the record is 'look in books', the candidate 'look in stacks': r_full +3.6 .. +6.9, used as 0). On the saved steps of six proposed-arm streams per game the rule without silence picks a known scoring action more often than the rule of nfga (Library 419 vs 344 steps, Zork1 395 vs 362; steps that usually end the attempt 86 vs 86). nfgan differs from nfga by this switch only; stream k has the seeds of nfga / nfgsc stream k (Library s4, s5 are on s5090 in ns_fin; Zork1 s1 in ns_r6 on s5090, s2 on r4090). 25 episodes; if it holds, the final table gets this arm at 50 episodes.",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfgan": {
+      "env": "NC19 T4 JR_F=recallg JR_WUNI=1 JR_NOSIL=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "F4 + F6 (not done by any attempt); proposed, mean over the self-teachers called (beta 1.5), no silence rule"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfgan",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfgan",
+          "stream": 5,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfgan",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgan",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}

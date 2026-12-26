@@ -299,6 +299,20 @@ STALLP = bool(os.environ.get('JR_STALLP'))
 # Silence, the aggregation and beta are the arm's.  Saved per step: r_full = log q_j - log q_j° (before silence),
 # r_p = log q_j - log p (the reward without JR_RENV), r_ref = log q_j° - log p (what the mention alone does).
 RENV = bool(os.environ.get('JR_RENV'))
+# JR_FPTS=1 (12/27): the records of f say where the game's score changed.  A record line of f_build.py ends with "(score +5)"
+# when doing that action at that place changed the score in that attempt (the environment's own reward of the saved steps,
+# as text; f_build.POINTS).  Nothing else changes: pi_1 still reads nothing of the score (JR_NOSCORE stays on: the game's own
+# score messages are removed from every reply, no score facts, the final score is not shown), every self-teacher has weight 1,
+# and no rule reads the number.  This is the setting "the environment's reward is in the privileged information f only".
+FPTS = bool(os.environ.get('JR_FPTS'))
+# JR_NOSIL=1 (12/27): the formula without its one addition (the silence rule).  A self-teacher that is called (its f names at
+# least one of the candidates at the current place) gives its log ratio for EVERY candidate, also for one its f does not
+# name.  Whether f says something about a candidate is then left to the self-teacher that reads it: a record of "look in
+# books" speaks about the candidate "look in stacks", and the string test of the silence rule set that log ratio to 0
+# (library, ns_fin nfga_s4: r_full +3.6 .. +6.9 for the wording that was not recorded).  Who is called, the aggregation
+# and beta are the arm's; saved r = r_full.
+NOSIL = bool(os.environ.get('JR_NOSIL'))
+F_PTS = re.compile(r' \(score [+-]\d+\)')    # a mark of f_build.text(); counted per episode as counters['n_fpts_marks'], so a saved episode shows its setting
 STCAT_CHARS = int(os.environ.get('JR_STCAT_CHARS', '40000'))   # about 10k tokens (4.0 characters a token); the rest of the scoring prompt is 2-3k of 16k
 THREADS = int(os.environ.get('JR_THREADS') or (8 if GATE else 1))   # JR_F: the scoring calls of one step that are in flight together
 VCACHE = os.environ.get('JR_VALID_CACHE')   # older runs did not save the game's list of possible actions per step: re-read from the engine, kept here
@@ -348,6 +362,9 @@ assert not STALLP or (STALL and FKIND and not STCAT), 'JR_STALLP is for JR_F wit
 if STALLP:
     print('JR_STALLP: the one block is the only self-teacher of the proposed rule (silent about what it does not name; beta from --beta, not 1)', flush=True)
 assert not RENV or (FKIND and not STCAT and not NOMEM and (STALLP or not STALL)), 'JR_RENV is for JR_F: per attempt, or JR_STALL with JR_STALLP'
+assert not NOSIL or (FKIND and not STALL and not NOMEM and not RENV), 'JR_NOSIL is for JR_F, one self-teacher per attempt'
+if NOSIL:
+    print('JR_NOSIL: no silence rule - a self-teacher that is called gives its log ratio for every candidate', flush=True)
 if RENV:
     print('JR_RENV: r_j = log q_j - log q_j°; q_j° reads the same actions without anything the environment returned (f_build.text_ref)', flush=True)
 if STCAT:
@@ -385,6 +402,11 @@ if FKIND:
     import f_build as fb  # noqa: E402
     from record_teacher import refuses  # noqa: E402
     assert FKIND in fb.KINDS, FKIND
+    fb.POINTS = FPTS
+    if FPTS:
+        print('JR_FPTS: a record line of f says by how much the game\'s score changed there in that attempt ("(score +N)"); '
+              'pi_1 reads nothing of the score', flush=True)
+assert not FPTS or (FKIND and not RENV and not NOMEM), 'JR_FPTS is for JR_F (not with JR_RENV, whose reference block has no such mark; not with JR_NOMEM)'
 
 SPLIT = 'TASK:\n1. Analyze progress'
 
@@ -778,6 +800,15 @@ class RelAgent(TextSkillAgent):
         with ThreadPoolExecutor(max_workers=THREADS) as ex:
             return list(ex.map(lambda b: self.score(sys_prompt, context, candidates, block=b), blocks))
 
+    def score_jobs(self, sys_prompt, context, candidates, jobs):
+        """JR_GATE: one scoring call per (block, the candidates as written); None = the candidates as they are."""
+        one = lambda bc: self.score(sys_prompt, context, list(bc[1]) if bc[1] else candidates, block=bc[0])  # noqa: E731
+        if THREADS <= 1 or len(jobs) <= 1:
+            return [one(x) for x in jobs]
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=THREADS) as ex:
+            return list(ex.map(one, jobs))
+
     def f_propose(self, candidates, raw, sys_prompt):
         """JR_F: the self-teacher's own PM options, proposed from the one block of all attempts within JR_PD moves."""
         if not self.fall:
@@ -825,6 +856,8 @@ class RelAgent(TextSkillAgent):
         self._r_raw, self._r_full, self._own, self._open_here = {}, {}, {}, None
         self._r_p, self._r_ref = {}, {}
         keys, js = [norm(c) for c in candidates], sorted(self.frecs)
+        if FPTS:
+            self.counters.setdefault('n_fpts_marks', 0)
         if STALL:       # one self-teacher, one block of all attempts, argmax log q (beta 1, eps 0); it speaks about every candidate
             assert RAW and self.eps == 0.0 and (STALLP or self.beta == 1.0)
             v = None
@@ -841,6 +874,8 @@ class RelAgent(TextSkillAgent):
             self.counters['n_stall_chars_max'] = max(self.counters.get('n_stall_chars_max', 0), len(block))
             if os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
                 print(f'--- JR_F JR_STALL block, step {len(self.trace)} ---\n{block}---', flush=True)
+            if FPTS:
+                self.counters['n_fpts_marks'] += len(F_PTS.findall(block))
             lq = self.score(sys_prompt, context, candidates, block=block)
             self.counters['n_teacher_calls'] += 1
             r = [q - p_ for q, p_ in zip(lq, log_p)]
@@ -864,6 +899,8 @@ class RelAgent(TextSkillAgent):
             print(f'--- JR_F self-teacher {ask[-1][0]} block, step {len(self.trace)} ---\n{ask[-1][2]}---', flush=True)
             if RENV:
                 print(f'--- JR_RENV its reference block ---\n{ask[-1][3]}---', flush=True)
+        if FPTS:
+            self.counters['n_fpts_marks'] += sum(len(F_PTS.findall(b)) for _, _, b, _ in ask)
         refs = [(j, b0) for j, _, _, b0 in ask if b0]       # JR_RENV: one more call per block that holds a record
         out_ = self.score_many(sys_prompt, context, candidates, [b for _, _, b, _ in ask] + [b0 for _, b0 in refs])
         lqs = dict(zip((j for j, _, _, _ in ask), out_))
@@ -882,7 +919,8 @@ class RelAgent(TextSkillAgent):
                 self._r_p[str(j)], self._r_ref[str(j)] = r, [q - p_ for q, p_ in zip(lq0, log_p)]
                 r = [q - q0 for q, q0 in zip(lqs[j], lq0)]
             self._r_full[str(j)] = r
-            r = [x if sp else 0.0 for x, sp in zip(r, said[j])]
+            if not NOSIL:
+                r = [x if sp else 0.0 for x, sp in zip(r, said[j])]
             r_all[j] = r
             ratios.append((j, r))
         return ratios, r_all, []
@@ -907,30 +945,33 @@ class RelAgent(TextSkillAgent):
                    new_place=s not in {x['state_key'] for x in GATE_EP['steps'][:t]}, n_attempts=len(self.frecs))
         if t % GATE_EVERY == GATE_PHASE and t >= GATE_FROM and self.frecs:
             keys, routes, want = [norm(c) for c in candidates], routes_from(self.skeletons, s), []
-            for kind in GATE_KINDS:
+            for kind_ in GATE_KINDS:    # '<kind>+a': the block, and the records also under the candidates; '<kind>+o': under the candidates only
+                kind, _, mode = kind_.partition('+')
                 for j in sorted(self.frecs):
                     v = self.f_view(self.frecs[j], s, routes, ROUTE_MAX, kind=kind)
                     speak = [k_ in v['named'] for k_ in keys]
                     if any(speak):
                         fb.check(v, self.executed, s)
-                        want.append((kind, j, speak, fb.text(v, s, j)))
+                        want.append((kind_, j, speak, (fb.aligned_head(v, s, j) if mode == 'o' else fb.text(v, s, j),
+                                                      tuple(fb.aligned(v, s, candidates, j)) if mode else None)))
                 v = self.f_view(self.fall, s, routes, ROUTE_MAX, kind=kind, max_lines=POOL_MAX)
                 b = fb.text(v, s, None)
                 if b:
-                    want.append((kind, None, [k_ in v['named'] for k_ in keys], b))
-            blocks = [''] + sorted({b for _, _, _, b in want})      # one scoring call per different block text; '' = no memory
-            lq = dict(zip(blocks, self.score_many(sys_prompt, context, candidates, blocks)))
+                    want.append((kind_, None, [k_ in v['named'] for k_ in keys], (fb.aligned_head(v, s) if mode == 'o' else b,
+                                                                                   tuple(fb.aligned(v, s, candidates)) if mode else None)))
+            blocks = [('', None)] + sorted({b for _, _, _, b in want}, key=str)   # one scoring call per different text; '' = no memory
+            lq = dict(zip(blocks, self.score_jobs(sys_prompt, context, candidates, blocks)))
             self.counters['n_teacher_calls'] += len(blocks) - 1
-            log_p = lq['']
+            log_p = lq[('', None)]
             row.update(log_p=log_p, label=gate_labels(candidates, info), n_calls=len(blocks))
             for kind in GATE_KINDS:
                 row[kind] = dict(r={}, speak={}, chars={})
             for kind, j, speak, b in want:
                 r = [q - p_ for q, p_ in zip(lq[b], log_p)]
                 if j is None:
-                    row[kind].update(one=r, one_speak=speak, one_chars=len(b))
+                    row[kind].update(one=r, one_speak=speak, one_chars=len(b[0]) + sum(len(c) for c in b[1] or ()))
                 else:
-                    row[kind]['r'][j], row[kind]['speak'][j], row[kind]['chars'][j] = r, speak, len(b)
+                    row[kind]['r'][j], row[kind]['speak'][j], row[kind]['chars'][j] = r, speak, len(b[0]) + sum(len(c) for c in b[1] or ())
         with open(GATE_OUT, 'a') as f_:
             f_.write(json.dumps(row) + '\n')
         n = len(candidates)      # the trace entry of a played step, with the saved choice
@@ -1562,7 +1603,7 @@ if GATE:
     GATE_FROM = int(os.environ.get('JR_GATE_FROM', '0'))       # score only from this step on; negative: the last -n steps of the episode
     GATE_FROM = GATE_FROM if GATE_FROM >= 0 else max(0, len(GATE_EP['steps']) + GATE_FROM)
     GATE_ENV = {}
-    assert all(k_ in fb.KINDS or k_ in fb.REF for k_ in GATE_KINDS), GATE_KINDS      # fb.REF: reference blocks (responses not shown)
+    assert all(k_.partition('+')[0] in fb.KINDS or k_ in fb.REF for k_ in GATE_KINDS) and all(k_.partition('+')[2] in ('', 'a', 'o') for k_ in GATE_KINDS), GATE_KINDS     # fb.REF: reference blocks (responses not shown); '+a' / '+o': fb.aligned()
     _make_env_gate = run_text.make_env
 
     def make_env_gate(plan, task, seed, roms=None):

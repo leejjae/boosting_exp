@@ -54,6 +54,12 @@ A line states what was done and what came back.  Nothing says that an action is 
                  this for one block of raw records; coord/BOARD.md, 12/26 "reward of the form log q' - log q").  A
                  reference block is not an f of its own: view() of a reference kind is the view of its kind.
 
+POINTS (jr_rel.py JR_FPTS=1, 12/27; off for every stream of the setting without the game's score): a record line also says
+by how much the game's score changed when that action was done at that place in that attempt: "(score +5)", "(score -10)".
+The number is the environment's own reward of the saved steps, written as text and nothing else: no weight, no order and
+no selection is made from it, and a line without a change of the score reads exactly as before.  pi_1 reads nothing of the
+score either way; this is hindsight in f only ("where the points were gained", coord/BOARD.md 12/27).
+
 view() returns the lines and the set of actions the block speaks about at the current place (`named`): a self-teacher
 is silent (r = 0) about every other candidate.
 """
@@ -80,6 +86,15 @@ HEAD_ALL = ('WHAT THE ENVIRONMENT DID IN YOUR EARLIER ATTEMPTS AT THIS TASK (for
             'it was done). You are now at [{here}].\n', 'in any earlier attempt')
 LEGEND = ('Each line: where you were | what you did | what the environment returned. "here" is your current location; '
           '"[<place>: <moves> from here]" is another place with the known way to it from your current location.\n')
+POINTS = False      # jr_rel.py JR_FPTS=1 sets it: a record line says by how much the game's score changed (module docstring)
+LEGEND_PTS = ('A line ends with "(score +N)" or "(score -N)" when doing that there changed the score of the game by N points '
+              'in that attempt.\n')
+
+
+def legend():
+    return LEGEND + (LEGEND_PTS if POINTS else '')
+
+
 HEAD_END = ('DONE IN THE LAST STEPS OF ATTEMPT {j}, WHICH THE ENVIRONMENT ENDED BEFORE THE STEP LIMIT:',
             'DONE IN THE LAST STEPS OF AN EARLIER ATTEMPT THAT THE ENVIRONMENT ENDED BEFORE THE STEP LIMIT:')
 TAIL = '\nUse these records when choosing the action.\n\n'
@@ -115,6 +130,11 @@ def records_of(steps, ended, trial=None, valid=None, loc=lambda place: place):
                         accepted=changed or not refuses(s.get('next_observation'), s['action']),
                         changed=changed, moved=moved, to=to, end=bool(ended) and i == n - 1,
                         valid=None if v is None else sorted({norm(x) for x in v})))
+    pts = {}           # POINTS: what a (place, action) did to the game's score in this attempt, all the times it was done
+    for s, r in zip(steps, out):
+        pts[(r['place'], r['key'])] = pts.get((r['place'], r['key']), 0) + (s.get('reward') or 0)
+    for r in out:
+        r['pts'] = pts[(r['place'], r['key'])]
     k = n - 1          # the last stay of an attempt the game ended: back to the step that led to the place of the end
     if n and ended:
         while k > 0 and loc(out[k - 1]['place']) == loc(out[-1]['place']):
@@ -232,6 +252,8 @@ def text(v, here, j=None):
 
     def line(w, r):
         t = f"- {w} | {r['action']} | {cut(r['reply'], REPLY_CHARS) or '(no reply)'}"
+        if POINTS and r.get('pts'):
+            t += f" (score {r['pts']:+g})"
         n = end_dist(r, v['kind']) if with_end else None
         if n is not None:
             t += (f" (after this the environment ended attempt {r['trial']})" if n == 0 else
@@ -249,7 +271,7 @@ def text(v, here, j=None):
     last = sorted({(r['trial'], r['end_reply']) for r in v['ends']})
     last = ''.join(f'The last thing the environment returned in attempt {t}, before it ended that attempt: "{cut(x, LAST_CHARS)}"\n'
                    for t, x in last[-3:])
-    return head.format(j=j, here=here) + LEGEND + '\n'.join(body) + '\n' + last + TAIL
+    return head.format(j=j, here=here) + legend() + '\n'.join(body) + '\n' + last + TAIL
 
 
 def text_ref(v, here, j=None):
@@ -266,6 +288,44 @@ def text_ref(v, here, j=None):
     return HEAD_REF[j is None].format(j=j, here=here) + LEGEND_REF + '\n'.join(body) + '\n' + TAIL
 
 
+# ---- the records under the candidates (gate probe g10, 12/27; no stream uses it) ---------------------------------------
+# The scoring call lists the candidates; aligned() writes, under each candidate, what the view's records say about that
+# action AT THE CURRENT PLACE: the same reply, score mark and end mark as its line in text().  A candidate the view has no
+# record for at this place is left as it is (the self-teacher is silent about it by `named`, as before).  aligned_head()
+# is the block of the form in which the records are written under the candidates only.
+ALIGN_TAGS = ('', ' (already done in the current attempt)', ', NOT ACCEPTED')
+ALIGN_FRONT = '   listed by the environment as possible here, and not done here {whose}'
+ALIGN_HEAD = ('Under a candidate action below: what the environment returned when you did that action at your current location '
+              '{whose}. "NOT ACCEPTED": the environment did not accept the action.\n')
+
+
+def aligned(v, here, candidates, j=None):
+    whose = (HEAD_ALL if j is None or v['kind'] in FRONT_ANY else HEAD_ONE)[1].format(j=j)
+    with_end, notes = v['kind'] in WITH_END, {}
+    for w, r in [x for rs in v['lists'] for x in rs] + list(v.get('endl') or []):
+        if w != 'here':
+            continue
+        tag = ALIGN_TAGS[2 if not r['accepted'] else 1 if r['key'] in v['done_here'] else 0]   # the list its line is on in text()
+        t = f"   in attempt {r['trial']} here{tag}: {cut(r['reply'], REPLY_CHARS) or '(no reply)'}"
+        if POINTS and r.get('pts'):
+            t += f" (score {r['pts']:+g})"
+        n = end_dist(r, v['kind']) if with_end else None
+        if n is not None:
+            t += (f" (after this the environment ended attempt {r['trial']})" if n == 0 else
+                  f" (the environment ended attempt {r['trial']} {n} step{'s' if n > 1 else ''} after this)")
+        notes.setdefault(r['key'], []).append(t)
+    for w, acts in v['untried']:
+        if w == 'here':
+            for a in acts:
+                notes.setdefault(a, []).append(ALIGN_FRONT.format(whose=whose))
+    return [c + ''.join('\n' + t for t in notes.get(norm(c), ())) for c in candidates]
+
+
+def aligned_head(v, here, j=None):
+    head, whose = HEAD_ONE if j is not None else HEAD_ALL
+    return head.format(j=j, here=here) + ALIGN_HEAD.format(whose=whose.format(j=j)) + (LEGEND_PTS if POINTS else '') + TAIL
+
+
 HEAD_MANY = 'WHAT THE ENVIRONMENT DID IN YOUR EARLIER ATTEMPTS AT THIS TASK, attempt by attempt. You are now at [{here}].\n'
 
 
@@ -279,7 +339,7 @@ def text_many(items, here, budget):
     for j, v in items:
         t = text(v, here, j)
         if t:
-            pre = HEAD_ONE[0].format(j=j, here=here) + LEGEND
+            pre = HEAD_ONE[0].format(j=j, here=here) + legend()
             assert t.startswith(pre) and t.endswith(TAIL), 'text() changed its frame'
             bodies.append(f'ATTEMPT {j}:\n' + t[len(pre):len(t) - len(TAIL)])
     if not bodies:
@@ -289,7 +349,7 @@ def text_many(items, here, budget):
         if n and used + len(b) > budget:
             break
         n, used = n + 1, used + len(b)
-    return HEAD_MANY.format(here=here) + LEGEND + '\n'.join(bodies[-n:]) + TAIL, n, len(bodies)
+    return HEAD_MANY.format(here=here) + legend() + '\n'.join(bodies[-n:]) + TAIL, n, len(bodies)
 
 
 def check(v, done, here):

@@ -12,6 +12,11 @@
      scores = log p + beta R, and the executed action is argmax scores
   D  nothing of the game's score: the word "score" in no reply, no fact
 and prints how often the memory spoke and changed the choice.  Exit code 1 if any of A-D fails.
+
+The line of a stream also says how many of the log ratios the silence rule set to 0 (jr_rel.py JR_NOSIL=1: none).
+A stream run with jr_rel.py JR_FPTS=1 is another setting: its f writes "(score +N)" on the record lines (f_build.POINTS).
+Its episodes carry counters['n_fpts_marks'], and the line of the stream then says so.  A-D are checked as for any stream
+(D: the replies pi_1 reads and the weights hold nothing of the score).
 """
 import glob
 import json
@@ -48,12 +53,15 @@ def aggregate(rule, rs, eps, n, lam=0.5):
 
 def check(root, tag, game):
     files = sorted(glob.glob(f'{root}/jericho/{tag}/{game}/results/task_{TID[game]:04d}_run_*.json'))
-    c = dict(episodes=len(files), steps=0, spoke=0, changed=0, proposal=0, A=0, B=0, C=0, D=0, calls=0)
+    c = dict(episodes=len(files), steps=0, spoke=0, changed=0, proposal=0, A=0, B=0, C=0, D=0, calls=0, ratios=0, silenced=0)
+    pts = None      # JR_FPTS: the marks "(score +N)" in the blocks that were scored
     bad = []
     rule = beta = eps = None
     for f in files:
         d = json.load(open(f))
         rule, beta, eps = d['accum'], d['beta'], d['eps']
+        if 'n_fpts_marks' in (d.get('counters') or {}):
+            pts = (pts or 0) + d['counters']['n_fpts_marks']
         for x in d.get('skills') or []:
             if 'score' in (x.get('text') or '').lower():
                 c['D'] += 1
@@ -75,6 +83,9 @@ def check(root, tag, game):
                 if j in full and any(x != 0.0 and abs(x - y) > 1e-9 for x, y in zip(v, full[j])):
                     c['B'] += 1
                     bad.append(('B', f[-11:], i, j))
+                if j in full:       # how much the silence rule set to 0 (a stream of jr_rel.py JR_NOSIL=1: nothing)
+                    c['ratios'] += len(v)
+                    c['silenced'] += sum(x == 0.0 and y != 0.0 for x, y in zip(v, full[j]))
             if rule == 'score_w':       # weighted mean over the self-teachers that were called; here every weight must be 1
                 w = d.get('teacher_weights') or {}
                 if any(w.get(j) != 1.0 for j in r):
@@ -96,9 +107,10 @@ def check(root, tag, game):
             c['proposal'] += s['candidates'][s['chosen']] in (s.get('injected') or [])
     st = max(c['steps'], 1)
     print(f"{tag} {game}: {c['episodes']} episodes, {c['steps']} steps, rule {rule} beta {beta} eps {eps} | "
-          f"self-teacher calls {c['calls']} | memory spoke at {100 * c['spoke'] / st:.0f}% of steps, changed the choice at "
+          f"self-teacher calls {c['calls']} (log ratios set to 0 by the silence rule: {100 * c['silenced'] / max(c['ratios'], 1):.0f}%) | memory spoke at {100 * c['spoke'] / st:.0f}% of steps, changed the choice at "
           f"{100 * c['changed'] / st:.0f}%, a self-teacher proposal executed at {100 * c['proposal'] / st:.0f}% | "
-          f"violations A {c['A']} B {c['B']} C {c['C']} D {c['D']}")
+          f"violations A {c['A']} B {c['B']} C {c['C']} D {c['D']}"
+          + ('' if pts is None else f" | SETTING: f writes where the game's score changed (JR_FPTS; {pts} marks in the blocks scored)"))
     for b in bad[:6]:
         print('   ', b)
     return not (c['A'] or c['B'] or c['C'] or c['D'])

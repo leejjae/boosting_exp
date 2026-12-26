@@ -19,6 +19,13 @@ What is checked, for every block kind and at every place of every made-up attemp
   7  every line of a block is one of: a list heading, "where | action | the environment's reply" of a record on that list
      (with the distance to an end where the kind writes it), a line of listed actions, the environment's last reply.
      The fixed frame holds no word that rates an action.
+  9  POINTS (jr_rel.py JR_FPTS=1): the block is the block without it, plus one sentence of the legend and "(score +N)" on
+     exactly the lines whose (place, action) changed the made-up score in that attempt, with that attempt's sum; a block
+     without such a line differs by the legend only; text_many() keeps its frame.
+  10 aligned() (gate probe g10): the candidates come back in order, each with its own text first; under a candidate stand
+     exactly the block's lines about that action at the current place - one per record (reply, end mark and score mark as
+     in text()), "NOT ACCEPTED" on the refused ones, one line for an action on the list of what was not done - and nothing
+     under a candidate the block does not write for this place.
 """
 import random
 import re
@@ -36,6 +43,7 @@ MOVES = {('Hall', 'down'): 'Cellar', ('Cellar', 'up'): 'Hall', ('Hall', 'up'): '
          ('Hall', 'east'): 'Yard', ('Yard', 'west'): 'Hall', ('Yard', 'north'): 'Shed', ('Shed', 'south'): 'Yard'}
 IN_PLACE = ['open box', 'take lamp', 'turn on lamp', 'push rug', 'read note', 'drop lamp', 'wave lamp']
 REFUSED = "You can't do that."      # record_teacher.refuses() reads this as a refusal
+PTS = re.compile(r' \(score [+-]\d+\)')
 BANNED = re.compile(r'\b(good|bad|better|worse|best|worst|should|must not|avoid|mistake|correct|wrong|danger\w*|safe\w*|'
                     r'recommend\w*|useful|useless|helpful|harmful)\b', re.I)
 
@@ -53,7 +61,8 @@ def attempt(rng, n):
             nxt, reply, change = place, REFUSED, False
         else:
             nxt, reply, change = place, f'Done: {a} ({i}).', rng.random() < 0.6
-        steps.append(dict(state_key=place, action=a, next_observation=reply, world_change=change, valid=valid))
+        steps.append(dict(state_key=place, action=a, next_observation=reply, world_change=change, valid=valid,
+                          reward=5 if reply != REFUSED and (i * 7 + len(a)) % 6 == 0 else 0))     # made-up points (no draw from rng)
         place = nxt
     return steps
 
@@ -77,13 +86,17 @@ def lines_of(v):
 
 def main(seed=0, cases=120):
     rng = random.Random(seed)
-    n_views = n_marks = n_left_out = n_many = n_front = n_ref = 0
+    n_views = n_marks = n_left_out = n_many = n_front = n_ref = n_pts = n_al = 0
     for case in range(cases):
         k = rng.randint(1, 7)
         eps = {j: (attempt(rng, rng.randint(3, 30)), rng.random() < 0.6) for j in range(1, k + 1)}
+        for st, en in eps.values():              # an attempt the environment ended loses points at its last step
+            if en:
+                st[-1]['reward'] = -10
         recs = {j: fb.records_of(st, en, trial=j) for j, (st, en) in eps.items()}
         for j, (st, en) in eps.items():          # records_of
             r = recs[j]
+            assert all(x['pts'] == sum(s_['reward'] for s_, y in zip(st, r) if (y['place'], y['key']) == (x['place'], x['key'])) for x in r)
             assert [x['i'] for x in r] == list(range(len(st)))
             assert all(('to_end' in x) == en for x in r), 'to_end is set exactly on an attempt the environment ended'
             assert all(x['to_end'] == len(st) - 1 - x['i'] for x in r if en)
@@ -120,6 +133,34 @@ def main(seed=0, cases=120):
                     assert not any((r['place'], r['key']) in ended for _, r in lines_of(v)), 'an ending step is written'  # 3
                 t = fb.text(v, here, j)
                 assert bool(t) == bool(lines_of(v) or v['untried'])
+                fb.POINTS = True                                                                                      # 9
+                tp = fb.text(v, here, j)
+                fb.POINTS = False
+                assert bool(tp) == bool(t)
+                if t:
+                    assert tp.count(fb.LEGEND_PTS) == 1 and PTS.sub('', tp.replace(fb.LEGEND_PTS, '', 1)) == t, 'POINTS changed more than the marks'
+                    want_pts = sorted(f" (score {r['pts']:+g})" for _, r in lines_of(v) if r['pts'])
+                    assert sorted(PTS.findall(tp)) == want_pts, (kind, j)
+                    n_pts += len(want_pts)
+                cands = sorted({r['action'] for _, r in lines_of(v)} | {a for _, acts in v['untried'] for a in acts})[:6] + ['wave flag', 'north by northwest']   # 10
+                for pts_on in (False, True):
+                    fb.POINTS = pts_on
+                    al, full_t = fb.aligned(v, here, cands, j), fb.text(v, here, j)
+                    fb.POINTS = False
+                    assert len(al) == len(cands) and all(x.split('\n')[0] == c for x, c in zip(al, cands))
+                    for x, c in zip(al, cands):
+                        under = x.split('\n')[1:]
+                        rows = [(w, r) for w, r in lines_of(v) if w == 'here' and r['key'] == norm(c)]
+                        listed = any(w == 'here' and norm(c) in acts for w, acts in v['untried'])
+                        assert len(under) == len(rows) + listed, (kind, j, c, under)
+                        for (w, r), u in zip(rows, under):
+                            assert u.startswith(f"   in attempt {r['trial']} here") and (', NOT ACCEPTED: ' in u) == (not r['accepted'])
+                            line = next(ln for ln in full_t.split('\n') if ln.startswith(f"- here | {r['action']} | "))
+                            assert u.split(': ', 1)[1] == line.split(' | ', 2)[2], 'the words under a candidate differ from its line in the block'
+                        assert not BANNED.search(' '.join(under)), under
+                        n_al += len(under)
+                    assert not (rows_far := [x for x in al if '[' in x.split('\n', 1)[-1] and ' from here]' in x]), rows_far
+                assert fb.aligned_head(v, here, j).endswith(fb.TAIL) and not BANNED.search(fb.aligned_head(v, here, j))
                 marks = len(re.findall(r'the environment ended attempt \d+', t))
                 if kind in fb.WITH_END:
                     assert marks == sum(fb.end_dist(r, kind) is not None for _, r in lines_of(v)), (kind, marks)      # 5
@@ -169,7 +210,7 @@ def main(seed=0, cases=120):
                 allowed |= {f'The last thing the environment returned in attempt {r["trial"]}, before it ended that attempt: '
                             f'"{fb.cut(r["end_reply"], fb.LAST_CHARS)}"' for r in v['ends']}
                 assert all(ln in allowed for ln in body), [ln for ln in body if ln not in allowed][:2]
-            assert not BANNED.search(' '.join(fb.HEADS + fb.HEAD_END + (fb.HEAD_ONE[0], fb.HEAD_ALL[0], fb.LEGEND, fb.TAIL, fb.HEAD_MANY)))
+            assert not BANNED.search(' '.join(fb.HEADS + fb.HEAD_END + (fb.HEAD_ONE[0], fb.HEAD_ALL[0], fb.LEGEND, fb.LEGEND_PTS, fb.TAIL, fb.HEAD_MANY)))
             twin = next((k_ for k_, b_ in fb.REF.items() if b_ == kind), None)                                         # 8
             if twin:    # the reference block f°: the same records, nothing of what the environment returned
                 for j, v in views:
@@ -200,6 +241,11 @@ def main(seed=0, cases=120):
             own = [(j, v) for j, v in views if j is not None]                                                         # 6
             bodies = {j: fb.text(v, here, j) for j, v in own}
             had = [j for j, _ in own if bodies[j]]
+            fb.POINTS = True                                                                                          # 9
+            many_p = fb.text_many(own, here, 10 ** 9)
+            fb.POINTS = False
+            many = fb.text_many(own, here, 10 ** 9)
+            assert many_p[1:] == many[1:] and PTS.sub('', many_p[0].replace(fb.LEGEND_PTS, '', 1)) == many[0], 'text_many with POINTS'
             for budget in (10 ** 9, 600, 0):
                 block, n, m = fb.text_many(own, here, budget)
                 n_many += 1
@@ -216,10 +262,11 @@ def main(seed=0, cases=120):
                 size = lambda j: len(f'ATTEMPT {j}:\n') + len(bodies[j]) - len(fb.HEAD_ONE[0].format(j=j, here=here) + fb.LEGEND) - len(fb.TAIL)  # noqa: E731
                 assert n == 1 or sum(size(j) for j in had[-n:]) <= budget, 'more than the budget was written'
                 assert n == m or sum(size(j) for j in had[-n - 1:]) > budget, 'one more attempt would have fit'
-    assert n_marks and n_left_out and n_front and n_ref, 'the made-up attempts never exercised the end of an attempt'
+    assert n_marks and n_left_out and n_front and n_ref and n_pts and n_al, 'the made-up attempts never exercised the end of an attempt or the points'
     print(f'ok: {cases} cases, {n_views} blocks of {len(fb.KINDS)} kinds, {n_marks} end marks, '
           f'{n_left_out} records left out by recs8 / recs4 / recs4f at the current place, {n_front} blocks of one attempt with a list of '
-          f'what no attempt did, {n_many} concatenated blocks, {n_ref} reference blocks (nothing the environment returned)')
+          f'what no attempt did, {n_many} concatenated blocks, {n_ref} reference blocks (nothing the environment returned), '
+          f'{n_pts} score marks with POINTS, {n_al} lines under candidates (aligned)')
 
 
 if __name__ == '__main__':

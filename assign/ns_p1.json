@@ -1,0 +1,78 @@
+{
+  "set": "p1",
+  "setting": "Jericho, the game's score changes written on the record lines of f (pi_1 reads no score), formula + silence only",
+  "what": "Pilot p1 (12/27 KST), the setting WITH the environment's reward, under the final method of the no-score comparison (assign/ns_fin.json): f = recallg, and the only change is JR_FPTS=1 - a record line of f ends with \"(score +N)\" / \"(score -N)\" when doing that action at that place changed the game's score in that attempt (the environment's own reward of the saved steps, as text). pi_1 reads nothing of the score (JR_NOSCORE stays on: the game's score messages are removed from every reply, the final score is not shown), no weight, order or selection is made from the number, and the action is still argmax [log pi_1 + beta R]. Proposed: nfgpa (mean of r_j over every self-teacher with a block here, silent = 0, beta 1.5) = nfga + the marks. Self-teacher baseline: nfgpsc (every attempt's block in one context, first in first out, argmax log q) = nfgsc + the marks. Stream k uses the seeds of stream k of nfga / nfgsc, so each stream pairs with its no-score twin. 25 episodes; Zork1 first. NOT STARTED (12/27 04:51 KST): gate g9 on saved steps says the marks barely move the self-teachers of the proposed arm (Zork1: a candidate that gains points now is picked at 17 -> 20 of 24 steps; Library 3 -> 2 of 34), see coord/BOARD.md. Kept for the with-score comparison that the decision of 12/25 asks for (both arms rerun with the final f); start only after the user's confirmation. Pack: NS=assign/ns_p1.json bash tools/ns.sh s5090 pack (the pack names this setting, not the no-score one).",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfgpa": {
+      "env": "NC19 T4 JR_F=recallg JR_FPTS=1 JR_WUNI=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "F4 + F6 (not done by any attempt) + the score changes on the record lines; proposed, mean over all self-teachers with a block here, silent = 0 (beta 1.5)"
+    },
+    "nfgpsc": {
+      "env": "NC19 T4 JR_F=recallg JR_FPTS=1 JR_STALL=1 JR_STCAT=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F4 + F6 (not done by any attempt) + the score changes on the record lines; self-teacher baseline: every attempt's block in one context, first in first out, argmax log q"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfgpa",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgpsc",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgpa",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgpsc",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfgpa",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfgpsc",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}
