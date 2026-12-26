@@ -1,6 +1,6 @@
 {
   "set": "l50",
-  "what": "Jericho without the game's score, Library, 50 episodes: the proposed method against the self-teacher baseline the user proposed on 12/26 22:10 (every attempt's block in one context, first in first out when the context is full). In Library the concatenation passes 40,000 characters from about attempt 25, so this is where first-in-first-out acts. f = recallg; on Library no attempt is ended by the environment, so the blocks of recallg and recs4f are the same text (checked offline on 13,350 blocks, 12/26 22:25), and one block of recallg reads as recall, so the merged-table baseline nf46st of assign/ns_f50.json belongs to the same f. NS=assign/ns_l50.json bash tools/ns.sh <server> ...  coord/BOARD.md section 6, 12/26.",
+  "what": "Jericho without the game's score, Library, 50 episodes: the proposed method against the self-teacher baseline the user proposed on 12/26 22:10 (every attempt's block in one context, first in first out when the context is full). In Library the concatenation passes 40,000 characters from about attempt 25, so this is where first-in-first-out acts. f = recallg; on Library no attempt is ended by the environment, so the blocks of recallg and recs4f are the same text (checked offline on 13,350 blocks, 12/26 22:25), and one block of recallg reads as recall, so the merged-table baseline nf46st of assign/ns_f50.json belongs to the same f. 12/26 23:47: the four streams nfga / nfgsc move to r4090 (s5090 is saturated); nfge (EMA) and nfgw (|r|-weighted mean) are the other two aggregation rules on the same f, on s5090 when streams end there. Read at 25 episodes; the arms that stay run on to 50. NS=assign/ns_l50.json bash tools/ns.sh <server> ...  coord/BOARD.md section 6, 12/26.",
   "episodes": 50,
   "max_steps": 50,
   "task_id": {
@@ -30,10 +30,22 @@
       "variant": "relp2",
       "extra": "",
       "what": "F4 + F6 (not done by any attempt); self-teacher baseline: every attempt's block in one context, first in first out, argmax log q"
+    },
+    "nfge": {
+      "env": "NC19 T4 JR_F=recallg",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "F4 + F6 (not done by any attempt); proposed, EMA (lambda 0.5, beta 1.5)"
+    },
+    "nfgw": {
+      "env": "NC19 T4 JR_F=recallg",
+      "variant": "relp2",
+      "extra": "--accum action_wmean --eps 0",
+      "what": "F4 + F6 (not done by any attempt); proposed, |r|-weighted mean (beta 1.5)"
     }
   },
   "servers": {
-    "s5090": {
+    "r4090": {
       "streams": [
         {
           "arm": "nfga",
@@ -55,6 +67,34 @@
         },
         {
           "arm": "nfgsc",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfge",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfgw",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfge",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfgw",
           "stream": 2,
           "game": "library",
           "port": 8000

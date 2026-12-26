@@ -1,0 +1,47 @@
+{
+  "set": "r6w",
+  "what": "Jericho without the game's score, round 6, one more aggregation rule on the f of round 6: nfsfw = recs4f (as nfsfa, nfsfa3, nfsfe of assign/ns_r6.json) with the |r|-weighted mean of the self-teachers (the rule of nf46w in round 2 and nfs8w in round 4), beta 1.5. Round 6 had the mean (silent = 0) at beta 1.5 and 3 and the EMA, but not this rule. Its baselines are nfsfst (assign/ns_r6.json) and nfsfsc (assign/ns_r6c.json). NS=assign/ns_r6w.json bash tools/ns.sh <server> ...  coord/BOARD.md section 6, 12/26 23:47.",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfsfw": {
+      "env": "NC19 T4 JR_F=recs4f",
+      "variant": "relp2",
+      "extra": "--accum action_wmean --eps 0",
+      "what": "F2 (went on 4 steps) + F6 (not done by any attempt); proposed, |r|-weighted mean (beta 1.5)"
+    }
+  },
+  "servers": {
+    "r4090": {
+      "streams": [
+        {
+          "arm": "nfsfw",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfw",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}

@@ -112,18 +112,6 @@
     "a3090": {
       "streams": [
         {
-          "arm": "nfs8a3",
-          "stream": 1,
-          "game": "zork1",
-          "port": 8002
-        },
-        {
-          "arm": "nfs8a3",
-          "stream": 2,
-          "game": "zork1",
-          "port": 8002
-        },
-        {
           "arm": "nfs8w",
           "stream": 1,
           "game": "zork1",
