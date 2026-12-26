@@ -1,0 +1,179 @@
+"""Offline check of the blocks written by rule (pilot/f_build.py): made-up attempts on a small map, no game, no LLM.
+
+  .venv_tg/bin/python experiments/textgame_skill_sd/pilot/test_pilot.py
+
+What is checked, for every block kind and at every place of every made-up attempt:
+  1  check(): specification_inject_logratio.md appendix D, 4-6 (one list per (place, action), done / not done, places).
+  2  `named` (what a self-teacher may speak about) = the actions written for the current place + the first move of the way
+     to every other place on the block.  Nothing else: a candidate the block does not write gets r = 0.
+  3  rec / recfront: the step after which the environment ended any attempt is on no block.
+  4  recs8 / recs4: no record of the last 8 / 4 steps of an attempt the environment ended is written, nothing is said about
+     an end, an attempt that was not ended writes what rec writes, and the attempts that name an action at a place are
+     exactly those that did it there and went on.
+  5  the kinds with the end write the distance only on the records f_build.end_dist() gives one.
+  6  text_many(): each attempt's part is the body its own self-teacher reads, oldest first, the latest attempts within the
+     budget, the latest one always.
+  7  every line of a block is one of: a list heading, "where | action | the environment's reply" of a record on that list
+     (with the distance to an end where the kind writes it), a line of listed actions, the environment's last reply.
+     The fixed frame holds no word that rates an action.
+"""
+import random
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+for p in (HERE, HERE.parents[1], HERE.parents[1] / 'alfworld_skill_sd'):
+    sys.path.insert(0, str(p))
+import f_build as fb                    # noqa: E402
+from evidence import norm               # noqa: E402
+
+PLACES = ['Hall', 'Cellar', 'Attic', 'Yard', 'Shed']
+MOVES = {('Hall', 'down'): 'Cellar', ('Cellar', 'up'): 'Hall', ('Hall', 'up'): 'Attic', ('Attic', 'down'): 'Hall',
+         ('Hall', 'east'): 'Yard', ('Yard', 'west'): 'Hall', ('Yard', 'north'): 'Shed', ('Shed', 'south'): 'Yard'}
+IN_PLACE = ['open box', 'take lamp', 'turn on lamp', 'push rug', 'read note', 'drop lamp', 'wave lamp']
+REFUSED = "You can't do that."      # record_teacher.refuses() reads this as a refusal
+BANNED = re.compile(r'\b(good|bad|better|worse|best|worst|should|must not|avoid|mistake|correct|wrong|danger\w*|safe\w*|'
+                    r'recommend\w*|useful|useless|helpful|harmful)\b', re.I)
+
+
+def attempt(rng, n):
+    """A made-up attempt of n steps: saved steps in the form of a result file."""
+    steps, place = [], 'Hall'
+    for i in range(n):
+        exits = [a for (p, a) in MOVES if p == place]
+        valid = exits + rng.sample(IN_PLACE, 4)
+        a = rng.choice(valid + ['dance'])
+        if (place, a) in MOVES:
+            nxt, reply, change = MOVES[(place, a)], f'You are in the {MOVES[(place, a)]}.', False
+        elif a == 'dance' or rng.random() < 0.25:
+            nxt, reply, change = place, REFUSED, False
+        else:
+            nxt, reply, change = place, f'Done: {a} ({i}).', rng.random() < 0.6
+        steps.append(dict(state_key=place, action=a, next_observation=reply, world_change=change, valid=valid))
+        place = nxt
+    return steps
+
+
+def routes_from(here):
+    """{place: [moves]} from `here` over the made-up map (breadth first), and the first-move wordings of a way."""
+    ways, todo = {here: []}, [here]
+    while todo:
+        p = todo.pop(0)
+        for (q, a), to in MOVES.items():
+            if q == p and to not in ways:
+                ways[to] = ways[p] + [a]
+                todo.append(to)
+    ways.pop(here)
+    return ways
+
+
+def lines_of(v):
+    return [(w, r) for rs in v['lists'] for w, r in rs] + list(v.get('endl', ()))
+
+
+def main(seed=0, cases=120):
+    rng = random.Random(seed)
+    n_views = n_marks = n_left_out = n_many = 0
+    for case in range(cases):
+        k = rng.randint(1, 7)
+        eps = {j: (attempt(rng, rng.randint(3, 30)), rng.random() < 0.6) for j in range(1, k + 1)}
+        recs = {j: fb.records_of(st, en, trial=j) for j, (st, en) in eps.items()}
+        for j, (st, en) in eps.items():          # records_of
+            r = recs[j]
+            assert [x['i'] for x in r] == list(range(len(st)))
+            assert all(('to_end' in x) == en for x in r), 'to_end is set exactly on an attempt the environment ended'
+            assert all(x['to_end'] == len(st) - 1 - x['i'] for x in r if en)
+            assert [x['end'] for x in r] == [en and i == len(st) - 1 for i in range(len(st))]
+            assert all('ends_in' not in x for x in r) or en
+        ended = fb.ended_pairs(recs)
+        assert ended == {(r[-1]['place'], r[-1]['key']) for j, r in recs.items() if eps[j][1]}
+        cur = attempt(rng, rng.randint(0, 12))                               # the current attempt so far
+        here = cur[-1]['state_key'] if cur and rng.random() < 0.7 else rng.choice(PLACES)
+        done = {(s['state_key'], norm(s['action'])) for s in cur}
+        visited = {s['state_key'] for s in cur} | {here}
+        routes = routes_from(here)
+        first = lambda place: {norm(routes[place][0])} if routes.get(place) else set()  # noqa: E731
+        valid_now = rng.sample(IN_PLACE, 4) + [a for (p, a) in MOVES if p == here]
+        merged = [r for j in sorted(recs) for r in recs[j]]
+        for kind in fb.KINDS:
+            went_on = fb.SURVIVED.get(kind)
+            views = [(j, fb.view(recs[j], kind, here, done, visited, routes, 8, first, ended=ended, valid_now=valid_now))
+                     for j in sorted(recs)]
+            views.append((None, fb.view(merged, kind, here, done, visited, routes, 8, first, ended=ended, valid_now=valid_now)))
+            for j, v in views:
+                n_views += 1
+                fb.check(v, done, here)                                                                              # 1
+                want = {r['key'] for _, r in lines_of(v) if r['place'] == here}
+                want |= {a for w, acts in v['untried'] if w == 'here' for a in acts}
+                far = {r['place'] for _, r in lines_of(v) if r['place'] != here}
+                far |= {p for p in PLACES if any(w.startswith(f'[{p}: ') for w, _ in v['untried'])}
+                for p in far:
+                    want |= first(p)
+                assert v['named'] == want, (kind, j, v['named'] ^ want)                                               # 2
+                assert all(p not in visited and len(routes[p]) <= 8 for p in far), 'a place of this attempt on the block'
+                if kind in ('rec', 'recfront'):
+                    assert not any((r['place'], r['key']) in ended for _, r in lines_of(v)), 'an ending step is written'  # 3
+                t = fb.text(v, here, j)
+                assert bool(t) == bool(lines_of(v) or v['untried'])
+                marks = len(re.findall(r'the environment ended attempt \d+', t))
+                if kind in fb.WITH_END:
+                    assert marks == sum(fb.end_dist(r, kind) is not None for _, r in lines_of(v)), (kind, marks)      # 5
+                    n_marks += marks
+                else:
+                    assert marks == 0 and 'ended' not in t and 'before it ended' not in t, kind
+                    assert not v['ends']
+                if went_on:                                                                                           # 4
+                    assert all(r.get('to_end', went_on) >= went_on for _, r in lines_of(v)), 'a record of the last steps'
+                    assert not v['untried'] and 'LISTED BY THE ENVIRONMENT' not in t
+                    if j is not None and not eps[j][1]:
+                        ref = fb.view(recs[j], 'rec', here, done, visited, routes, 8, first, ended=())
+                        assert fb.text(ref, here, j) == t, 'an attempt that was not ended must read as rec'
+                    if j is not None:
+                        did_here = {r['key'] for r in recs[j] if r['place'] == here and r.get('to_end', went_on) >= went_on}
+                        assert {r['key'] for _, r in lines_of(v) if r['place'] == here} == did_here
+                        n_left_out += sum(r['place'] == here and r.get('to_end', went_on) < went_on for r in recs[j])
+                body = t[t.index(fb.LEGEND) + len(fb.LEGEND):len(t) - len(fb.TAIL)].split('\n') if t else []        # 7
+                allowed = set(fb.HEADS) | {h.format(j=j) for h in fb.HEAD_END} | {''}
+                allowed.add(f"LISTED BY THE ENVIRONMENT AS POSSIBLE THERE, AND NOT DONE THERE {(fb.HEAD_ONE if j is not None else fb.HEAD_ALL)[1].format(j=j)}:")
+                allowed |= {f"- {w} | {'; '.join(acts)}" for w, acts in v['untried']}
+                for w, r in lines_of(v):        # a line = where | action | the environment's reply, and the distance to an end
+                    base = f"- {w} | {r['action']} | {fb.cut(r['reply'], fb.REPLY_CHARS) or '(no reply)'}"
+                    n = fb.end_dist(r, kind) if kind in fb.WITH_END else None
+                    allowed.add(base if n is None else base + (f" (after this the environment ended attempt {r['trial']})" if n == 0
+                                else f" (the environment ended attempt {r['trial']} {n} step{'s' if n > 1 else ''} after this)"))
+                allowed |= {f'The last thing the environment returned in attempt {r["trial"]}, before it ended that attempt: '
+                            f'"{fb.cut(r["end_reply"], fb.LAST_CHARS)}"' for r in v['ends']}
+                assert all(ln in allowed for ln in body), [ln for ln in body if ln not in allowed][:2]
+            assert not BANNED.search(' '.join(fb.HEADS + fb.HEAD_END + (fb.HEAD_ONE[0], fb.HEAD_ALL[0], fb.LEGEND, fb.TAIL, fb.HEAD_MANY)))
+            if went_on == 8:          # monotone: what recs8 writes at a place, recs4 writes too
+                for j in sorted(recs):
+                    a = fb.view(recs[j], 'recs8', here, set(), set(), {}, 8, first)
+                    b = fb.view(recs[j], 'recs4', here, set(), set(), {}, 8, first)
+                    assert a['named'] <= b['named']
+            own = [(j, v) for j, v in views if j is not None]                                                         # 6
+            bodies = {j: fb.text(v, here, j) for j, v in own}
+            had = [j for j, _ in own if bodies[j]]
+            for budget in (10 ** 9, 600, 0):
+                block, n, m = fb.text_many(own, here, budget)
+                n_many += 1
+                assert m == len(had) and (n == 0) == (not had) and bool(block) == bool(had)
+                if not had:
+                    continue
+                assert n >= 1 and (budget < 10 ** 9 or n == m)
+                written = [int(x) for x in re.findall(r'^ATTEMPT (\d+):$', block, re.M)]
+                assert written == had[-n:], (written, had, n)
+                for j in written:
+                    pre = fb.HEAD_ONE[0].format(j=j, here=here) + fb.LEGEND
+                    assert bodies[j][len(pre):len(bodies[j]) - len(fb.TAIL)] in block
+                assert block.startswith(fb.HEAD_MANY.format(here=here) + fb.LEGEND) and block.endswith(fb.TAIL)
+                size = lambda j: len(f'ATTEMPT {j}:\n') + len(bodies[j]) - len(fb.HEAD_ONE[0].format(j=j, here=here) + fb.LEGEND) - len(fb.TAIL)  # noqa: E731
+                assert n == 1 or sum(size(j) for j in had[-n:]) <= budget, 'more than the budget was written'
+                assert n == m or sum(size(j) for j in had[-n - 1:]) > budget, 'one more attempt would have fit'
+    assert n_marks and n_left_out, 'the made-up attempts never exercised the end of an attempt'
+    print(f'ok: {cases} cases, {n_views} blocks of {len(fb.KINDS)} kinds, {n_marks} end marks, '
+          f'{n_left_out} records left out by recs8 / recs4 at the current place, {n_many} concatenated blocks')
+
+
+if __name__ == '__main__':
+    main()
