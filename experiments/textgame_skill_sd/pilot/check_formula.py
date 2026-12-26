@@ -7,7 +7,8 @@
   A  no trace of a rule outside the formula: no frontier override ('front'), no cap ('r_raw'), no JR_LOCAL ('own')
   B  silence only: each r_j[a] is either the raw log ratio r_full_j[a] or exactly 0
   C  the saved R is the episode's aggregation rule applied to the saved r_j (action_mean: mean over |r| > eps;
-     sum: sum over |r| > eps; ema: R <- (1 - lam) R + lam r_j over the self-teachers called, oldest first),
+     sum: sum over |r| > eps; ema: R <- (1 - lam) R + lam r_j over the self-teachers called, oldest first;
+     action_wmean: |r|-weighted mean; score_w: the mean over the self-teachers called, silent = 0, every weight 1),
      scores = log p + beta R, and the executed action is argmax scores
   D  nothing of the game's score: the word "score" in no reply, no fact
 and prints how often the memory spoke and changed the choice.  Exit code 1 if any of A-D fails.
@@ -74,7 +75,15 @@ def check(root, tag, game):
                 if j in full and any(x != 0.0 and abs(x - y) > 1e-9 for x, y in zip(v, full[j])):
                     c['B'] += 1
                     bad.append(('B', f[-11:], i, j))
-            R = aggregate(rule, [r[j] for j in sorted(r, key=int)], eps, n, d.get('lam', 0.5))
+            if rule == 'score_w':       # weighted mean over the self-teachers that were called; here every weight must be 1
+                w = d.get('teacher_weights') or {}
+                if any(w.get(j) != 1.0 for j in r):
+                    c['D'] += 1
+                    bad.append(('D weight', f[-11:], i, {j: w.get(j) for j in r}))
+                den = sum(w.get(j, 0.0) for j in r)
+                R = [sum(w.get(j, 0.0) * r[j][a] for j in r) / den if den else 0.0 for a in range(n)]
+            else:
+                R = aggregate(rule, [r[j] for j in sorted(r, key=int)], eps, n, d.get('lam', 0.5))
             sc = [p + beta * x for p, x in zip(lp, R)]
             saved_R = s.get('R') or [0.0] * n
             ok = (all(abs(x - y) < 1e-6 for x, y in zip(R, saved_R)) and all(abs(x - y) < 1e-6 for x, y in zip(sc, s['scores']))

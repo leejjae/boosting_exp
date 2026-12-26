@@ -272,6 +272,33 @@ Zork1 s1, s2는 s5090(14:41 시작), Library s1, s2는 a3090(queue A4, 라운드
   시도 안의 최고 점수도 같거나 높지만(36.0, 33.3 대 33.5, 35.8, 33.9) 게임이 시도를 끝내는 일이 더 잦다(36/39, 24/31 대 22/35, 17/35, 19/31).
   끝날 때마다 10점을 잃는다. 트롤 방에서 `nf46m`은 `throw lantern at axe`, `put down sword`를, 가장 높은 `nf46st_s2`는 `hit troll with sword`(13회)와 `east`(11회)를 한다.
 
+### 제안의 평균은 침묵을 어떻게 세는가: `nf46a` (12/26 15:00 KST)
+
+지금까지의 제안 arm `nf46m`(repo의 `action_mean`)은 후보 a에 대해 **말하는 self-teacher만** 평균한다. 식을 글자 그대로 읽으면
+"f_j가 a에 대해 말하지 않으면 q_j = π_θ, r_j(a) = 0"이므로 침묵한 self-teacher도 0으로 평균에 들어가야 한다.
+`nf46a`는 그렇게 한다: R(a) = 이 스텝에 블록이 있는 모든 self-teacher의 r_j(a) 평균, 침묵 = 0 (`--accum score_w` + `JR_WUNI=1`, 가중치는 모두 1,
+점수를 읽지 않는다. `check_formula.py`가 가중치 1을 검사한다). beta 1.5.
+
+제안 스트림(`nf46m` s3, s4)의 저장된 스텝에 집계 규칙만 바꿔 다시 고른 결과(GPU 없음, 에피소드 6 이후). 잣대는 평가 전용이다:
+모든 저장 에피소드(Zork1 1,249개, Library 1,077개)에서 잰 (장소, 행동)의 "그 뒤 얻은 점수"와 "그 뒤 남은 스텝".
+
+| 집계 | Zork1 전체 1,974 스텝: 실행과 다른 스텝에서의 점수 차 | 트롤 방 109 스텝: 고른 행동 | 그 뒤 점수 | 그 뒤 스텝 |
+|---|---|---|---|---|
+| π_1만 | | `hit troll with sword` 55, `take sword` 27, `throw lantern at axe` 9 | -2.9 | 10.4 |
+| 평균, 말하는 것만, beta 1.5 (실행한 것) | 0 | `throw lantern at axe` 23, `put down sword` 23, `south` 13 | -7.0 | 6.4 |
+| 평균, 침묵 = 0, beta 1.5 | +2.21 (326 스텝) | `hit troll with sword` 54, `take sword` 17, `throw lantern at axe` 17 | -3.4 | 10.3 |
+| EMA lambda 0.5, beta 1.5 | +0.51 (507) | `hit troll with sword` 49 | -3.4 | 10.3 |
+| wmean beta 1.5 | -2.24 (349) | `throw lantern at axe` 21, `put down sword` 20 | -6.8 | 6.6 |
+| 합 beta 1 | -4.07 (872) | `south` 30, `put down sword` 24 | -6.1 | 8.1 |
+
+- 트롤 방에서는 π_1의 1순위(`hit troll with sword`, log p 0, 다른 후보는 -9 ~ -11)가 옳다. "말하는 것만"의 평균은 한 시도의 기록 하나에도
+  +8 nat을 그대로 실어 그 선택을 뒤집는다. 침묵을 0으로 세면 여러 시도가 같이 말하는 근거만 남는다.
+- 길을 재현하는 장소(Living room, Kitchen, Behind House, North of House, Attic)에서는 "침묵 = 0"의 선택이 실행과 85 ~ 99% 같고
+  π_1과는 여전히 32 ~ 65% 다르다. 즉 길의 재현은 남고, 근거가 얇은 뒤집기만 빠진다.
+- 한 블록 self-teacher는 모든 시도의 기록을 한 표로 합치므로(각 (장소, 행동)의 최신 기록 하나) 기록 하나가 곧 전체 목소리다. 근거를 "몇 개의 시도가
+  뒷받침하는가"로 세는 것은 시도별 self-teacher만 할 수 있다. 이것이 제안이 self-teacher를 넘을 수 있는 구조적 차이라는 가설이고, `nf46a`와 `nf46e`가 그 실행 검증이다.
+- 한계: 한 스텝만 바꿔 본 계산이고, 잣대는 여러 방법이 섞인 기록에서 나왔다. 실행 결과로 확인해야 한다.
+
 ## 7. 일정 (KST)
 
 | 서버 | 12/25 밤 | 12/26 |

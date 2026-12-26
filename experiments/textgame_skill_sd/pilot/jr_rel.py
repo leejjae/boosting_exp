@@ -277,6 +277,10 @@ F_VERB_NOTE = ' An action taken from a record must be written exactly as the rec
 # the game state to see what the environment does with it (never shown to anybody: the label of the analysis), one line per
 # step goes to JR_GATE_OUT, and the saved action is taken.  JR_GATE_EVERY=n scores every n-th step only.
 GATE = os.environ.get('JR_GATE')
+# JR_WUNI=1 (12/26, with --accum score_w): every self-teacher has weight 1, so R[a] = the mean of r_j[a] over the self-teachers
+# that have a block at this step, a self-teacher that is silent about a counted as r_j[a] = 0 (the formula read literally:
+# "silent = pi_theta").  The repo's action_mean leaves the silent ones out of the mean.  No score is read for the weights.
+WUNI = bool(os.environ.get('JR_WUNI'))
 THREADS = int(os.environ.get('JR_THREADS') or (8 if GATE else 1))   # JR_F: the scoring calls of one step that are in flight together
 VCACHE = os.environ.get('JR_VALID_CACHE')   # older runs did not save the game's list of possible actions per step: re-read from the engine, kept here
 if FKIND:
@@ -323,6 +327,11 @@ if STALL:
 sys.argv = ['run_text.py', '--bench', 'jericho', '--task_ids', ids, '--port', port, '--out', out, *BASE, *extra]
 import run_text  # noqa: E402
 from agent_skill import centered  # noqa: E402
+if WUNI:
+    assert NOSCORE and FKIND and '--accum' in extra and extra[extra.index('--accum') + 1] == 'score_w', 'JR_WUNI is for JR_F with --accum score_w'
+    import agent_text as _agt  # noqa: E402
+    _agt.score_weights = lambda scores: {j: 1.0 for j in scores}
+    print('JR_WUNI: every self-teacher has weight 1; R = the mean of r_j over the self-teachers that have a block here, silent = 0', flush=True)
 from agent_text import TextSkillAgent, clean  # noqa: E402
 from evidence import norm  # noqa: E402
 from src.openai_helpers import chat_completion_with_retries, extract_json_from_response, response_text  # noqa: E402
