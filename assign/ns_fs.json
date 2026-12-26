@@ -1,0 +1,72 @@
+{
+  "set": "fs",
+  "setting": "Jericho without the game's score, f = recs4f on Zork1: the proposed rule with silence as odds and the concatenation self-teacher, 50 episodes",
+  "what": "Set fs (12/27 08:44 KST). Zork1, 50 episodes, f = recs4f (a record is written only if its attempt went on for at least 4 more steps, plus the list of what no attempt did there). Two arms, defined exactly as in assign/ns_n3.json (nfsfc) and assign/ns_r6c.json (nfsfsc). Why: (1) the concatenation self-teacher with recs4f is the highest baseline on Zork1 so far, but on two streams that differ by 7 points (s5090 nfsfsc_s1 35.28 at 18 episodes, r4090 nfsfsc_s3 28.54 at 24): the stream that is ahead found one route past the troll in episode 3 and repeated it (coord/BOARD.md 12/27 08:39); two more streams are needed to know the arm's level. (2) the proposed arm on the same f with the rule of n3 (nfsfc; s5090 streams 1, 2) gets two more streams, so that the comparison on recs4f has four streams an arm. On Library recs4f and recallg give the same blocks byte for byte as long as no attempt is ended by the environment before the step limit (checked on 4,700 blocks of two Library streams, 0 different; 0 of 58 attempts ended early), so Library needs no stream of its own for recs4f. NS=assign/ns_fs.json bash tools/ns.sh <server> check | smoke | run | status | formula. The smoke runs nfsfc (JR_CENT).",
+  "episodes": 50,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfsfc": {
+      "env": "NC19 T4 JR_F=recs4f JR_CENT=1",
+      "variant": "relp2",
+      "extra": "--accum action_mean --eps 0",
+      "what": "F2 (went on 4 steps) + F6 (not done by any attempt); proposed, silence as odds, mean over the self-teachers whose block names the candidate (beta 1.5)"
+    },
+    "nfsfsc": {
+      "env": "NC19 T4 JR_F=recs4f JR_STALL=1 JR_STCAT=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F2 (went on 4 steps) + F6 (not done by any attempt); self-teacher baseline: every attempt's block in one context, first in first out, argmax log q"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": [
+        {
+          "arm": "nfsfc",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8002
+        },
+        {
+          "arm": "nfsfsc",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8002
+        },
+        {
+          "arm": "nfsfc",
+          "stream": 5,
+          "game": "zork1",
+          "port": 8002
+        },
+        {
+          "arm": "nfsfsc",
+          "stream": 5,
+          "game": "zork1",
+          "port": 8002
+        }
+      ]
+    }
+  }
+}

@@ -18,7 +18,7 @@
     "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
     "T4": "JR_THREADS=4"
   },
-  "what": "Pilot of one sentence in the legend of every block of f (jr_rel.py JR_FRESET=1, f_build.RESET): \"Every attempt starts again from the beginning: nothing that an earlier attempt did has happened in the current attempt.\" A fact about the setting, no word about any action; both arms read it. Why: on Library a self-teacher whose block holds the record of an action raises that same action less than a rewording of it (the +5 action of the Second Floor Stacks: log ratio +1.16 for the wording it recorded, n 25; +2.31 for the other wording, n 40), as if the record were something already done; the proposed arm obtains again only 50% of the scoring events it already knows (the concatenation self-teacher 78%; coord/BOARD.md 12/27). Gate g11 on the saved steps of g7 (12/27 05:26 KST): the log ratio of a self-teacher whose block names a candidate that gains 2 points or more now goes from +1.06 to +1.81 on Library (n 34) and from +0.71 to +0.99 on Zork1 (n 255); candidates that change nothing or are refused move by 0.1 to 0.2; candidates that end the attempt go from +1.64 to +1.95 on Zork1 (n 63), which is why Zork1 is in the pilot. The picks of the proposed rule on those rows: 3 -> 4 gains of 34 rows (Library), 17 -> 17 of 24 (Zork1). nfgar = nfga of assign/ns_fin.json + the sentence, nfgscr = nfgsc + the sentence; stream k pairs by seed with nfga / nfgsc of sets fin, l50, r6, r6c. NS=assign/ns_n2.json bash tools/ns.sh <server> ... s5090 ran the smoke only (12/27 05:32 KST, nfgscr, SMOKE PASSED) and has no stream of this set.",
+  "what": "Pilot of one sentence in the legend of every block of f (jr_rel.py JR_FRESET=1, f_build.RESET): \"Every attempt starts again from the beginning: nothing that an earlier attempt did has happened in the current attempt.\" A fact about the setting, no word about any action; both arms read it. Why: on Library a self-teacher whose block holds the record of an action raises that same action less than a rewording of it (the +5 action of the Second Floor Stacks: log ratio +1.16 for the wording it recorded, n 25; +2.31 for the other wording, n 40), as if the record were something already done; the proposed arm obtains again only 50% of the scoring events it already knows (the concatenation self-teacher 78%; coord/BOARD.md 12/27). Gate g11 on the saved steps of g7 (12/27 05:26 KST): the log ratio of a self-teacher whose block names a candidate that gains 2 points or more now goes from +1.06 to +1.81 on Library (n 34) and from +0.71 to +0.99 on Zork1 (n 255); candidates that change nothing or are refused move by 0.1 to 0.2; candidates that end the attempt go from +1.64 to +1.95 on Zork1 (n 63), which is why Zork1 is in the pilot. The picks of the proposed rule on those rows: 3 -> 4 gains of 34 rows (Library), 17 -> 17 of 24 (Zork1). nfgar = nfga of assign/ns_fin.json + the sentence, nfgscr = nfgsc + the sentence; stream k pairs by seed with nfga / nfgsc of sets fin, l50, r6, r6c. NS=assign/ns_n2.json bash tools/ns.sh <server> ... s5090 ran the smoke only (12/27 05:32 KST, nfgscr, SMOKE PASSED) and has no stream of this set. 12/27 08:44 KST: the four streams of this set are stopped and kept (a3090 nfgscr_s4, nfgar_s4 on Zork1; r4090 nfgscr_s1, nfgar_s1 on Library): gate g14 showed that the sentence does not lower the candidates that end an attempt, and the capacity goes to set fs (a3090) and to the 50-episode Library streams (r4090).",
   "arms": {
     "nfgar": {
       "env": "NC19 T4 JR_F=recallg JR_FRESET=1 JR_WUNI=1",
@@ -38,36 +38,10 @@
       "streams": []
     },
     "r4090": {
-      "streams": [
-        {
-          "arm": "nfgscr",
-          "stream": 1,
-          "game": "library",
-          "port": 8000
-        },
-        {
-          "arm": "nfgar",
-          "stream": 1,
-          "game": "library",
-          "port": 8000
-        }
-      ]
+      "streams": []
     },
     "a3090": {
-      "streams": [
-        {
-          "arm": "nfgscr",
-          "stream": 4,
-          "game": "zork1",
-          "port": 8002
-        },
-        {
-          "arm": "nfgar",
-          "stream": 4,
-          "game": "zork1",
-          "port": 8002
-        }
-      ]
+      "streams": []
     }
   }
 }
