@@ -286,6 +286,11 @@ WUNI = bool(os.environ.get('JR_WUNI'))
 # The latest attempts first until JR_STCAT_CHARS characters are used, written oldest first.  The self-teacher's own two
 # options are still proposed from the merged block, so the candidates are those of every other JR_F arm.
 STCAT = bool(os.environ.get('JR_STCAT'))
+# JR_STALLP=1 (12/26, with JR_STALL=1 and JR_F, not with JR_STCAT): a control for "is it the scale or the split by attempt?".
+# The merged block of all attempts is the only self-teacher of the proposed rule: r = log q - log p for what the block names at
+# the current place and 0 for every other candidate (as every self-teacher), and the action is argmax log p + beta r with the
+# arm's beta (--beta in the arm's extra).  JR_STALL alone stays argmax log q: no silence, beta 1.
+STALLP = bool(os.environ.get('JR_STALLP'))
 STCAT_CHARS = int(os.environ.get('JR_STCAT_CHARS', '40000'))   # about 10k tokens (4.0 characters a token); the rest of the scoring prompt is 2-3k of 16k
 THREADS = int(os.environ.get('JR_THREADS') or (8 if GATE else 1))   # JR_F: the scoring calls of one step that are in flight together
 VCACHE = os.environ.get('JR_VALID_CACHE')   # older runs did not save the game's list of possible actions per step: re-read from the engine, kept here
@@ -331,6 +336,9 @@ if STALL:
     BASE += ['--beta', '1', '--eps', '0']
     print('JR_STALL: one self-teacher reads all shown facts in one block; the action is argmax log q (beta 1, eps 0)', flush=True)
 assert not STCAT or (STALL and FKIND), 'JR_STCAT is for JR_F with JR_STALL'
+assert not STALLP or (STALL and FKIND and not STCAT), 'JR_STALLP is for JR_F with JR_STALL, without JR_STCAT'
+if STALLP:
+    print('JR_STALLP: the one block is the only self-teacher of the proposed rule (silent about what it does not name; beta from --beta, not 1)', flush=True)
 if STCAT:
     print(f'JR_STCAT: the one block is the attempts\' own blocks one after another, not merged (the latest first, up to {STCAT_CHARS} characters)', flush=True)
 sys.argv = ['run_text.py', '--bench', 'jericho', '--task_ids', ids, '--port', port, '--out', out, *BASE, *extra]
@@ -789,14 +797,16 @@ class RelAgent(TextSkillAgent):
         self._r_raw, self._r_full, self._own, self._open_here = {}, {}, {}, None
         keys, js = [norm(c) for c in candidates], sorted(self.frecs)
         if STALL:       # one self-teacher, one block of all attempts, argmax log q (beta 1, eps 0); it speaks about every candidate
-            assert RAW and self.beta == 1.0 and self.eps == 0.0
+            assert RAW and self.eps == 0.0 and (STALLP or self.beta == 1.0)
+            v = None
             if STCAT:
                 block, n_in, n_had = fb.text_many([(j, self.f_view(self.frecs[j], s, routes, ROUTE_MAX)) for j in js], s, STCAT_CHARS)
                 self.counters['n_stcat_steps'] = self.counters.get('n_stcat_steps', 0) + bool(block)
                 self.counters['n_stcat_attempts'] = self.counters.get('n_stcat_attempts', 0) + n_in
                 self.counters['n_stcat_left_out'] = self.counters.get('n_stcat_left_out', 0) + n_had - n_in
             else:
-                block = fb.text(self.f_view(self.fall, s, routes, ROUTE_MAX, max_lines=POOL_MAX), s, None) if js else ''
+                v = self.f_view(self.fall, s, routes, ROUTE_MAX, max_lines=POOL_MAX) if js else None
+                block = fb.text(v, s, None) if js else ''
             if not block:
                 return [(j, None) for j in js], {}, []
             self.counters['n_stall_chars_max'] = max(self.counters.get('n_stall_chars_max', 0), len(block))
@@ -805,6 +815,9 @@ class RelAgent(TextSkillAgent):
             lq = self.score(sys_prompt, context, candidates, block=block)
             self.counters['n_teacher_calls'] += 1
             r = [q - p_ for q, p_ in zip(lq, log_p)]
+            if STALLP:      # as every self-teacher of the proposed rule: silent about a candidate its block does not name here
+                self._r_full[str(js[-1])] = r
+                r = [x if k_ in v['named'] else 0.0 for x, k_ in zip(r, keys)]
             return [(j, r if j == js[-1] else None) for j in js], {js[-1]: r}, []
         ratios, r_all, ask = [], {}, []
         for j in js:

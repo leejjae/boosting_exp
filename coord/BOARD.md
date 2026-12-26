@@ -551,7 +551,13 @@ a3090 `:8002`에 2 스트림(queue A6). s5090은 GPU가 꽉 차 있어(25 → 23
 | `nfs4a3` | `recs4` | 시도별 self-teacher, 침묵 = 0 평균, beta 3 | s5090 s1 / a3090 s2 / r4090 s3 |
 | `nfs4e3` | `recs4` | 시도별 self-teacher, EMA lambda 0.5, beta 3 | s5090 s1 / a3090 s2 / r4090 s3 |
 | `nfs4st` | `recs4` | 한 블록 self-teacher (합친 표) | s5090 s1 / a3090 s2 / r4090 s3 |
+| `nfs4st3` | `recs4` | 대조: 합친 표 한 블록을 제안 식의 유일한 self-teacher로 (침묵 적용, beta 3) | s5090 s1 / a3090 s2 / r4090 s3 |
 
+- **대조 arm `nfs4st3` (20:06 추가).** 제안 arm은 beta 3이고 한 블록 self-teacher는 argmax log q(= beta 1)다. 제안이 이겨도
+  "시도별로 나눠 읽어서"인지 "log ratio를 3배로 키워서"인지 가를 수 없다. 그래서 합친 표 한 블록을 제안 식의 유일한 self-teacher로 쓴 arm을 함께 돈다:
+  r = log q - log p(블록이 적지 않은 후보는 0), 행동 = argmax log p + 3 r. `nfs4a3`, `nfs4e3` > `nfs4st3`이면 나눠 읽은 효과, `nfs4st3` > `nfs4st`이면 크기의 효과다.
+  `pilot/jr_rel.py`에 스위치 `JR_STALLP=1`을 더했다(`JR_STALL`만 있을 때의 동작은 그대로: 고친 뒤 `nfs4st` smoke가 고치기 전과 같은 줄을 냈다).
+  smoke 20:05 통과(`rule action_mean beta 3.0 eps 0.0`, 위반 0, traceback 0).
 - 판정은 18:16의 기준 그대로다(스트림별 에피소드 6~25 평균, 같은 f끼리, 4점 이내는 차이로 읽지 않는다). 보조로 arm별
   "지하실에 내려가지 않은 시도"와 "랜턴을 버린 시도"의 비율을 본다.
 - 계획에 적은 "최대 2 라운드"를 넘겼다. 라운드 3부터는 사용자의 "계속 실험을 돌려보면 좋겠어"(12/25)에 따른 것이고,

@@ -1,6 +1,6 @@
 {
   "set": "r5",
-  "what": "Jericho without the game's score, round 5: f = pilot/f_build.py kind recs4, as recs8 of round 4 with 4 steps: a record is written only if its attempt went on for at least 4 more steps after it; the last 4 steps of an attempt that the environment ended are not written, nothing is said about the end, no F6. Why (coord/BOARD.md, 12/26 19:53): in the saved 50 attempts of nf46m_s3, recs8 writes 'down' (living room to cellar) in 16 of the 49 attempts that did it and 'turn on lantern' in 21 of 34, because most attempts that go down are ended within 8 steps; recs4 writes them in 41 of 49 and 34 of 34, and still leaves out most of what ends an attempt at once ('throw lantern at axe': written by 2 of the 22 attempts that did it with recs8, by 5 with recs4). The ratio between what leads down and what ends the attempt stays about the same, the level of what leads down is kept. Three arms, with the scale of round 4's beta 3 arms: nfs4a3 = mean over every self-teacher with a block at the step, silent = 0; nfs4e3 = EMA lambda 0.5; nfs4st = the one-block self-teacher on the same kind of f. NS=assign/ns_r5.json bash tools/ns.sh <server> ...",
+  "what": "Jericho without the game's score, round 5: f = pilot/f_build.py kind recs4, as recs8 of round 4 with 4 steps: a record is written only if its attempt went on for at least 4 more steps after it; the last 4 steps of an attempt that the environment ended are not written, nothing is said about the end, no F6. Why (coord/BOARD.md, 12/26 19:53): in the saved 50 attempts of nf46m_s3, recs8 writes 'down' (living room to cellar) in 16 of the 49 attempts that did it and 'turn on lantern' in 21 of 34, because most attempts that go down are ended within 8 steps; recs4 writes them in 41 of 49 and 34 of 34, and still leaves out most of what ends an attempt at once ('throw lantern at axe': written by 2 of the 22 attempts that did it with recs8, by 5 with recs4). The ratio between what leads down and what ends the attempt stays about the same, the level of what leads down is kept. Three arms, with the scale of round 4's beta 3 arms: nfs4a3 = mean over every self-teacher with a block at the step, silent = 0; nfs4e3 = EMA lambda 0.5; nfs4st = the one-block self-teacher on the same kind of f. NS=assign/ns_r5.json bash tools/ns.sh <server> ... 20:06: nfs4st3 = a control for 'is it the scale or the split by attempt?': the merged block of all attempts is the only self-teacher of the proposed rule (JR_STALLP=1: silent about what it does not name, argmax log p + 3 r). nfs4st is the same block with argmax log q.",
   "episodes": 25,
   "max_steps": 50,
   "task_id": {
@@ -36,6 +36,12 @@
       "variant": "relp2",
       "extra": "",
       "what": "F2, only what the attempt went on from (4 steps); self-teacher baseline: one block of all attempts, argmax log q"
+    },
+    "nfs4st3": {
+      "env": "NC19 T4 JR_F=recs4 JR_STALL=1 JR_STALLP=1",
+      "variant": "relp2",
+      "extra": "--beta 3",
+      "what": "control: the merged block of all attempts as the only self-teacher of the proposed rule (silent about what it does not name), beta 3"
     }
   },
   "servers": {
@@ -55,6 +61,12 @@
         },
         {
           "arm": "nfs4st",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs4st3",
           "stream": 1,
           "game": "zork1",
           "port": 8000
@@ -80,6 +92,12 @@
           "stream": 2,
           "game": "zork1",
           "port": 8002
+        },
+        {
+          "arm": "nfs4st3",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8002
         }
       ]
     },
@@ -99,6 +117,12 @@
         },
         {
           "arm": "nfs4st",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfs4st3",
           "stream": 3,
           "game": "zork1",
           "port": 8000
