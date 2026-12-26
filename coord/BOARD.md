@@ -444,8 +444,17 @@ Zork1 s1, s2는 s5090(14:41 시작), Library s1, s2는 a3090(queue A4, 라운드
 | `nfs8a` | `recs8` | 시도별 self-teacher, 침묵 = 0 평균, beta 1.5 | s5090 s1, s2 / r4090 s3 |
 | `nfs8e` | `recs8` | 시도별 self-teacher, EMA lambda 0.5, beta 1.5 | s5090 s1, s2 / r4090 s3 |
 | `nfs8st` | `recs8` | 한 블록 self-teacher (합친 표) | s5090 s1, s2 / r4090 s3 |
+| `nfs8a3` | `recs8` | `nfs8a`와 같고 beta 3 | a3090 s1, s2 (18:12에 queue A5로 넘김) |
+| `nfs8e3` | `recs8` | `nfs8e`와 같고 beta 3 | 아직 배정 없음 (smoke만 통과) |
 
 s5090은 17:57에 시작했다(세 arm 모두 smoke 통과). r4090은 JitRL(R3)이 끝난 뒤 시작한다(`coord/queue/r4090.md` R4).
+
+**beta 3을 함께 도는 이유 (18:12).** 한 블록 self-teacher는 argmax log q = log p + 1 x r이고, 적혀 있는 행동의 r은 +2 안팎이다.
+시도별 평균(침묵 = 0)은 그 행동을 적은 self-teacher의 비율 f만큼 희석되어 beta x f x 2를 더한다. 둘이 같아지는 비율이
+beta 1.5에서는 f = 2/3, beta 3에서는 f = 1/3이다. 실제로 지금 도는 스트림에서 "기억이 선택을 바꾼 스텝"은 평균(말한 것만) 53~55%,
+한 블록 41~43%, wmean 42~47%, 평균(침묵 = 0, beta 1.5) 33~36%, EMA(beta 1.5) 24~25%다(뒤의 셋은 첫 6~9 에피소드).
+beta 1.5만 돌면 제안과 한 블록의 차이가 정보가 아니라 크기에서 올 수 있다. 그 자리는 a3090의 라운드 2 Library 2 스트림
+(77분에 2 에피소드)을 멈춰서 만들었다. 라운드 2의 Library는 어느 서버에서도 끝나지 않는다(저장된 에피소드는 남는다).
 
 **한계와 일반성.**
 - 8 스텝은 정한 값이다(`recs4`도 코드에 있다. 4 스텝이면 트롤 방의 `put down sword`가 2 → 7로 늘어난다).
