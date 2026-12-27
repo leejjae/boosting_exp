@@ -1,6 +1,6 @@
 {
   "set": "finc",
-  "what": "Final comparison, the Zork1 streams of round 6 carried on to 50 episodes (12/27 00:37 KST 12/27): nfga s1..s3 from set r6, nfgsc s1 and s3 from set r6c. bash tools/ns.sh <server> carry copies the first 25 episodes of a stream once it has them and has stopped in its set; run then goes on from episode 26 (run leaves a stream alone until then). Same arms as assign/ns_fin.json. 12/27 15:30 KST, s5090: the concatenation baseline with f = recs4f (nfsfsc s1, from set r6c; arm as in assign/ns_r6c.json) is carried on too; nfga s1 is taken off the s5090 list until the proposed rule is fixed (its 25 episodes stay in set r6).",
+  "what": "Final comparison, the Zork1 streams of round 6 carried on to 50 episodes (12/27 00:37 KST 12/27): nfga s1..s3 from set r6, nfgsc s1 and s3 from set r6c. bash tools/ns.sh <server> carry copies the first 25 episodes of a stream once it has them and has stopped in its set; run then goes on from episode 26 (run leaves a stream alone until then). Same arms as assign/ns_fin.json. 12/27 15:30 KST, s5090: the concatenation baseline with f = recs4f (nfsfsc s1, from set r6c; arm as in assign/ns_r6c.json) is carried on too; nfga s1 is taken off the s5090 list until the proposed rule is fixed (its 25 episodes stay in set r6). 12/27 19:09 KST, s5090: nfga s1 is back on the list (carried from set r6): over the five seeds of the three servers nfga is above nfgsc on Zork1 at 25 episodes, so every seed goes to 50.",
   "episodes": 50,
   "carry_from": "r6",
   "carry_n": 25,
@@ -66,6 +66,12 @@
     },
     "s5090": {
       "streams": [
+        {
+          "arm": "nfga",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
         {
           "arm": "nfgsc",
           "stream": 1,
