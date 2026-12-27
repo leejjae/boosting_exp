@@ -1,7 +1,7 @@
 {
   "set": "ne",
   "setting": "Jericho without the game's score and without any signal of the end of an attempt: f = recpg",
-  "what": "Pilot ne (12/27 19:56 KST). The user on 12/27: neither side should use a signal of the end of an episode (upstream JitRL: -10 on the last step of every episode that is not a victory; ours: the end marks of recallg, the records recs4f leaves out). f = recpg (pilot/f_build.py): every record of an attempt is written, the step after which the game ended it too, nothing marks or quotes an end, nothing is left out; the list of what no earlier attempt did as in recallg. On Library the blocks are those of recallg and recs4f (no attempt is ended there), so this set runs Zork1 only. Arms: npga = the proposed rule of set fin (one self-teacher per attempt, silence 0, mean over the called self-teachers, beta 1.5); npgsc = the concatenation + FIFO baseline of set fin; npgb = one self-teacher per 10 consecutive attempts as set n4 (silence as odds, beta 1). Seeds 1, 2 first (25 episodes); npgb starts when streams of other sets finish. NS=assign/ns_ne.json bash tools/ns.sh s5090 ...",
+  "what": "Pilot ne (12/27 19:56 KST). The user on 12/27: neither side should use a signal of the end of an episode (upstream JitRL: -10 on the last step of every episode that is not a victory; ours: the end marks of recallg, the records recs4f leaves out). f = recpg (pilot/f_build.py): every record of an attempt is written, the step after which the game ended it too, nothing marks or quotes an end, nothing is left out; the list of what no earlier attempt did as in recallg. On Library the blocks are those of recallg and recs4f (no attempt is ended there), so this set runs Zork1 only. Arms: npga = the proposed rule of set fin (one self-teacher per attempt, silence 0, mean over the called self-teachers, beta 1.5); npgsc = the concatenation + FIFO baseline of set fin; npgb = one self-teacher per 10 consecutive attempts as set n4 (silence as odds, beta 1). Seeds 1, 2 first (25 episodes); npgb starts when streams of other sets finish. NS=assign/ns_ne.json bash tools/ns.sh s5090 ... 12/27 20:27 KST: the user: the table of this setting is the one for the paper (the recallg table is for meetings); silence as odds is out. Added: the baseline's seeds 3, 4, 5 and npgan (no silence rule at all) seeds 1, 2.",
   "episodes": 25,
   "max_steps": 50,
   "task_id": {
@@ -37,6 +37,12 @@
       "variant": "relp2",
       "extra": "--accum action_mean --eps 0 --beta 1",
       "what": "one self-teacher per 10 consecutive attempts (as nfsfb of set n4), f = recpg"
+    },
+    "npgan": {
+      "env": "NC19 T4 JR_F=recpg JR_WUNI=1 JR_NOSIL=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "proposed without any silence rule (as nfgan of set n1): r = log q - log p on every candidate, mean over the self-teachers called (beta 1.5), f = recpg"
     }
   },
   "servers": {
@@ -62,6 +68,36 @@
         },
         {
           "arm": "npgsc",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgsc",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgsc",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgsc",
+          "stream": 5,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgan",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgan",
           "stream": 2,
           "game": "zork1",
           "port": 8000

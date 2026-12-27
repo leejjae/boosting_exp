@@ -1673,6 +1673,19 @@ JitRL은 r4090의 50 에피소드 × 4 seed(`results/jitrl_sc0_e50_jer__r4090.*`
   a3090이 돈다(queue A13: 세트 `e50e`, Zork1 seed 0, 1과 Library seed 0, 1, 50 에피소드). 그 자리를 내려고 a3090의 세트 fs(`recs4f`, 4 스트림)를 멈춘다(결과 보존).
 - **미리 적어 두는 예상(추정).** 제안은 f의 종료 처리에 덜 민감했다(`recallg` 29.2, `recs4f` 26.0 / 26.4). 기준선은 민감했다(22.7 대 30.5). `recpg`의 기준선이 어디에 오는지가 승부를 정한다.
 
+### 사용자 결정: 논문의 표는 "종료 신호 없음", `recallg` 표는 미팅용, Zork3 제외, odds 제외 (12/27 20:37 KST)
+
+- **논문에 적는 표 = 종료 신호를 양쪽 다 쓰지 않는 설정**(우리: f = `recpg`, JitRL: `sc0e` / `sc0ne`). 게임은 Zork1과 Library. Zork3는 뺀다.
+- **종료 신호를 쓰는 표(`recallg`, 세트 fin / finc / l50)는 미팅용**으로 끝까지 돈다(5 seed × 50 에피소드).
+- **침묵을 odds로 두는 규칙은 제안 방법에 넣지 않는다.** odds를 쓰는 스트림을 20:27에 멈췄다(결과 보존): s5090의 `nfgc_s4/_s5_library`(n3), `nfsfb_s4/_s5_library`(n4). a3090의 fs는 A13에서 이미 멈춤.
+  `nfsfb_s1/_s2_zork1`(23, 22 / 25)은 끝이 가까워 그대로 둔다.
+- 사용자의 말은 "침묵은 빼자"였다. odds만 빼라는 뜻인지, 침묵 규칙(이름 없는 후보의 r = 0)까지 빼라는 뜻인지 확인을 요청했다. 답을 기다리는 동안 두 쪽이 다 돈다:
+  `npga`(침묵 0, fin과 같은 규칙) seed 1, 2와 새 arm `npgan`(침묵 규칙 없음: 모든 후보에 r = log q − log p, 호출된 self-teacher의 평균, β 1.5) seed 1, 2.
+  `npgan` smoke: 위반 A 0 B 0 C 0 D 0, FORMULA OK. 침묵 없는 arm의 지금까지 수치(`recallg`): `nfgan` Zork1 4 에피소드 × 2(21.25, 24.75), `nfgwn`(|r| 가중 평균) Zork1 25 에피소드 24.92(a3090 s4).
+- **세트 `ne` 확장.** 기준선 `npgsc` seed 3, 4, 5와 `npgan` seed 1, 2를 20:35에 시작(s5090, 모두 9 스트림). 제안 arm의 seed 3 ~ 5는 위의 답이 온 뒤 시작한다.
+- **JitRL 4 seed.** a3090 queue A14: `e50e`(seed 0, 1) 뒤에 `e50f`(seed 2, 3).
+- **Library.** f의 블록이 `recallg`와 같으므로 침묵 규칙이 그대로면 fin / l50의 결과가 논문 표의 결과다. 침묵 규칙을 빼면 제안 arm을 Library에서 다시 돌아야 한다(기준선은 그대로).
+
 ## 7. 일정 (KST)
 
 | 서버 | 12/25 밤 | 12/26 |
