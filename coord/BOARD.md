@@ -1657,6 +1657,22 @@ JitRL은 r4090의 50 에피소드 × 4 seed(`results/jitrl_sc0_e50_jer__r4090.*`
 - `recs4f`는 둘째 표(f를 바꾼 비교)로 남긴다: `nfsfsc_s1`(finc), a3090의 세트 fs, 묶음 파일럿 n4.
 - s5090: n4의 Zork1 seed 4, 5(`recs4f`를 읽는 묶음, 9 / 7 에피소드)를 멈춰 두고 자리를 fin / finc에 준다. Library의 묶음 둘과 Zork1 seed 1, 2(22, 21 / 25)는 계속 돈다.
 
+### 종료 신호를 양쪽 다 쓰지 않는 설정: 세트 `ne`(f = `recpg`)와 JitRL `sc0e` / `sc0ne` (12/27 20:08 KST)
+
+사용자(12/27 19:50경): "실험 관점에서는 어떠한 signal도 사용하지 않는게 일관성 측면에서 맞는 것 같아서". 주 비교(`recallg`, 세트 fin / finc / l50)는 그대로 돌리고, 이 설정을 나란히 본다.
+
+- **JitRL이 쓰는 종료 신호(코드에만 있고 논문에는 없다).** `cross_episode_memory.py` 626 ~ 627: 승리가 아닌 모든 에피소드(죽음이든 스텝 한도든)의 마지막 스텝 reward = −10,
+  할인되어 앞 스텝의 return에 들어간다. step scorer의 프롬프트에 "Final Result: FAILURE". arXiv 2601.18510 v1 ~ v4의 본문과 appendix에는 −10이 없다
+  (4.1절과 G.2.2의 step-wise reward 프롬프트만 있다). 우리가 돌린 `sc0` / `sc0n`에는 둘 다 켜져 있었다.
+- **우리 쪽이 쓰던 종료 신호.** `recallg`: 끝나기 전 기록에 "(the environment ended attempt j n steps after this)"와 마지막 응답 인용. `recs4f`: 끝나기 전 4 스텝의 기록을 뺌.
+- **새 f `recpg`** (`pilot/f_build.py`, 테스트 14): 시도의 모든 기록을 그대로 적는다. 끝나게 한 스텝도 다른 기록처럼 적고(환경의 응답 포함), 표시·인용·빼기는 없다. 안 해 본 행동 목록은 `recallg`와 같다.
+  Library에서는 세 f의 블록이 같으므로(끝난 시도가 없다) 이 세트는 Zork1만 돈다. 저장된 스텝에서 확인: 같은 스텝의 블록에 종료 표시 `recallg` 5줄, `recpg` 0줄.
+- **세트 `ne` (`assign/ns_ne.json`, s5090, 25 에피소드, Zork1).** `npga` = fin의 제안 규칙, `npgsc` = 이어 붙이기 + FIFO 기준선, `npgb` = 묶음 10(자리가 나면 시작). seed 1, 2.
+  smoke `npga_s1_zork1`: 위반 A 0 B 0 C 0 D 0, FORMULA OK. 20:04에 `npga` / `npgsc` × seed 1, 2 시작, traceback 0.
+- **JitRL 변형.** `tools/jitrl_sc0_patch.py`의 `sc0e`(= `sc0` − 위의 둘), `sc0ne`(= `sc0n` − 위의 둘). 빌드 확인: `sc0e`와 `sc0`의 차이는 그 3줄뿐이고, 다시 만든 `sc0`는 e50 pack의 `code_sc0`와 같다.
+  a3090이 돈다(queue A13: 세트 `e50e`, Zork1 seed 0, 1과 Library seed 0, 1, 50 에피소드). 그 자리를 내려고 a3090의 세트 fs(`recs4f`, 4 스트림)를 멈춘다(결과 보존).
+- **미리 적어 두는 예상(추정).** 제안은 f의 종료 처리에 덜 민감했다(`recallg` 29.2, `recs4f` 26.0 / 26.4). 기준선은 민감했다(22.7 대 30.5). `recpg`의 기준선이 어디에 오는지가 승부를 정한다.
+
 ## 7. 일정 (KST)
 
 | 서버 | 12/25 밤 | 12/26 |

@@ -46,6 +46,13 @@ A line states what was done and what came back.  Nothing says that an action is 
                  Why (coord/BOARD.md, 12/26 21:25): without the list of what was not done, 5 of 16 streams stayed at the
                  places of their first attempts (0 of 16 with recall).
 
+  recpg     F2PG  NOTHING ABOUT THE END OF AN ATTEMPT: the three lists of rec with EVERY record of the attempt (the step after
+                 which the game ended an attempt is written like any other, with what the environment returned), no mark of
+                 an end, no quote of the last reply, no record left out; and the list of recallg.  Why (coord/BOARD.md,
+                 12/27): the user asked for a comparison in which neither side uses a signal of the end of an episode
+                 (upstream JitRL gives -10 to the last step of every episode that is not a victory).  rec / recfront leave
+                 out the ending step, recall* mark it, recs* leave out the last steps: all of them read `ended`.
+
   recallg0, recs4f0, recall0   the REFERENCE block f° of recallg / recs4f / recall (REF): the same records, that is the same
                  actions at the same places in the same order, WITHOUT anything the environment returned: no reply, no
                  accepted / not accepted, no word about the end of an attempt, and not the list of what the environment
@@ -80,11 +87,12 @@ import re
 from evidence import norm
 from record_teacher import refuses
 
-KINDS = ('rec', 'recend', 'recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recs8', 'recs4', 'recallg', 'recs4f')
+KINDS = ('rec', 'recend', 'recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recs8', 'recs4', 'recallg', 'recs4f', 'recpg')
 SURVIVED = {'recs8': 8, 'recs4': 4, 'recs4f': 4}    # a record is written only if its attempt went on for at least this many steps after it
 WITH_END = ('recend', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recallg')
-WITH_FRONT = ('recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recallg', 'recs4f')
-FRONT_ANY = ('recallg', 'recs4f')      # the list of what was not done: not done by any earlier attempt (the others: by the block's attempt)
+WITH_FRONT = ('recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recallg', 'recs4f', 'recpg')
+FRONT_ANY = ('recallg', 'recs4f', 'recpg')      # the list of what was not done: not done by any earlier attempt (the others: by the block's attempt)
+PLAIN = ('recpg',)      # nothing about the end of an attempt: every record is written, none is marked
 REF = {'recallg0': 'recallg', 'recs4f0': 'recs4f', 'recall0': 'recall'}    # reference block f° -> the kind whose records it names
 END_LIST = ('recallE', 'recallE8')
 END_STEPS = {'recall8': 8, 'recallA': 10 ** 9, 'recallE8': 8}   # how far before the end the distance is written (other kinds: the last stay)
@@ -222,7 +230,7 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
         recs = [r for r in recs if r.get('to_end', went_on) >= went_on]
     for r in recs:      # the latest record of each (place, action); an accepted one is never replaced by a refused one
         pair = (r['place'], r['key'])
-        if not with_end and not went_on and pair in ended:
+        if not with_end and not went_on and kind not in PLAIN and pair in ended:
             continue
         if r['accepted']:
             ok.add(pair)

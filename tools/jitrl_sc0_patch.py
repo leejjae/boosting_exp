@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a patched copy of the upstream JitRL Jericho code (experiments/jitrl_jericho) that does not read the game's score.
 
-    python3 tools/jitrl_sc0_patch.py <experiments/jitrl_jericho> <destination dir> <sc0 | strip | sc0n>
+    python3 tools/jitrl_sc0_patch.py <experiments/jitrl_jericho> <destination dir> <sc0 | strip | sc0n | sc0e | sc0ne>
 
 The repo code is not changed: main.py and src/ are copied to the destination and the copy is edited. Every edit must
 match exactly once, so a different upstream text stops the script instead of giving a half-patched copy.
@@ -20,8 +20,14 @@ Only sc0n (coord/BOARD.md, the comparison of 12/25):
                      the game's valid-action list whenever the reply mentions the technician (Library only). With
                      sc0n JitRL reads the list the game itself gives, like every other agent of the comparison.
 
+Only sc0e (= sc0 + 7, 8) and sc0ne (= sc0n + 7, 8): no signal of the end of an episode (coord/BOARD.md, 12/27; the user: neither
+side of the comparison uses one):
+  7. cross_episode_memory.py  upstream sets the reward of the last step of every episode that is not a victory to -10
+                     (a death and the step limit alike; lines 626-627). Not in the paper (arXiv 2601.18510 v1-v4). Removed.
+  8. utils.py        the step scorer is not told "Final Result: SUCCESS / FAILURE".
+
 Kept as upstream: the LLM step scorer itself (the agent's own reward), -10 on the last step of an episode that is not
-won, retrieval, exploration, prompts.
+won (sc0, strip, sc0n), retrieval, exploration, prompts.
 """
 import re
 import shutil
@@ -60,6 +66,16 @@ SC0_ONLY = {
          'Final Result: {"SUCCESS" if success else "FAILURE"}\n'),
     ],
 }
+END_OFF = {
+    'src/cross_episode_memory.py': [
+        ("        if not success and episode['steps']:\n"
+         "            episode['steps'][-1]['reward'] = -10\n", ""),
+    ],
+    'src/utils.py': [
+        ('Final Result: {"SUCCESS" if success else "FAILURE"}\n', ''),
+    ],
+}
+END_PENALTY = "['reward'] = -10"
 HAND_ADDED = 'ask technician about gate'
 SC0N_ONLY = {
     'src/evaluation.py': [
@@ -72,7 +88,7 @@ SC0N_ONLY = {
 
 
 def main():
-    if len(sys.argv) != 4 or sys.argv[3] not in ('sc0', 'strip', 'sc0n'):
+    if len(sys.argv) != 4 or sys.argv[3] not in ('sc0', 'strip', 'sc0n', 'sc0e', 'sc0ne'):
         sys.exit(__doc__)
     src, dst, variant = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
     if dst.exists():
@@ -81,12 +97,15 @@ def main():
     shutil.copy(src / 'main.py', dst / 'main.py')
     shutil.copytree(src / 'src', dst / 'src', ignore=shutil.ignore_patterns('__pycache__'))
     edits = {f: list(e) for f, e in EDITS.items()}
-    if variant in ('sc0', 'sc0n'):
+    if variant in ('sc0', 'sc0n', 'sc0e', 'sc0ne'):
         for f, e in SC0_ONLY.items():
             edits[f] += e
-    if variant == 'sc0n':
+    if variant in ('sc0n', 'sc0ne'):
         for f, e in SC0N_ONLY.items():
             edits[f] += e
+    if variant in ('sc0e', 'sc0ne'):      # after SC0_ONLY: its edit of the "Final Result" line comes first
+        for f, e in END_OFF.items():
+            edits.setdefault(f, []).extend(e)
     for f, pairs in edits.items():
         text = (dst / f).read_text()
         for old, new in pairs:
@@ -109,8 +128,12 @@ def main():
         sys.exit('PATCH FAILED: the score sentence is not removed from the probe text')
     # the hand-added command: nowhere in the sc0n copy, still in the others (so the three variants differ only as documented)
     holders = sorted(str(f.relative_to(dst)) for f in dst.rglob('*.py') if HAND_ADDED in f.read_text())
-    if holders != ([] if variant == 'sc0n' else ['src/evaluation.py']):
+    if holders != ([] if variant in ('sc0n', 'sc0ne') else ['src/evaluation.py']):
         sys.exit(f'PATCH FAILED: "{HAND_ADDED}" is in {holders} of the {variant} copy')
+    # the end of an episode: no -10 and no "Final Result" in the sc0e / sc0ne copies, both still in the others
+    ends = sorted(str(f.relative_to(dst)) for f in dst.rglob('*.py') if END_PENALTY in f.read_text() or 'Final Result:' in f.read_text())
+    if ends != ([] if variant in ('sc0e', 'sc0ne') else ['src/cross_episode_memory.py', 'src/utils.py']):
+        sys.exit(f'PATCH FAILED: the end-of-episode penalty / result line is in {ends} of the {variant} copy')
     print(f'PATCHED {variant}: {dst}')
 
 

@@ -35,6 +35,8 @@ What is checked, for every block kind and at every place of every made-up attemp
      candidate keeps its plain log ratios.
  13  a bundle of jr_rel.py JR_BUNDLE (w consecutive attempts through text_many()): the attempts it writes are its latest ones with
      a block, in order; all of them when the budget allows.
+ 14  recpg: every record of the attempt at the current place is on the block (also the step after which the game ended it),
+     the lists are those of rec when no step is taken as an ending step, and nothing is said about an end.
 """
 import math
 import random
@@ -132,7 +134,7 @@ def odds_cases(rng, cases=400):                                                 
 
 def main(seed=0, cases=120):
     rng = random.Random(seed)
-    n_views = n_marks = n_left_out = n_many = n_front = n_ref = n_pts = n_al = n_reset = n_bundle = 0
+    n_views = n_marks = n_left_out = n_many = n_front = n_ref = n_pts = n_al = n_reset = n_bundle = n_plain = 0
     for case in range(cases):
         k = rng.randint(1, 7)
         eps = {j: (attempt(rng, rng.randint(3, 30)), rng.random() < 0.6) for j in range(1, k + 1)}
@@ -234,8 +236,13 @@ def main(seed=0, cases=120):
                         n_left_out += sum(r['place'] == here and r.get('to_end', went_on) < went_on for r in recs[j])
                 if kind in fb.FRONT_ANY:                                                                              # 4b
                     src = merged if j is None else recs[j]
-                    twin = 'recall' if kind == 'recallg' else 'recs4'
-                    a = fb.view(src, twin, here, done, visited, routes, 8, first, ended=ended, valid_now=valid_now)
+                    twin = {'recallg': 'recall', 'recs4f': 'recs4', 'recpg': 'rec'}[kind]
+                    a = fb.view(src, twin, here, done, visited, routes, 8, first, ended=() if kind in fb.PLAIN else ended, valid_now=valid_now)
+                    if kind in fb.PLAIN:                                                                              # 14
+                        if j is not None:
+                            assert {r['key'] for _, r in lines_of(v) if r['place'] == here} == {r['key'] for r in recs[j] if r['place'] == here}, 'a record of the attempt is left out'
+                        assert not v['ends'] and not v['endl'] and 'the environment ended' not in t and 'before it ended' not in t
+                        n_plain += 1
                     assert v['lists'] == a['lists'] and v['ends'] == a['ends'] and v['endl'] == a['endl'], kind
                     for w, acts in v['untried']:
                         place = here if w == 'here' else next(p for p in PLACES if w.startswith(f'[{p}: '))
@@ -334,7 +341,7 @@ def main(seed=0, cases=120):
           f'{n_left_out} records left out by recs8 / recs4 / recs4f at the current place, {n_front} blocks of one attempt with a list of '
           f'what no attempt did, {n_many} concatenated blocks, {n_ref} reference blocks (nothing the environment returned), '
           f'{n_pts} score marks with POINTS, {n_al} lines under candidates (aligned), {n_reset} blocks with RESET, '
-          f'{odds_cases(random.Random(seed))} cases of silence_odds, {n_bundle} bundles')
+          f'{odds_cases(random.Random(seed))} cases of silence_odds, {n_bundle} bundles, {n_plain} blocks that say nothing about an end')
 
 
 if __name__ == '__main__':

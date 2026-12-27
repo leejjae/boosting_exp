@@ -10,7 +10,7 @@
 # A named set of runs (coord/queue/<server>.md) has its own directories, logs and pack, so the outputs of GUIDE_JSC0.md
 # are never touched:
 #   SET=e50 EPISODES=50 RUNS="sc0n:library:0 sc0n:library:1 sc0:zork1:0" bash tools/jitrl_sc0.sh <server> run
-#   RUNS = variant:game:seed ...   variant: sc0 | strip | sc0n (tools/jitrl_sc0_patch.py; sc0n = sc0 without upstream's
+#   RUNS = variant:game:seed ...   variant: sc0 | strip | sc0n | sc0e | sc0ne (sc0e, sc0ne = no signal of the end of an episode; tools/jitrl_sc0_patch.py; sc0n = sc0 without upstream's
 #   hand-added Library command "ask technician about gate").  All runs of a set start at once.
 #   outputs experiments/jitrl_jericho/runs/noreward/<SET>/<variant>_s<seed>/<game>, logs logs/jitrl_sc0/<SET>/,
 #   pack results/jitrl_sc0_<SET>_jer__<server>.*
@@ -26,7 +26,7 @@ SET=${SET:-}; RUNS=${RUNS:-}; EPISODES=${EPISODES:-25}; export SET RUNS EPISODES
 [ -n "$SET" ] && [ -z "$RUNS" ] && { echo "SET needs RUNS=\"variant:game:seed ...\"" >&2; exit 2; }
 [[ "$SET" =~ ^[a-z0-9]*$ ]] || { echo "SET: lower-case letters and digits only" >&2; exit 2; }
 [[ "$EPISODES" =~ ^[1-9][0-9]*$ ]] || { echo "EPISODES must be a positive integer" >&2; exit 2; }
-for r in $RUNS; do [[ "$r" =~ ^(sc0|strip|sc0n):[a-z0-9]+:[0-9]+$ ]] || { echo "RUNS: '$r' is not variant:game:seed" >&2; exit 2; }; done
+for r in $RUNS; do [[ "$r" =~ ^(sc0|strip|sc0n|sc0e|sc0ne):[a-z0-9]+:[0-9]+$ ]] || { echo "RUNS: '$r' is not variant:game:seed" >&2; exit 2; }; done
 [ "$(echo $RUNS | tr ' ' '\n' | sort | uniq -d | wc -l)" = 0 ] || { echo "RUNS: a run is listed twice" >&2; exit 2; }
 ROOT=$SRC/runs/noreward${SET:+/$SET}    # code_<variant>/ = patched copies, <output>/ smoke/ = outputs
 LOGS=logs/jitrl_sc0${SET:+/$SET}; mkdir -p "$LOGS" "$ROOT"
