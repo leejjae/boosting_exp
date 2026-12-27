@@ -1640,6 +1640,23 @@ JitRL은 r4090의 50 에피소드 × 4 seed(`results/jitrl_sc0_e50_jer__r4090.*`
   제안의 스트림들과 같은 높이라 아직 가를 수 없다(t 1.15, 제안은 스트림당 9 ~ 18 에피소드).
 - **Library: 제안 10.1 대 JitRL 9.0으로 조금 위이지만 JitRL의 seed 폭(6.7 ~ 11.8) 안이다(t 1.0).** 제안은 아직 8 ~ 19 에피소드다.
 
+### 결정: 주 비교의 f는 `recallg` (12/27 19:38 KST, 사용자)
+
+사용자: "그러면 recallg를 메인으로 하자". 주 표는 세트 `fin` / `finc` / `l50`이다: 제안 `nfga`와 이어 붙이기 + FIFO 기준선 `nfgsc`, 두 arm 모두 f = `recallg`, 50 에피소드.
+
+| | Zork1 | Library |
+|---|---|---|
+| seed 1 | s5090 (두 arm) | r4090 (`l50`) |
+| seed 2 | `nfga` r4090, `nfgsc` s5090 | r4090 (`l50`) |
+| seed 3 | r4090 | r4090 (`fin`) |
+| seed 4 | a3090 | s5090 |
+| seed 5 | a3090 | s5090 |
+
+- seed = 스트림 번호(`seed_add` 0, 100000, 200000, 50000, 150000: LLM 샘플링의 seed). 게임 쪽은 모든 스트림이 jericho 기본 seed다(JitRL과 같은 규약).
+- 대조: JitRL 점수 없음 4 seed(0 ~ 3) × 50 에피소드(끝남), π_1만 `nmc19` 2 스트림, 합친 표 self-teacher `nf46st` 4 스트림(f = `recall`).
+- `recs4f`는 둘째 표(f를 바꾼 비교)로 남긴다: `nfsfsc_s1`(finc), a3090의 세트 fs, 묶음 파일럿 n4.
+- s5090: n4의 Zork1 seed 4, 5(`recs4f`를 읽는 묶음, 9 / 7 에피소드)를 멈춰 두고 자리를 fin / finc에 준다. Library의 묶음 둘과 Zork1 seed 1, 2(22, 21 / 25)는 계속 돈다.
+
 ## 7. 일정 (KST)
 
 | 서버 | 12/25 밤 | 12/26 |
