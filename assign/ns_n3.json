@@ -1,7 +1,7 @@
 {
   "set": "n3",
   "setting": "Jericho without the game's score: the silence rule as odds (JR_CENT), and the proposed rule on f = recs4f",
-  "what": "Pilot n3 (12/27 07:23 KST). Gate g13 / g15 (coord/BOARD.md 12/27: the same saved steps scored per attempt and as the concatenated block) left one rule that is among the best in all four samples (the proposed arm's steps, the baseline's steps, Library and Zork1, and the late episodes with 40+ attempts): what a self-teacher says about a candidate its block names is taken against the candidates the block does not name, and only the self-teachers whose block names the candidate are averaged. jr_rel.py JR_CENT=1 (f_build.silence_odds): r_j[a] = log q_j(a) - log p(a) - c_j for a candidate block j names, c_j = log q_j(U_j) - log p(U_j) over the candidates U_j it does not name, r_j[a] = 0 on U_j; --accum action_mean --eps 0 = the mean over the self-teachers with r_j[a] != 0. This is the silence rule of the formula written for the self-teacher's distribution (silent = the odds of pi_1 among what f says nothing about), not a new term. On the pooled gate rows at beta 1.5 it picks a point-gaining action at 79 of 1,168 Library steps (concatenated block 78 at its beta 1; the rule of nfga 56) and at 58 of 452 Zork1 steps (45; 54), with 24 harmful picks on Zork1 (11; 20); on 65 Library steps with 40+ attempts 8 (5; 6). nfgc: f = recallg (the f of ns_fin), JR_CENT, beta 1.5: Zork1 seeds 1, 2 and Library seeds 4, 5 (the seeds of nfga / nfgsc / nfgwn on s5090). nfsfc: f = recs4f (a record is written only if its attempt went on for at least 4 more steps, plus the list of what no attempt did), the f that gives the concatenation baseline its best Zork1 numbers so far (ns_r6c nfsfsc: 33.67 at 15 episodes on s5090, 28.89 at 18 on r4090; the proposed arm of round 6 on that f, nfsfa, ended at 26.04 and 26.40): Zork1 seeds 1, 2. nfsfwn (recs4f, the |r|-weighted mean without the silence rule) is defined and smoke-tested but not started: the server has no room for it. 25 episodes; read with tools/ns.sh status / formula (its line says SETTING: silence as odds) and the lantern counts.",
+  "what": "Pilot n3 (12/27 07:23 KST). Gate g13 / g15 (coord/BOARD.md 12/27: the same saved steps scored per attempt and as the concatenated block) left one rule that is among the best in all four samples (the proposed arm's steps, the baseline's steps, Library and Zork1, and the late episodes with 40+ attempts): what a self-teacher says about a candidate its block names is taken against the candidates the block does not name, and only the self-teachers whose block names the candidate are averaged. jr_rel.py JR_CENT=1 (f_build.silence_odds): r_j[a] = log q_j(a) - log p(a) - c_j for a candidate block j names, c_j = log q_j(U_j) - log p(U_j) over the candidates U_j it does not name, r_j[a] = 0 on U_j; --accum action_mean --eps 0 = the mean over the self-teachers with r_j[a] != 0. This is the silence rule of the formula written for the self-teacher's distribution (silent = the odds of pi_1 among what f says nothing about), not a new term. On the pooled gate rows at beta 1.5 it picks a point-gaining action at 79 of 1,168 Library steps (concatenated block 78 at its beta 1; the rule of nfga 56) and at 58 of 452 Zork1 steps (45; 54), with 24 harmful picks on Zork1 (11; 20); on 65 Library steps with 40+ attempts 8 (5; 6). nfgc: f = recallg (the f of ns_fin), JR_CENT, beta 1.5: Zork1 seeds 1, 2 and Library seeds 4, 5 (the seeds of nfga / nfgsc / nfgwn on s5090). nfsfc: f = recs4f (a record is written only if its attempt went on for at least 4 more steps, plus the list of what no attempt did), the f that gives the concatenation baseline its best Zork1 numbers so far (ns_r6c nfsfsc: 33.67 at 15 episodes on s5090, 28.89 at 18 on r4090; the proposed arm of round 6 on that f, nfsfa, ended at 26.04 and 26.40): Zork1 seeds 1, 2. nfsfwn (recs4f, the |r|-weighted mean without the silence rule) is defined and smoke-tested but not started: the server has no room for it. 25 episodes; read with tools/ns.sh status / formula (its line says SETTING: silence as odds) and the lantern counts. 12/27 09:40 KST: arm nfsfc1 = nfsfc with --beta 1, Zork1 seeds 1, 2 on s5090. Why: in the first 8-9 episodes of the four Zork1 streams of this set, 10 of 23 attempts that the environment ended took their last action against pi_1's first choice, and with beta 1 the same saved R would not have moved 5 of them (the step before: 10 and 5); with beta 1.5 a candidate with a small prior that a block names wins although the self-teachers themselves are split (episode 3 step 32 of nfsfc_s2: q(take lantern) 0.72 and 0.29, q(down) 0.27 and 0.70; down is executed).",
   "episodes": 25,
   "max_steps": 50,
   "task_id": {
@@ -37,11 +37,29 @@
       "variant": "relp2",
       "extra": "--accum action_wmean --eps 0",
       "what": "F2 (went on 4 steps) + F6 (not done by any attempt); proposed, |r|-weighted mean (beta 1.5), no silence rule (not started)"
+    },
+    "nfsfc1": {
+      "env": "NC19 T4 JR_F=recs4f JR_CENT=1",
+      "variant": "relp2",
+      "extra": "--accum action_mean --eps 0 --beta 1",
+      "what": "as nfsfc with beta 1: the log pool of the self-teachers whose block names the candidate; with one block that names every candidate this is argmax log q"
     }
   },
   "servers": {
     "s5090": {
       "streams": [
+        {
+          "arm": "nfsfc1",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfc1",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
         {
           "arm": "nfgc",
           "stream": 1,
