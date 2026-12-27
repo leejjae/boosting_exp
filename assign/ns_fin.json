@@ -1,6 +1,6 @@
 {
   "set": "fin",
-  "what": "Final comparison, new streams (12/27 00:37 KST 12/27). Jericho without the game's score, Library and Zork1, 50 episodes, f = recallg. Proposed: nfga (mean of r_j over every self-teacher with a block here, silent = 0, beta 1.5). Main self-teacher baseline (the user's proposal of 12/26 22:10): nfgsc, every attempt's block in one context, first in first out, argmax log q. Second baseline row: the merged table nf46st of assign/ns_f50.json (one block of recallg reads as recall). Target: 5 streams per arm and game at 50 episodes. The other streams of the same arms: Library s1, s2 in assign/ns_l50.json (r4090); Zork1 s1..s3 go on from round 6 in assign/ns_finc.json. nfge / nfgw (EMA, |r|-weighted mean) on Library: one stream each, for the aggregation question. The key a3090_sc exists only so that the concatenation path can be smoked on a3090 (bash tools/ns.sh a3090_sc smoke); it is never run. 12/27 06:36 KST: on s5090 the Library streams of nfga (s4, s5; 8 of 50 episodes each, results kept, can be resumed) are paused and nfge_s1 / nfgw_s1 (never started) are taken off the list. Why: on 574 saved Library steps of these two streams (gate g13: the same steps scored again per attempt and as the concatenated block) the rule of nfga would choose a point-gaining action at 24 steps, the same per-attempt log ratios without the silence rule at 37 (mean) and 36 (|r|-weighted mean), the concatenated block of nfgsc at 34; the arms without the silence rule run in assign/ns_n1.json on the same seeds. The 50-episode Library rows of nfga stay on r4090 (assign/ns_l50.json, s1 and s2).",
+  "what": "Final comparison, new streams (12/27 00:37 KST 12/27). Jericho without the game's score, Library and Zork1, 50 episodes, f = recallg. Proposed: nfga (mean of r_j over every self-teacher with a block here, silent = 0, beta 1.5). Main self-teacher baseline (the user's proposal of 12/26 22:10): nfgsc, every attempt's block in one context, first in first out, argmax log q. Second baseline row: the merged table nf46st of assign/ns_f50.json (one block of recallg reads as recall). Target: 5 streams per arm and game at 50 episodes. The other streams of the same arms: Library s1, s2 in assign/ns_l50.json (r4090); Zork1 s1..s3 go on from round 6 in assign/ns_finc.json. nfge / nfgw (EMA, |r|-weighted mean) on Library: one stream each, for the aggregation question. The key a3090_sc exists only so that the concatenation path can be smoked on a3090 (bash tools/ns.sh a3090_sc smoke); it is never run. 12/27 06:36 KST: on s5090 the Library streams of nfga (s4, s5; 8 of 50 episodes each, results kept, can be resumed) are paused and nfge_s1 / nfgw_s1 (never started) are taken off the list. Why: on 574 saved Library steps of these two streams (gate g13: the same steps scored again per attempt and as the concatenated block) the rule of nfga would choose a point-gaining action at 24 steps, the same per-attempt log ratios without the silence rule at 37 (mean) and 36 (|r|-weighted mean), the concatenated block of nfgsc at 34; the arms without the silence rule run in assign/ns_n1.json on the same seeds. The 50-episode Library rows of nfga stay on r4090 (assign/ns_l50.json, s1 and s2). 12/27 19:13 KST: the two Library streams of nfga on s5090 (s4, s5) are back on the list and go on from episode 9: on Zork1 nfga is above nfgsc in each of the five seeds at 25 episodes (coord/BOARD.md 12/27 19:10), so the final table needs both arms on every seed of both games.",
   "episodes": 50,
   "max_steps": 50,
   "task_id": {
@@ -115,6 +115,18 @@
         },
         {
           "arm": "nfgsc",
+          "stream": 5,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfga",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfga",
           "stream": 5,
           "game": "library",
           "port": 8000
