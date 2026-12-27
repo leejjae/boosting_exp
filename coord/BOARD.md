@@ -1659,7 +1659,7 @@ JitRL은 r4090의 50 에피소드 × 4 seed(`results/jitrl_sc0_e50_jer__r4090.*`
 
 ### 종료 신호를 양쪽 다 쓰지 않는 설정: 세트 `ne`(f = `recpg`)와 JitRL `sc0e` / `sc0ne` (12/27 20:08 KST)
 
-사용자(12/27 19:50경): "실험 관점에서는 어떠한 signal도 사용하지 않는게 일관성 측면에서 맞는 것 같아서". 주 비교(`recallg`, 세트 fin / finc / l50)는 그대로 돌리고, 이 설정을 나란히 본다.
+사용자(12/27 저녁): "실험 관점에서는 어떠한 signal도 사용하지 않는게 일관성 측면에서 맞는 것 같아서". 주 비교(`recallg`, 세트 fin / finc / l50)는 그대로 돌리고, 이 설정을 나란히 본다.
 
 - **JitRL이 쓰는 종료 신호(코드에만 있고 논문에는 없다).** `cross_episode_memory.py` 626 ~ 627: 승리가 아닌 모든 에피소드(죽음이든 스텝 한도든)의 마지막 스텝 reward = −10,
   할인되어 앞 스텝의 return에 들어간다. step scorer의 프롬프트에 "Final Result: FAILURE". arXiv 2601.18510 v1 ~ v4의 본문과 appendix에는 −10이 없다
