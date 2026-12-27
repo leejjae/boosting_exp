@@ -1,0 +1,66 @@
+{
+  "set": "n4",
+  "setting": "Jericho without the game's score: one self-teacher per 10 consecutive attempts (JR_BUNDLE), silence as odds, beta 1",
+  "what": "Pilot n4 (12/27 09:56 KST; the user approved it on 12/27: bundle size 10, beta 1, two streams each on Zork1 and Library). jr_rel.py JR_BUNDLE=10: self-teacher g reads the blocks of the attempts (g-1)*10+1 .. g*10 one after another (f_build.text_many, the block form of the concatenation self-teacher), q_g = pi_theta(a | s, F_g), r_g = log q_g - log p; silence as odds (JR_CENT), the mean over the bundles that name the candidate, beta 1. While there is one bundle (attempts 2 .. 11 read the first 1 .. 10 attempts) and it names every candidate, the choice is argmax log q of the concatenation self-teacher (nfsfsc / nfgsc); a candidate the bundle does not name keeps its odds under pi_1. From attempt 12 on there are two bundles, and from about attempt 15 the concatenation self-teacher leaves the oldest attempts out (40,000 characters) while the bundles keep them. Why: read one attempt at a time, the memory overturns right first choices of pi_1 (coord/BOARD.md 12/27 09:47) and never obtained the events that need several attempts side by side (the book on Library: 0% against 38% and 42% of two merged-block streams). f = recs4f (on Library the same blocks as recallg). Seeds: Zork1 1, 2 (pairs with nfsfsc_s1, nfsfc_s1/2, nfsfc1_s1/2), Library 4, 5 (pairs with nfgsc_s4/5, nfgc_s4/5). NS=assign/ns_n4.json bash tools/ns.sh s5090 ...",
+  "episodes": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "nfsfb": {
+      "env": "NC19 T4 JR_F=recs4f JR_CENT=1 JR_BUNDLE=10",
+      "variant": "relp2",
+      "extra": "--accum action_mean --eps 0 --beta 1",
+      "what": "F2 (went on 4 steps) + F6; proposed, one self-teacher per 10 consecutive attempts (their blocks one after another), silence as odds, mean over the bundles that name the candidate, beta 1"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "nfsfb",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfb",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfb",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "nfsfb",
+          "stream": 5,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "r4090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": []
+    }
+  }
+}

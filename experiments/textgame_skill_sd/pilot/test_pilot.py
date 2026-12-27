@@ -33,6 +33,8 @@ What is checked, for every block kind and at every place of every made-up attemp
      not normalised; a self-teacher that only moves mass among the named candidates keeps its plain log ratios; a
      self-teacher that only lowers one named candidate says nothing about any other candidate; a block that names every
      candidate keeps its plain log ratios.
+ 13  a bundle of jr_rel.py JR_BUNDLE (w consecutive attempts through text_many()): the attempts it writes are its latest ones with
+     a block, in order; all of them when the budget allows.
 """
 import math
 import random
@@ -130,7 +132,7 @@ def odds_cases(rng, cases=400):                                                 
 
 def main(seed=0, cases=120):
     rng = random.Random(seed)
-    n_views = n_marks = n_left_out = n_many = n_front = n_ref = n_pts = n_al = n_reset = 0
+    n_views = n_marks = n_left_out = n_many = n_front = n_ref = n_pts = n_al = n_reset = n_bundle = 0
     for case in range(cases):
         k = rng.randint(1, 7)
         eps = {j: (attempt(rng, rng.randint(3, 30)), rng.random() < 0.6) for j in range(1, k + 1)}
@@ -295,6 +297,18 @@ def main(seed=0, cases=120):
             fb.POINTS = False
             many = fb.text_many(own, here, 10 ** 9)
             assert many_p[1:] == many[1:] and PTS.sub('', many_p[0].replace(fb.LEGEND_PTS, '', 1)) == many[0], 'text_many with POINTS'
+            for w in (1, 3, 10):                                                                                      # 13
+                for g0 in range(0, len(own), w):    # a bundle of jr_rel.py JR_BUNDLE: w consecutive attempts, read as text_many writes them
+                    grp = own[g0:g0 + w]
+                    for budget in (10 ** 9, 1500):
+                        block, n, m = fb.text_many(grp, here, budget)
+                        told = [j for j, _ in grp if bodies[j]]
+                        assert m == len(told) and n <= m and (n >= 1 or not told)
+                        assert [int(x) for x in re.findall(r'^ATTEMPT (\d+):$', block, re.M)] == told[len(told) - n:], 'the attempts a bundle writes are its latest with a block'
+                        assert budget < 10 ** 9 or n == m
+                        if w == 1 and told:
+                            assert block.endswith(bodies[told[0]][-len(fb.TAIL) - 40:]), 'a bundle of one attempt ends as the attempt\'s own block'
+                        n_bundle += bool(block)
             fb.RESET = True                                                                                           # 11
             many_r = fb.text_many(own, here, 10 ** 9)
             fb.RESET = False
@@ -320,7 +334,7 @@ def main(seed=0, cases=120):
           f'{n_left_out} records left out by recs8 / recs4 / recs4f at the current place, {n_front} blocks of one attempt with a list of '
           f'what no attempt did, {n_many} concatenated blocks, {n_ref} reference blocks (nothing the environment returned), '
           f'{n_pts} score marks with POINTS, {n_al} lines under candidates (aligned), {n_reset} blocks with RESET, '
-          f'{odds_cases(random.Random(seed))} cases of silence_odds')
+          f'{odds_cases(random.Random(seed))} cases of silence_odds, {n_bundle} bundles')
 
 
 if __name__ == '__main__':

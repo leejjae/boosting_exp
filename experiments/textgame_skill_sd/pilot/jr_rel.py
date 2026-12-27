@@ -325,6 +325,15 @@ NOSIL = bool(os.environ.get('JR_NOSIL'))
 # mean over the self-teachers whose block names the candidate).  Saved per step: r (as above), r_full = log q_j - log p,
 # r_shift = {j: c_j}; a saved episode carries counters['f_cent'].
 CENT = bool(os.environ.get('JR_CENT'))
+# JR_BUNDLE=w (12/27, with JR_F; not with JR_STALL): one self-teacher reads the blocks of w consecutive attempts one after
+# another (f_build.text_many, the block form of JR_STCAT), not the block of one attempt.  Bundle g holds the attempts
+# (g-1)w+1 .. gw in the order they were made; the last bundle is the one still filling.  F_g = f_(g-1)w+1 + .. + f_gw,
+# q_g = pi_theta(a | s, F_g), r_g = log q_g - log p; a bundle speaks about a candidate if one of its attempts' blocks names
+# it.  w = 1 reads what one attempt per self-teacher reads (in the frame of text_many); with one bundle that names every
+# candidate and beta 1 the choice is argmax log q of the concatenation self-teacher.  Silence, aggregation and beta are the
+# arm's.  A bundle is saved under the number of its first attempt (r, r_full, r_shift); a saved episode carries
+# counters['f_bundle'] = w, and n_bundle_left_out counts attempts that did not fit into JR_STCAT_CHARS inside their bundle.
+BUNDLE = int(os.environ.get('JR_BUNDLE') or 0)
 F_PTS = re.compile(r' \(score [+-]\d+\)')    # a mark of f_build.text(); counted per episode as counters['n_fpts_marks'], so a saved episode shows its setting
 STCAT_CHARS = int(os.environ.get('JR_STCAT_CHARS', '40000'))   # about 10k tokens (4.0 characters a token); the rest of the scoring prompt is 2-3k of 16k
 THREADS = int(os.environ.get('JR_THREADS') or (8 if GATE else 1))   # JR_F: the scoring calls of one step that are in flight together
@@ -381,6 +390,9 @@ if NOSIL:
 assert not CENT or (FKIND and not STALL and not NOMEM and not RENV and not NOSIL and not WUNI), 'JR_CENT is for JR_F, one self-teacher per attempt, with the silence rule'
 if CENT:
     print('JR_CENT: silence as odds - r_j[a] = log q_j(a) - log p(a) - c_j for a candidate block j names, c_j = the log ratio of the mass of the candidates it does not name; 0 for those', flush=True)
+assert not BUNDLE or (BUNDLE > 0 and FKIND and not STALL and not NOMEM and not RENV), 'JR_BUNDLE is for JR_F, the proposed rule (not JR_STALL, not JR_RENV)'
+if BUNDLE:
+    print(f'JR_BUNDLE: one self-teacher per {BUNDLE} consecutive attempts; it reads their blocks one after another (up to {STCAT_CHARS} characters)', flush=True)
 if RENV:
     print('JR_RENV: r_j = log q_j - log q_j°; q_j° reads the same actions without anything the environment returned (f_build.text_ref)', flush=True)
 if STCAT:
@@ -878,6 +890,9 @@ class RelAgent(TextSkillAgent):
         keys, js = [norm(c) for c in candidates], sorted(self.frecs)
         if CENT:
             self.counters['f_cent'] = 1         # the setting of the stream, readable from its saved episodes (check_formula.py)
+        if BUNDLE:
+            self.counters['f_bundle'] = BUNDLE  # the setting of the stream, as f_cent
+            self.counters.setdefault('n_bundle_left_out', 0)
         if FPTS:
             self.counters.setdefault('n_fpts_marks', 0)
         if FRESET:
@@ -914,7 +929,20 @@ class RelAgent(TextSkillAgent):
                 r = [x if k_ in v['named'] else 0.0 for x, k_ in zip(r, keys)]
             return [(j, r if j == js[-1] else None) for j in js], {js[-1]: r}, []
         ratios, r_all, ask = [], {}, []
-        for j in js:
+        for g0 in (range(0, len(js), BUNDLE) if BUNDLE else ()):    # JR_BUNDLE: one self-teacher per BUNDLE consecutive attempts
+            views = [(j, self.f_view(self.frecs[j], s, routes, ROUTE_MAX)) for j in js[g0:g0 + BUNDLE]]
+            block, n_in, n_had = fb.text_many(views, s, STCAT_CHARS)
+            if not block:
+                continue
+            told = [v for j, v in views if fb.text(v, s, j)][-n_in:]       # the attempts text_many wrote: the latest n_in with a block
+            assert len(told) == n_in
+            named = set().union(*(set(v['named']) for v in told))
+            speak = [k_ in named for k_ in keys]
+            self.counters['n_bundle_left_out'] += n_had - n_in
+            self.counters['n_bundle_chars_max'] = max(self.counters.get('n_bundle_chars_max', 0), len(block))
+            if any(speak):          # else the bundle names none of the candidates: silent, not called
+                ask.append((js[g0], speak, block, ''))
+        for j in (() if BUNDLE else js):
             v = self.f_view(self.frecs[j], s, routes, ROUTE_MAX)
             speak = [k_ in v['named'] for k_ in keys]
             if any(speak):          # else block j names none of the candidates: silent, not called

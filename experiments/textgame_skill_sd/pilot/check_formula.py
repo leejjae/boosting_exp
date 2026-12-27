@@ -21,6 +21,8 @@ Its episodes carry counters['n_fpts_marks'], and the line of the stream then say
 sentence in the legend of every block) carries counters['f_reset'] in every episode, and its line says so too.  A-D are checked as for any stream
 (D: the replies pi_1 reads and the weights hold nothing of the score).  A stream of jr_rel.py JR_CENT=1 carries counters['f_cent'] and its line
 says so; check B is then the one for that rule.
+A stream of jr_rel.py JR_BUNDLE=w (one self-teacher per w consecutive attempts) carries counters['f_bundle'] = w; its r_j are saved
+under the number of the bundle's first attempt and A-D are checked on them as on any r_j; the line says so.
 """
 import glob
 import json
@@ -67,6 +69,7 @@ def check(root, tag, game):
     pts = None      # JR_FPTS: the marks "(score +N)" in the blocks that were scored
     reset = 0       # JR_FRESET: episodes whose blocks said that an attempt starts again from the beginning
     cent = 0        # JR_CENT: episodes scored with the silence rule as odds
+    bundle = 0      # JR_BUNDLE: the number of consecutive attempts one self-teacher reads (0: one attempt, the attempt's own block)
     bad = []
     rule = beta = eps = None
     for f in files:
@@ -76,6 +79,7 @@ def check(root, tag, game):
             pts = (pts or 0) + d['counters']['n_fpts_marks']
         reset += bool((d.get('counters') or {}).get('f_reset'))
         is_cent = bool((d.get('counters') or {}).get('f_cent'))
+        bundle = max(bundle, int((d.get('counters') or {}).get('f_bundle') or 0))
         cent += is_cent
         for x in d.get('skills') or []:
             if 'score' in (x.get('text') or '').lower():
@@ -138,7 +142,8 @@ def check(root, tag, game):
           f"violations A {c['A']} B {c['B']} C {c['C']} D {c['D']}"
           + ('' if pts is None else f" | SETTING: f writes where the game's score changed (JR_FPTS; {pts} marks in the blocks scored)")
           + (f" | SETTING: the legend of f says that an attempt starts again (JR_FRESET; {reset} of {c['episodes']} episodes)" if reset else '')
-          + (f" | SETTING: silence as odds, r_j = log q_j - log p - c_j on what block j names (JR_CENT; {cent} of {c['episodes']} episodes)" if cent else ''))
+          + (f" | SETTING: silence as odds, r_j = log q_j - log p - c_j on what block j names (JR_CENT; {cent} of {c['episodes']} episodes)" if cent else '')
+          + (f" | SETTING: one self-teacher per {bundle} consecutive attempts, their blocks one after another (JR_BUNDLE)" if bundle else ''))
     for b in bad[:6]:
         print('   ', b)
     return not (c['A'] or c['B'] or c['C'] or c['D'])
