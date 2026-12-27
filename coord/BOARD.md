@@ -1540,8 +1540,8 @@ smoke 통과(`rule action_mean beta 1.0 eps 0.0`, 위반 0, `SETTING: silence as
 - **왜.** 시도를 하나씩 읽으면 메모리가 π_1의 옳은 첫 선택을 뒤집고(위 "n3의 첫 판독"), 여러 시도를 나란히 봐야 나오는 사건(Library의 책: 합친 블록 두 스트림 38%, 42% 대 제안 0%)을 얻지 못했다.
 - **arm.** `nfsfb` = `NC19 T4 JR_F=recs4f JR_CENT=1 JR_BUNDLE=10`, `--accum action_mean --eps 0 --beta 1` (`assign/ns_n4.json`). s5090: Zork1 seed 1, 2, Library seed 4, 5, 25 에피소드.
 - **점검.** `test_pilot.py` 통과(묶음 19,068개: 묶음이 쓰는 시도 = 그 묶음에서 블록이 있는 최신 시도들, 순서대로). smoke `nfsfb_s1_zork1`: rule action_mean beta 1.0 eps 0.0, 위반 A 0 B 0 C 0 D 0, FORMULA OK. 10:02에 4 스트림 시작, traceback 0.
-- **자리.** n3의 `nfgc` Zork1 두 스트림(seed 1, 2)을 8, 9 에피소드에서 멈췄다(결과 보존, 이어 돌 수 있음). `nfgc` Library 둘과 `nfsfc`, `nfsfc1`은 계속 돈다. s5090은 17 스트림.
-- **읽는 때.** 묶음이 둘이 되는 시도 12 이후가 필요하므로 25 에피소드까지 돈다. Zork1은 12/27 저녁, Library는 12/28 새벽으로 어림한다.
+- **자리.** n3의 `nfgc` Zork1 두 스트림(seed 1, 2)을 8, 9 에피소드에서 멈췄다(결과 보존, 이어 돌 수 있음). `nfgc` Library 둘과 `nfsfc`, `nfsfc1`은 계속 돈다. s5090은 16 스트림(`nfsfsc_s1_zork1`은 25/25로 끝났다, 평균 32.40).
+- **읽는 때.** 묶음이 둘이 되는 시도 12 이후가 필요하므로 25 에피소드까지 돈다. Zork1은 12/27 저녁, Library는 12/27 밤 10 ~ 11시로 어림한다(스트림당 시간당 100 스텝쯤, Library 1,250 스텝).
 
 ## 7. 일정 (KST)
 
