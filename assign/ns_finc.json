@@ -1,6 +1,6 @@
 {
   "set": "finc",
-  "what": "Final comparison, the Zork1 streams of round 6 carried on to 50 episodes (12/27 00:37 KST 12/27): nfga s1..s3 from set r6, nfgsc s1 and s3 from set r6c. bash tools/ns.sh <server> carry copies the first 25 episodes of a stream once it has them and has stopped in its set; run then goes on from episode 26 (run leaves a stream alone until then). Same arms as assign/ns_fin.json.",
+  "what": "Final comparison, the Zork1 streams of round 6 carried on to 50 episodes (12/27 00:37 KST 12/27): nfga s1..s3 from set r6, nfgsc s1 and s3 from set r6c. bash tools/ns.sh <server> carry copies the first 25 episodes of a stream once it has them and has stopped in its set; run then goes on from episode 26 (run leaves a stream alone until then). Same arms as assign/ns_fin.json. 12/27 15:30 KST, s5090: the concatenation baseline with f = recs4f (nfsfsc s1, from set r6c; arm as in assign/ns_r6c.json) is carried on too; nfga s1 is taken off the s5090 list until the proposed rule is fixed (its 25 episodes stay in set r6).",
   "episodes": 50,
   "carry_from": "r6",
   "carry_n": 25,
@@ -32,6 +32,12 @@
       "variant": "relp2",
       "extra": "",
       "what": "F4 + F6 (not done by any attempt); self-teacher baseline: every attempt's block in one context, first in first out, argmax log q"
+    },
+    "nfsfsc": {
+      "env": "NC19 T4 JR_F=recs4f JR_STALL=1 JR_STCAT=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "F2 (went on 4 steps) + F6 (not done by any attempt); self-teacher baseline: every attempt's block in one context, first in first out, argmax log q"
     }
   },
   "servers": {
@@ -61,13 +67,14 @@
     "s5090": {
       "streams": [
         {
-          "arm": "nfga",
+          "arm": "nfgsc",
           "stream": 1,
           "game": "zork1",
-          "port": 8000
+          "port": 8000,
+          "from": "r6c"
         },
         {
-          "arm": "nfgsc",
+          "arm": "nfsfsc",
           "stream": 1,
           "game": "zork1",
           "port": 8000,
