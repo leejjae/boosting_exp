@@ -221,18 +221,6 @@
           "stream": 4,
           "game": "library",
           "port": 8000
-        },
-        {
-          "arm": "ce1o",
-          "stream": 4,
-          "game": "library",
-          "port": 8000
-        },
-        {
-          "arm": "ceSo",
-          "stream": 4,
-          "game": "library",
-          "port": 8000
         }
       ]
     },
