@@ -1,0 +1,128 @@
+{
+  "set": "p50",
+  "setting": "The paper's table: Jericho without the game's score and without any signal of the end of an attempt (f = recpg), no silence rule; 50 episodes",
+  "what": "Set p50 (12/28 09:42 KST). The user on 12/27-28: the paper's table is the setting where neither side uses a signal of the end of an episode, and the proposed method has no silence rule. Continues the Zork1 streams of set ne from 25 to 50 episodes (carry, as finc from r6): npgsc = concatenation + FIFO baseline, npgan = proposed (one self-teacher per attempt, r = log q - log p on every candidate, mean over the self-teachers called, beta 1.5), npgbn = one self-teacher per 10 consecutive attempts, no silence rule, beta 1. A stream starts here once its 25 episodes of set ne are saved and it has stopped there (NS=assign/ns_p50.json bash tools/ns.sh s5090 carry, then run).",
+  "episodes": 50,
+  "carry_from": "ne",
+  "carry_n": 25,
+  "max_steps": 50,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "npgsc": {
+      "env": "NC19 T4 JR_F=recpg JR_STALL=1 JR_STCAT=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "self-teacher baseline, concatenation + FIFO (as nfgsc of set fin), f = recpg"
+    },
+    "npgan": {
+      "env": "NC19 T4 JR_F=recpg JR_WUNI=1 JR_NOSIL=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "proposed without any silence rule (as nfgan of set n1): r = log q - log p on every candidate, mean over the self-teachers called (beta 1.5), f = recpg"
+    },
+    "npgbn": {
+      "env": "NC19 T4 JR_F=recpg JR_NOSIL=1 JR_BUNDLE=10",
+      "variant": "relp2",
+      "extra": "--accum action_mean --eps 0 --beta 1",
+      "what": "one self-teacher per 10 consecutive attempts, no silence rule (r = log q - log p on every candidate), mean over the bundles called, beta 1, f = recpg"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "npgsc",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgsc",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgsc",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgsc",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgsc",
+          "stream": 5,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgan",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgan",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgan",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgan",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgan",
+          "stream": 5,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgbn",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "npgbn",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "r4090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": []
+    }
+  }
+}
