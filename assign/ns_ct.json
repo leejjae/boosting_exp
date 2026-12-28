@@ -58,6 +58,18 @@
       "extra": "",
       "what": "reference, not a candidate arm: the self-teacher baseline (concatenation + FIFO, as npgsc of set p50) with f = recp, candidates as cp4"
     },
+    "cpsc0": {
+      "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline (concatenation + FIFO) of cp1: f = recp, candidates = pi_1's 5 proposals alone (added 12/28 evening: the user asked for the FIFO score under each candidate construction)"
+    },
+    "cpscf": {
+      "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1 JR_PROP=free",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline (concatenation + FIFO) of cp4f: f = recp, candidates = pi_1's 5 + the reader's own 2 proposals as proposed"
+    },
     "cq1o": {
       "env": "NC19 T4 JR_F=recpt JR_FCAND=o JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
       "variant": "relp2",
@@ -252,6 +264,18 @@
           "arm": "cpsc",
           "stream": 2,
           "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc0",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpscf",
+          "stream": 1,
+          "game": "zork1",
           "port": 8000
         }
       ]
