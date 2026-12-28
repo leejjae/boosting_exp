@@ -181,6 +181,78 @@
           "stream": 1,
           "game": "zork1",
           "port": 8000
+        },
+        {
+          "arm": "cp1",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp4f",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp1",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp4f",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp1",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cp4f",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cp1",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cp4f",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
         }
       ]
     },
