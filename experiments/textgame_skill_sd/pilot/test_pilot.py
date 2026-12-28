@@ -37,6 +37,8 @@ What is checked, for every block kind and at every place of every made-up attemp
      a block, in order; all of them when the budget allows.
  14  recpg: every record of the attempt at the current place is on the block (also the step after which the game ended it),
      the lists are those of rec when no step is taken as an ending step, and nothing is said about an end.
+ 15  recp: the block of recpg without the list of what the environment listed as possible (same three lists, no such list,
+     no such line), and every action it names is one that was recorded or the first move of a known way.
 """
 import math
 import random
@@ -134,7 +136,7 @@ def odds_cases(rng, cases=400):                                                 
 
 def main(seed=0, cases=120):
     rng = random.Random(seed)
-    n_views = n_marks = n_left_out = n_many = n_front = n_ref = n_pts = n_al = n_reset = n_bundle = n_plain = 0
+    n_views = n_marks = n_left_out = n_many = n_front = n_ref = n_pts = n_al = n_reset = n_bundle = n_plain = n_recp = 0
     for case in range(cases):
         k = rng.randint(1, 7)
         eps = {j: (attempt(rng, rng.randint(3, 30)), rng.random() < 0.6) for j in range(1, k + 1)}
@@ -234,6 +236,18 @@ def main(seed=0, cases=120):
                         did_here = {r['key'] for r in recs[j] if r['place'] == here and r.get('to_end', went_on) >= went_on}
                         assert {r['key'] for _, r in lines_of(v) if r['place'] == here} == did_here
                         n_left_out += sum(r['place'] == here and r.get('to_end', went_on) < went_on for r in recs[j])
+                if kind == 'recp':                                                                                    # 15
+                    src = merged if j is None else recs[j]
+                    g = fb.view(src, 'recpg', here, done, visited, routes, 8, first, ended=ended, valid_now=valid_now, done_any=by_any)
+                    assert v['lists'] == g['lists'] and not v['untried'] and not v['ends'] and not v['endl']
+                    assert 'LISTED BY THE ENVIRONMENT' not in t and 'the environment ended' not in t and 'before it ended' not in t
+                    assert v['named'] <= g['named']
+                    cut_ = fb.text(g, here, j)
+                    if g['untried']:
+                        cut_ = cut_[:cut_.index('LISTED BY THE ENVIRONMENT')].rstrip('\n') + ('\n' + fb.TAIL if any(g['lists']) else '')
+                        cut_ = cut_ if any(g['lists']) else ''
+                    assert t == cut_, 'recp must read as recpg without its last list'
+                    n_recp += 1
                 if kind in fb.FRONT_ANY:                                                                              # 4b
                     src = merged if j is None else recs[j]
                     twin = {'recallg': 'recall', 'recs4f': 'recs4', 'recpg': 'rec'}[kind]
@@ -341,7 +355,7 @@ def main(seed=0, cases=120):
           f'{n_left_out} records left out by recs8 / recs4 / recs4f at the current place, {n_front} blocks of one attempt with a list of '
           f'what no attempt did, {n_many} concatenated blocks, {n_ref} reference blocks (nothing the environment returned), '
           f'{n_pts} score marks with POINTS, {n_al} lines under candidates (aligned), {n_reset} blocks with RESET, '
-          f'{odds_cases(random.Random(seed))} cases of silence_odds, {n_bundle} bundles, {n_plain} blocks that say nothing about an end')
+          f'{odds_cases(random.Random(seed))} cases of silence_odds, {n_bundle} bundles, {n_plain} blocks that say nothing about an end, {n_recp} blocks without the environment\'s list')
 
 
 if __name__ == '__main__':

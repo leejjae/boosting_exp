@@ -5,6 +5,8 @@
 #   [NS=assign/ns_r1.json] bash tools/ns.sh <a3090|r4090|s5090> check | smoke | run | status | stop | prune | formula | pack | carry
 #   carry (only a file with "carry_n", e.g. assign/ns_f50.json): a stream goes on from the episodes the same stream finished in
 #   an earlier set ("from" of the stream, else "carry_from"): they are copied, never moved; run leaves a stream alone until then
+#   carry with "carry_dir" (assign/ns_ct.json): every stream of a game starts from the same saved episodes, the files of
+#   <carry_dir>/<game>/ in the repository (run_text.py: "a pilot run can start from a copied trial 1")
 #   run: background, resumable (run it again: complete streams are left alone, the others go on after their saved episodes)
 set -uo pipefail
 main() {
@@ -76,15 +78,16 @@ run)
   done ;;
 carry)  # copy the first carry_n episodes of each stream from the set it continues, once that stream has them and has stopped
   [ "$CARRY_N" -gt 0 ] || { say "$NS has no carry_n"; exit 1; }
-  "$PY" - "$SERVER" <<'EOF' | while IFS='|' read -r name tag game from; do
+  "$PY" - "$SERVER" <<'EOF' | while IFS='|' read -r name tag game from dir; do
 import json, os, sys
 d = json.load(open(os.environ['NS']))
 for x in d['servers'][sys.argv[1]]['streams']:
     tag = f"{x['arm']}_s{x['stream']}"
-    print('|'.join([f"{tag}_{x['game']}", tag, x['game'], x.get('from', d['carry_from'])]))
+    print('|'.join([f"{tag}_{x['game']}", tag, x['game'], x.get('from', d.get('carry_from', '-')), d.get('carry_dir', '')]))
 EOF
     [ "$(done_n "$tag" "$game")" -ge "$CARRY_N" ] && continue
     src=$REPO/experiments/textgame_skill_sd/runs/ns_$from/$SERVER/jericho/$tag/$game/results
+    [ -n "$dir" ] && { src=$REPO/$dir/$game; from=$dir; }
     have=$(ls "$src"/task_*_run_*.json 2> /dev/null | wc -l)
     if [ "$have" -lt "$CARRY_N" ]; then say "$name: set $from has $have of $CARRY_N episodes, not carried yet"; continue; fi
     if [ -f "logs/ns_$from/pids/$name.pid" ] && kill -0 "$(cat "logs/ns_$from/pids/$name.pid")" 2> /dev/null; then say "$name: still running in set $from, not carried yet"; continue; fi

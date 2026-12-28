@@ -1,0 +1,147 @@
+{
+  "set": "ct",
+  "setting": "Short test of how the candidates are built: Jericho without the game's score, no silence rule, nothing from the admissible action set inside the method (f = recp)",
+  "what": "Set ct (12/28). The user: assume the method does not use the admissible action set (not as candidates, not in the privileged information f; pi_1's prompt still shows the list, as the benchmark gives it), and decide by a short test with one seed how to build the candidates. Every arm: f = recp (the three lists of the records, nothing else), one self-teacher per attempt, r = log q - log p on every candidate, mean over the self-teachers called, beta 1.5. The arms differ only in where the candidates come from: cp1 = pi_1's 5 proposals alone; cp1k = pi_1 proposes 7 from the second attempt on (count control); cp3 = pi_1's 5 + up to 2 by rule from the records (accepted at the current place before, not done there yet in this attempt); cp4 = pi_1's 5 + the self-teacher's own 2 proposals, kept only if its privileged information names them (the way of the earlier sets); cp4f = pi_1's 5 + the self-teacher's own 2 proposals as proposed. 10 episodes x 50 steps. The first episode has no memory and is not reproducible from the seed (same seed, same server: Zork1 first episodes of 0 to 44 points), so every arm of a game starts from ONE saved first episode (carry_dir assign/ct_first: zork1 = episode 1 of npgan_s1_zork1 of set ne, 10 points; library = episode 1 of nfgan_s4_library of set n1, 13 points) and plays episodes 2-10 with the seed of its stream (zork1 seed 1, library seed 4). One seed and nine episodes: read the score together with what the saved steps say (where the executed actions and the score events came from). cpsc is the self-teacher baseline (concatenation + FIFO) from the same first episode, as a reference row.",
+  "episodes": 10,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cp1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "candidates = pi_1's 5 proposals alone"
+    },
+    "cp1k": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_KAFTER=7",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "candidates = pi_1's proposals alone, 7 from the second attempt on (count control)"
+    },
+    "cp3": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=rule",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "pi_1's 5 + up to 2 by rule from the records (accepted here before, not done here yet); no proposer call"
+    },
+    "cp4": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "pi_1's 5 + the self-teacher's own 2 proposals, kept only if its privileged information names them"
+    },
+    "cp4f": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=free",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "pi_1's 5 + the self-teacher's own 2 proposals as proposed"
+    },
+    "cpsc": {
+      "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1",
+      "variant": "relp2",
+      "extra": "",
+      "what": "reference, not a candidate arm: the self-teacher baseline (concatenation + FIFO, as npgsc of set p50) with f = recp, candidates as cp4"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "cp1",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp1k",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp3",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp4",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp4f",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": [
+        {
+          "arm": "cp4f",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cp1",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cp1k",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cp3",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cp4",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "r4090": {
+      "streams": []
+    }
+  }
+}

@@ -315,6 +315,18 @@ FRESET = bool(os.environ.get('JR_FRESET'))
 # (library, ns_fin nfga_s4: r_full +3.6 .. +6.9 for the wording that was not recorded).  Who is called, the aggregation
 # and beta are the arm's; saved r = r_full.
 NOSIL = bool(os.environ.get('JR_NOSIL'))
+# JR_PROP (12/28): where the candidates after pi_1's K proposals come from.  Scoring, blocks and aggregation are untouched.
+#   unset   the self-teacher's own PM options (f_propose), kept only when its block names them for the current place
+#   0       none: the candidates are pi_1's proposals alone.  JR_KAFTER=K' is its count control: pi_1 proposes K' options
+#           from the second attempt on (the first attempt keeps --k), so the count matches K + PM with pi_1 as the only source
+#   rule    no proposer call: up to PM actions by rule from the records - accepted at the current place in an earlier attempt,
+#           not done there yet in the current attempt, not among pi_1's proposals; the latest attempt first, in its order
+#   free    the self-teacher's own PM options as it proposes them (also an action its block does not name)
+# A saved episode carries counters['f_noprop'] / ['f_kafter'] / ['f_prop_rule'] / ['f_prop_free'].
+PROP = os.environ.get('JR_PROP', '')
+assert PROP in ('', '0', 'rule', 'free'), PROP
+NOPROP = PROP == '0'
+KAFTER = int(os.environ.get('JR_KAFTER') or 0)
 # JR_CENT=1 (12/27): the silence rule as odds (f_build.silence_odds).  Among the candidates block j does not name (U_j) the
 # self-teacher keeps the odds of pi_1; their common log ratio is c_j = log q_j(U_j) - log p(U_j).  What block j says about a
 # candidate it names is its log ratio against that level, r_j[a] = log q_j(a) - log p(a) - c_j (the change of the odds of a
@@ -387,6 +399,14 @@ assert not RENV or (FKIND and not STCAT and not NOMEM and (STALLP or not STALL))
 assert not NOSIL or (FKIND and not STALL and not NOMEM and not RENV), 'JR_NOSIL is for JR_F, one self-teacher per attempt'
 if NOSIL:
     print('JR_NOSIL: no silence rule - a self-teacher that is called gives its log ratio for every candidate', flush=True)
+assert not PROP or (FKIND and not NOMEM), 'JR_PROP is for JR_F'
+assert not KAFTER or (NOPROP and KAFTER > 5), "JR_KAFTER is the count control of JR_PROP=0 (K' > --k 5)"
+if NOPROP:
+    print("JR_PROP=0: the candidates are pi_1's proposals alone (no self-teacher proposals)"
+          + (f"; pi_1 proposes {KAFTER} from the second attempt on" if KAFTER else ''), flush=True)
+elif PROP:
+    print({'rule': "JR_PROP=rule: after pi_1's proposals, up to 2 actions by rule from the records (accepted here before, not done here yet); no proposer call",
+           'free': "JR_PROP=free: the self-teacher's own 2 options are added as proposed, also when its block does not name them"}[PROP], flush=True)
 assert not CENT or (FKIND and not STALL and not NOMEM and not RENV and not NOSIL and not WUNI), 'JR_CENT is for JR_F, one self-teacher per attempt, with the silence rule'
 if CENT:
     print('JR_CENT: silence as odds - r_j[a] = log q_j(a) - log p(a) - c_j for a candidate block j names, c_j = the log ratio of the mass of the candidates it does not name; 0 for those', flush=True)
@@ -708,6 +728,8 @@ class RelAgent(TextSkillAgent):
             a, k = (a[0], {}), dict(k, skeletons={}, events={}, scores={}, **({'rec_trials': {}} if 'rec_trials' in k else {}))
             REC.clear()
         super().start_trial(*a, **k)
+        if KAFTER:
+            self.args.top_actions = KAFTER if (a[0] if a else k['trial']) > 1 else self.k_first
         assert not NOMEM or (not self.skills and not self.skeletons)
         self.inplace = set()    # (place, action) pairs of this attempt after which the agent was still at that place
         self.moves = {j: {(m['s'], norm(m['a'])) for m in sk if m.get('to') and m['to'] != m['s']} for j, sk in self.skeletons.items()}
@@ -843,14 +865,31 @@ class RelAgent(TextSkillAgent):
 
     def f_propose(self, candidates, raw, sys_prompt):
         """JR_F: the self-teacher's own PM options, proposed from the one block of all attempts within JR_PD moves."""
+        if NOPROP:
+            self.counters['f_noprop'] = 1       # the setting of the stream, readable from its saved episodes
+            if KAFTER:
+                self.counters['f_kafter'] = KAFTER
+            return candidates, raw
         if not self.fall:
             return candidates, raw
         here = self._info.get('state_key')
         v = self.f_view(self.fall, here, routes_from(self.skeletons, here), PD, max_lines=POOL_MAX)
+        if PROP == 'rule':      # no proposer call: the latest accepted records of the current place that this attempt has not done here
+            self.counters['f_prop_rule'] = 1
+            taken, added = {norm(c) for c in candidates}, []
+            for r in sorted((r for _, r in v['lists'][0] if r['place'] == here), key=lambda r: (-r['trial'], r['i'])):
+                if len(added) < PM and r['key'] not in taken:
+                    taken.add(r['key'])
+                    added.append(r['action'])
+            self._injected = self._injected + added
+            self.counters['n_injected'] += len(added)
+            return candidates + added, raw
         block = fb.text(v, here, None)
         if not block:
             return candidates, raw
         block = block.rstrip('\n') + F_VERB_NOTE + '\n\n'
+        if PROP == 'free':
+            self.counters['f_prop_free'] = 1
         k0 = self.args.top_actions
         self.args.top_actions = PM
         try:
@@ -873,7 +912,8 @@ class RelAgent(TextSkillAgent):
             if o and norm(o) not in taken:
                 if norm(o) not in v['named']:       # the block does not name it for the current place
                     self.counters['n_tp_unbacked'] = self.counters.get('n_tp_unbacked', 0) + 1
-                    continue
+                    if PROP != 'free':
+                        continue
                 taken.add(norm(o))
                 added.append(o)
         self._injected = self._injected + added

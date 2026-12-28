@@ -53,6 +53,12 @@ A line states what was done and what came back.  Nothing says that an action is 
                  (upstream JitRL gives -10 to the last step of every episode that is not a victory).  rec / recfront leave
                  out the ending step, recall* mark it, recs* leave out the last steps: all of them read `ended`.
 
+  recp      F2P   recpg WITHOUT the list of what the environment listed as possible: the three lists of the records and nothing
+                 else.  Nothing in it comes from the environment's list of possible actions (the admissible action set), and
+                 nothing about the end of an attempt.  Why (coord/BOARD.md, 12/28): the user asked for a method that does not
+                 lean on the admissible action set (not as candidates, not in the privileged information f); pi_1's prompt
+                 still shows that list, as the benchmark gives it.
+
   recallg0, recs4f0, recall0   the REFERENCE block f° of recallg / recs4f / recall (REF): the same records, that is the same
                  actions at the same places in the same order, WITHOUT anything the environment returned: no reply, no
                  accepted / not accepted, no word about the end of an attempt, and not the list of what the environment
@@ -87,12 +93,12 @@ import re
 from evidence import norm
 from record_teacher import refuses
 
-KINDS = ('rec', 'recend', 'recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recs8', 'recs4', 'recallg', 'recs4f', 'recpg')
+KINDS = ('rec', 'recend', 'recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recs8', 'recs4', 'recallg', 'recs4f', 'recpg', 'recp')
 SURVIVED = {'recs8': 8, 'recs4': 4, 'recs4f': 4}    # a record is written only if its attempt went on for at least this many steps after it
 WITH_END = ('recend', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recallg')
 WITH_FRONT = ('recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recallg', 'recs4f', 'recpg')
 FRONT_ANY = ('recallg', 'recs4f', 'recpg')      # the list of what was not done: not done by any earlier attempt (the others: by the block's attempt)
-PLAIN = ('recpg',)      # nothing about the end of an attempt: every record is written, none is marked
+PLAIN = ('recpg', 'recp')      # nothing about the end of an attempt: every record is written, none is marked
 REF = {'recallg0': 'recallg', 'recs4f0': 'recs4f', 'recall0': 'recall'}    # reference block f° -> the kind whose records it names
 END_LIST = ('recallE', 'recallE8')
 END_STEPS = {'recall8': 8, 'recallA': 10 ** 9, 'recallE8': 8}   # how far before the end the distance is written (other kinds: the last stay)
