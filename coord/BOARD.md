@@ -2106,6 +2106,63 @@ Zork1:
 - 10 에피소드는 JitRL이 가장 낮은 구간이다. `sc0e` seed 0은 에피소드 2 ~ 10 / 11 ~ 25 / 26 ~ 36에서 12.7 / 15.9 / 21.3, seed 1은 12.2 / 13.0 / 11.2(29까지)다. 같은 구간의 멈춘 표 실행 `npgan`은 27.4 / 31.2 / 33.1이다(f = `recpg`).
 - JitRL은 환경의 admissible action 목록을 candidate로 쓴다. `ct`의 arm은 방법 안에서 쓰지 않는다.
 
+### 세트 `ct` 끝: candidate 구성마다 같은 candidate의 FIFO 기준선과 견줌. 발표 표의 baseline을 trial별로 다시 계산 (12/28 22:32 KST, s5090)
+
+**1. `ct` (10 에피소드 × 50 스텝, 같은 첫 에피소드, f = `recp`, 점수 없음, 종료 신호 없음, 침묵 없음).** s5090의 28 스트림이 모두 10/10, traceback 0, `FORMULA OK`, pack `results/ns_ct_jer__s5090.tar.gz`. Library seed 4는 a3090(`results/ns_ct_jer__a3090.tar.gz`). 사용자의 기준(12/28 19:36): "π_1의 5개만이 대응되는 FIFO보다 높으면 candidate는 π_1의 5개만으로 한다."
+
+에피소드 2 ~ 10 평균:
+
+| 게임 | candidate | 방식 (arm) | seed 1 | seed 2 | seed 3 / 4 | 평균 |
+|---|---|---|---|---|---|---|
+| Zork1 | π_1의 5개만 | 제안 `cp1` | 25.4 | 29.4 | 25.8 | 26.9 |
+| Zork1 | π_1의 5개만 | FIFO `cpsc0` | 35.0 | 33.0 | 29.8 | 32.6 |
+| Zork1 | 5개 + self-teacher의 2개(f가 이름을 댄 것만) | 제안 `cp4` | 29.3 | | | 29.3 |
+| Zork1 | 5개 + self-teacher의 2개(f가 이름을 댄 것만) | FIFO `cpsc` | 33.2 | 31.8 | 26.3 | 30.4 |
+| Zork1 | 5개 + self-teacher의 2개 그대로 | 제안 `cp4f` | 31.6 | 29.3 | 30.0 | 30.3 |
+| Zork1 | 5개 + self-teacher의 2개 그대로 | FIFO `cpscf` | 30.4 | | | 30.4 |
+| Library | π_1의 5개만 | 제안 `cp1` | 10.2 | 8.4 | 11.1 (seed 4) | 9.9 |
+| Library | π_1의 5개만 | FIFO `cpsc0` | 9.1 | 10.8 | | 9.9 |
+| Library | 5개 + self-teacher의 2개(f가 이름을 댄 것만) | 제안 `cp4` | | | 9.9 (seed 4) | 9.9 |
+| Library | 5개 + self-teacher의 2개(f가 이름을 댄 것만) | FIFO `cpsc` | 9.0 | 9.9 | 12.6 (seed 4) | 10.5 |
+| Library | 5개 + self-teacher의 2개 그대로 | 제안 `cp4f` | 8.7 | 8.8 | 9.6 (seed 4) | 9.0 |
+
+- **사용자의 기준은 Zork1에서 채워지지 않았다.** `cp1` − `cpsc0`은 seed별로 −9.6, −3.6, −4.0이고 에피소드 쌍 27개에서 −5.7 ± 2.5(SE)다. Library는 +1.1, −2.3으로 구별되지 않는다.
+- Zork1에서 제안은 self-teacher의 2개를 그대로 넣을 때 가장 높다(`cp4f` − `cp1` = +6.1, −0.1, +4.2, 평균 +3.4 ± 2.4). FIFO는 반대로 π_1의 5개만일 때 가장 높다. 같은 candidate끼리는 `cp4f` 31.6 대 `cpscf` 30.4(seed 1 하나).
+- Library에서는 여섯 값이 9.0 ~ 10.5로 모여 있고 `cp4f`의 평균이 가장 낮다(`cp4f` − `cp1`은 seed별로 −1.5, +0.4, −1.5).
+- 10 에피소드는 FIFO가 가장 강한 구간이다(멈춘 표 실행, f = `recpg`: 제안 − FIFO가 에피소드 2 ~ 10에서 −2.3, 11 ~ 25에서 +4.4). 지금의 f(`recp`)로 긴 구간은 아직 돌리지 않았다.
+- 가장 높은 기준선은 "π_1의 5개만 쓰는 FIFO"다(Zork1 32.6). 비교표의 FIFO 기준선을 어느 candidate로 둘지는 사용자가 정한다.
+
+**2. 발표 표(ALFWorld valid_unseen 134, WebArena-Lite 129, 과제마다 5 trial, Qwen3-32B)의 trial별 성공률.** baseline 다섯 행의 원자료는 a3090의 `/workspace/experiment_1/` 아래에 있고(a3090 status의 "queue A21"에 방법별 폴더), trial 표는 `results/baseline_trials__a3090.csv`(6575행)다. 우리 세 행은 s5090의 `experiments/alfworld_skill_sd/runs/` 아래 `st_main/valid_unseen/st_all_label_W2_nostate_K5_seed`, `tm_main/valid_unseen/proposed_label_ema_b1_l0.5_W2_nomask_nostate_K5_seed`, `tm_main/valid_unseen/proposed_label_wmean_b1_W2_nomask_nostate_K5_seed`(표의 방별 Avg / Final과 소수 둘째 자리까지 같다)와 `experiments/webarena_skill_sd/runs/` 아래 `st_main/skill_nostate_K5_st_all_seed`, `tm_main/skill_nostate_K5_ema_b1_l0.5_nomask_seed`, `tm_main/skill_nostate_K5_wmean_b1_nomask_seed`다.
+
+| ALFWorld (134) | trial 1 | 2 | 3 | 4 | 5 | trial 1 → 2 | trial 1 → 2 ~ 5 평균 | trial 1에 실패한 과제가 trial 5에 성공 | trial 1에 성공한 과제가 trial 2에도 성공 |
+|---|---|---|---|---|---|---|---|---|---|
+| ReAct | 61.2 | 64.9 | 62.7 | 65.7 | 63.4 | +3.7 ± 4.2 | +3.0 ± 3.4 | 28.8% | 84.1% |
+| Reflexion | 76.9 | 76.1 | 73.9 | 74.6 | 80.6 | −0.7 ± 4.8 | −0.6 ± 4.0 | 67.7% | 79.6% |
+| AWM | 76.1 | 81.3 | 70.1 | 76.1 | 80.6 | +5.2 ± 4.0 | +0.9 ± 3.1 | 59.4% | 89.2% |
+| EvoTest | 73.1 | 78.4 | 78.4 | 78.4 | 72.4 | +5.2 ± 4.4 | +3.7 ± 4.0 | 69.4% | 85.7% |
+| JitRL | 65.7 | 58.2 | 68.7 | 63.4 | 64.9 | −7.5 ± 5.5 | −1.9 ± 4.0 | 50.0% | 63.6% |
+| Self-teacher | 76.9 | 84.3 | 85.8 | 88.1 | 93.3 | +7.5 ± 2.9 | +11.0 ± 2.8 | 74.2% | 97.1% |
+| EMA | 75.4 | 83.6 | 85.8 | 86.6 | 88.8 | +8.2 ± 2.8 | +10.8 ± 2.8 | 60.6% | 98.0% |
+| W-mean | 64.2 | 77.6 | 81.3 | 85.1 | 85.1 | +13.4 ± 3.3 | +18.1 ± 3.2 | 62.5% | 97.7% |
+
+| WebArena-Lite (129) | trial 1 | 2 | 3 | 4 | 5 | trial 1 → 2 | trial 1 → 2 ~ 5 평균 | trial 1에 실패한 과제가 trial 5에 성공 | trial 1에 성공한 과제가 trial 2에도 성공 |
+|---|---|---|---|---|---|---|---|---|---|
+| ReAct | 29.5 | 32.6 | 28.7 | 31.8 | 31.0 | +3.1 ± 3.5 | +1.6 ± 3.1 | 16.5% | 78.9% |
+| Reflexion | 25.6 | 31.0 | 30.2 | 34.9 | 34.9 | +5.4 ± 3.5 | +7.2 ± 2.8 | 17.7% | 78.8% |
+| AWM | 33.3 | 39.5 | 36.4 | 37.2 | 38.8 | +6.2 ± 3.1 | +4.7 ± 2.9 | 18.6% | 90.7% |
+| EvoTest | 36.4 | 35.7 | 36.4 | 37.2 | 34.9 | −0.8 ± 3.4 | −0.4 ± 3.0 | 17.1% | 78.7% |
+| JitRL | 20.9 | 23.3 | 26.4 | 22.5 | 23.3 | +2.3 ± 2.3 | +2.9 ± 2.4 | 6.9% | 88.9% |
+| Self-teacher | 31.0 | 35.7 | 34.9 | 34.1 | 36.4 | +4.7 ± 3.5 | +4.3 ± 3.1 | 16.9% | 82.5% |
+| EMA | 28.7 | 33.3 | 35.7 | 37.2 | 38.0 | +4.7 ± 3.5 | +7.4 ± 2.9 | 18.5% | 81.1% |
+| W-mean | 30.2 | 34.1 | 34.1 | 32.6 | 38.8 | +3.9 ± 4.0 | +4.7 ± 3.2 | 22.2% | 71.8% |
+
+- ± 는 과제 단위 표준오차다. ReAct는 메모리가 없으므로 그 +1.6 ~ +3.7이 trial 사이의 흔들림이다.
+- ALFWorld: JitRL은 5 trial 동안 오르지 않는다(trial 1 대비 −1.9 ± 4.0). trial 1에 성공한 과제를 trial 2에 다시 성공하는 비율이 63.6%로 메모리 없는 ReAct(84.1%)보다 낮다: 이득이 작은 것이 아니라 풀던 것을 잃는다. 우리 세 행은 +10.8 ~ +18.1이고 그 비율이 97 ~ 98%다.
+- WebArena-Lite: JitRL은 +2.9 ± 2.4로 ReAct의 흔들림(+1.6)과 구별되지 않고, trial 1에 실패한 과제를 나중에 푸는 비율이 6.9%로 가장 낮다(다른 방법 16.5 ~ 22.2%, ReAct 16.5%). 다만 이 벤치마크에서는 우리 행(+4.3 ~ +7.4)도 Reflexion(+7.2), AWM(+4.7)과 같은 크기다.
+- JitRL의 trial 1이 낮다(ALFWorld 65.7, WebArena-Lite 20.9). 출발점의 차이는 prompt의 차이이므로 주장에는 trial 1 대비 증가분만 쓴다.
+- ScienceWorld(저장된 `tgb`, 과제 202개): JitRL 41.1 / 42.4 / 41.4 / 43.5 / 41.9(+1.2). 그 벤치마크에서는 다른 방법과 우리 12월 중순 버전도 −0.9 ~ +2.9라 구별되지 않는다.
+- Jericho(점수 없음, discount 0.95): Zork1 에피소드 1 ~ 5 / 6 ~ 10 / 11 ~ 25 / 26 ~ 50이 6.5 / 10.8 / 16.4 / 24.5, Library는 9 ~ 10으로 평평하다. discount 0.5의 세트 `e50g`는 a3090에서 20:33에 시작했다(22:14에 2/50).
+
 ## 7. 일정 (KST)
 
 | 서버 | 12/25 밤 | 12/26 |
