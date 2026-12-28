@@ -57,6 +57,66 @@
       "variant": "relp2",
       "extra": "",
       "what": "reference, not a candidate arm: the self-teacher baseline (concatenation + FIFO, as npgsc of set p50) with f = recp, candidates as cp4"
+    },
+    "cq1o": {
+      "env": "NC19 T4 JR_F=recpt JR_FCAND=o JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "candidate-based f (added 12/28 15:40): candidates = pi_1's 5 proposals alone, as cp1; the privileged information of self-teacher j is written UNDER EACH CANDIDATE of the scoring request (those lines only): what attempt j's record of that action at the current place returned and whether what was seen or carried was different after it, '(not done yet in the current attempt)' / '(already done in the current attempt)', or 'not done at your current location in attempt j' (f = recpt, JR_FCAND=o). Formula as cp1: r_j = log q_j - log p on every candidate, mean over the self-teachers called, beta 1.5"
+    },
+    "cqSo": {
+      "env": "NC19 T4 JR_F=recpt JR_FCAND=o JR_STALL=1 JR_STCAT=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline of cq1o (concatenation + FIFO): ONE reader, under each candidate the record lines of every attempt (oldest first, FIFO from the latest attempt back within the character budget), argmax log q; candidates = pi_1's 5 proposals alone"
+    },
+    "ce1o": {
+      "env": "NC19 T4 JR_F=recpe JR_FCAND=o JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "as cq1o, f = recpe: under a candidate that attempt j did not do at the current place, also what attempt j's records say that bears on it (the same action at another place; records whose action names a thing the candidate names; a thing the environment named at the place and no action was about; how often the same kind of action changed the game)"
+    },
+    "ceSo": {
+      "env": "NC19 T4 JR_F=recpe JR_FCAND=o JR_STALL=1 JR_STCAT=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline of ce1o (concatenation + FIFO, one reader of every attempt's lines under the candidates)"
+    },
+    "cf1o": {
+      "env": "NC19 T4 JR_F=recpf JR_FCAND=o JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "as ce1o, f = recpf: also, for a move, where it took attempt j and whether the current attempt has been there, and under the first move of the shortest known way: what attempt j did beyond it, at places the current attempt has not been at, that changed the game and that the current attempt has not done"
+    },
+    "cfSo": {
+      "env": "NC19 T4 JR_F=recpf JR_FCAND=o JR_STALL=1 JR_STCAT=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline of cf1o (concatenation + FIFO, one reader of every attempt's lines under the candidates)"
+    },
+    "ce1a": {
+      "env": "NC19 T4 JR_F=recpe JR_FCAND=a JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "as ce1o with the three lists of recp kept (JR_FCAND=a): the privileged information of self-teacher j is its lists (accepted and not done yet in the current attempt, with the records a few moves away; accepted and already done; not accepted) AND the lines under each candidate of the scoring request"
+    },
+    "ceSa": {
+      "env": "NC19 T4 JR_F=recpe JR_FCAND=a JR_STALL=1 JR_STCAT=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline of ce1a (concatenation + FIFO: one reader of every attempt's lists and of every attempt's lines under the candidates)"
+    },
+    "cs1o": {
+      "env": "NC19 T4 JR_F=recps JR_FCAND=o JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "as ce1o, f = recps: also, for a move, where it took attempt j, and under the first move of the shortest known way: what attempt j did at that place or further that way (been at in the current attempt or not) that changed the game and that the current attempt has not done; a move to a place the current attempt has been at is marked only when it is not the way to anything left"
+    },
+    "csSo": {
+      "env": "NC19 T4 JR_F=recps JR_FCAND=o JR_STALL=1 JR_STCAT=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline of cs1o (concatenation + FIFO, one reader of every attempt's lines under the candidates)"
     }
   },
   "servers": {
@@ -97,6 +157,30 @@
           "stream": 1,
           "game": "zork1",
           "port": 8000
+        },
+        {
+          "arm": "cq1o",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cqSo",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "ce1o",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "ceSo",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
         }
       ]
     },
@@ -134,6 +218,18 @@
         },
         {
           "arm": "cpsc",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "ce1o",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "ceSo",
           "stream": 4,
           "game": "library",
           "port": 8000

@@ -457,6 +457,17 @@ if FKIND:
     if FPTS:
         print('JR_FPTS: a record line of f says by how much the game\'s score changed there in that attempt ("(score +N)"); '
               'pi_1 reads nothing of the score', flush=True)
+# JR_FCAND=o|a: a candidate-based kind of f (f_build WITH_CAND) is read under the candidates of the scoring call, as gate
+# g18 / g19 scored it.  o: those lines only (header aligned_head()).  a: the kind's lists and those lines.  The proposed
+# rule asks one self-teacher per attempt (the attempts called are the same as without it); JR_STALL + JR_STCAT asks the
+# one reader of every attempt (f_build.aligned_many, FIFO by JR_STCAT_CHARS).  No silence rule exists for these lines.
+FCAND = os.environ.get('JR_FCAND', '')
+assert FCAND in ('', 'o', 'a'), FCAND
+assert not FCAND or (FKIND and FKIND in fb.WITH_CAND and not NOMEM and not RENV and not BUNDLE and not CENT and not STALLP and not FPTS and not FRESET
+                     and ((NOSIL and not STALL) or (STALL and STCAT))), 'JR_FCAND is for a candidate-based kind of JR_F: JR_NOSIL (proposed rule) or JR_STALL + JR_STCAT'
+assert not (FKIND and FKIND in fb.WITH_CAND) or FCAND or GATE, 'a candidate-based kind of JR_F needs JR_FCAND=o|a (without it the kind reads as recp)'
+if FCAND:
+    print(f"JR_FCAND={FCAND}: f is written under the candidates of the scoring call ({'those lines only' if FCAND == 'o' else 'the lists and those lines'})", flush=True)
 assert not FPTS or (FKIND and not RENV and not NOMEM), 'JR_FPTS is for JR_F (not with JR_RENV, whose reference block has no such mark; not with JR_NOMEM)'
 assert not FRESET or (FKIND and not RENV and not NOMEM), 'JR_FRESET is for JR_F (not with JR_RENV, whose reference block has no such sentence; not with JR_NOMEM)'
 
@@ -940,7 +951,15 @@ class RelAgent(TextSkillAgent):
         if STALL:       # one self-teacher, one block of all attempts, argmax log q (beta 1, eps 0); it speaks about every candidate
             assert RAW and self.eps == 0.0 and (STALLP or self.beta == 1.0)
             v = None
-            if STCAT:
+            written = None      # JR_FCAND: the candidates as the one reader reads them
+            if STCAT and FCAND:
+                self.counters['f_cand_' + FCAND] = 1        # the setting of the stream, readable from its saved episodes
+                block, written, n_in, n_had = fb.aligned_many([(j, self.f_view(self.frecs[j], s, routes, ROUTE_MAX)) for j in js], s, candidates,
+                                                              STCAT_CHARS, FCAND == 'a') if js else ('', None, 0, 0)
+                self.counters['n_stcat_steps'] = self.counters.get('n_stcat_steps', 0) + bool(block)
+                self.counters['n_stcat_attempts'] = self.counters.get('n_stcat_attempts', 0) + n_in
+                self.counters['n_stcat_left_out'] = self.counters.get('n_stcat_left_out', 0) + n_had - n_in
+            elif STCAT:
                 block, n_in, n_had = fb.text_many([(j, self.f_view(self.frecs[j], s, routes, ROUTE_MAX)) for j in js], s, STCAT_CHARS)
                 self.counters['n_stcat_steps'] = self.counters.get('n_stcat_steps', 0) + bool(block)
                 self.counters['n_stcat_attempts'] = self.counters.get('n_stcat_attempts', 0) + n_in
@@ -955,7 +974,9 @@ class RelAgent(TextSkillAgent):
                 print(f'--- JR_F JR_STALL block, step {len(self.trace)} ---\n{block}---', flush=True)
             if FPTS:
                 self.counters['n_fpts_marks'] += len(F_PTS.findall(block))
-            lq = self.score(sys_prompt, context, candidates, block=block)
+            if written and os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
+                print('--- JR_FCAND the candidates as written ---\n' + '\n'.join(written) + '\n---', flush=True)
+            lq = self.score(sys_prompt, context, list(written) if written else candidates, block=block)
             self.counters['n_teacher_calls'] += 1
             r = [q - p_ for q, p_ in zip(lq, log_p)]
             if RENV:        # against the reference block: the same actions, nothing of what the environment returned
@@ -968,7 +989,7 @@ class RelAgent(TextSkillAgent):
                 self._r_full[str(js[-1])] = r
                 r = [x if k_ in v['named'] else 0.0 for x, k_ in zip(r, keys)]
             return [(j, r if j == js[-1] else None) for j in js], {js[-1]: r}, []
-        ratios, r_all, ask = [], {}, []
+        ratios, r_all, ask, written = [], {}, [], {}
         for g0 in (range(0, len(js), BUNDLE) if BUNDLE else ()):    # JR_BUNDLE: one self-teacher per BUNDLE consecutive attempts
             views = [(j, self.f_view(self.frecs[j], s, routes, ROUTE_MAX)) for j in js[g0:g0 + BUNDLE]]
             block, n_in, n_had = fb.text_many(views, s, STCAT_CHARS)
@@ -985,7 +1006,11 @@ class RelAgent(TextSkillAgent):
         for j in (() if BUNDLE else js):
             v = self.f_view(self.frecs[j], s, routes, ROUTE_MAX)
             speak = [k_ in v['named'] for k_ in keys]
-            if any(speak):          # else block j names none of the candidates: silent, not called
+            if any(speak) and FCAND:    # the request of the gate form '<kind>+o' / '<kind>+a'
+                self.counters['f_cand_' + FCAND] = 1        # the setting of the stream, readable from its saved episodes
+                written[j] = tuple(fb.aligned(v, s, candidates, j))
+                ask.append((j, speak, fb.aligned_head(v, s, j) if FCAND == 'o' else fb.text(v, s, j), ''))
+            elif any(speak):        # else block j names none of the candidates: silent, not called
                 ask.append((j, speak, fb.text(v, s, j), fb.text_ref(v, s, j) if RENV else ''))
         if ask and os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
             print(f'--- JR_F self-teacher {ask[-1][0]} block, step {len(self.trace)} ---\n{ask[-1][2]}---', flush=True)
@@ -994,7 +1019,12 @@ class RelAgent(TextSkillAgent):
         if FPTS:
             self.counters['n_fpts_marks'] += sum(len(F_PTS.findall(b)) for _, _, b, _ in ask)
         refs = [(j, b0) for j, _, _, b0 in ask if b0]       # JR_RENV: one more call per block that holds a record
-        out_ = self.score_many(sys_prompt, context, candidates, [b for _, _, b, _ in ask] + [b0 for _, b0 in refs])
+        if FCAND:
+            if ask and os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
+                print('--- JR_FCAND the candidates as written ---\n' + '\n'.join(written[ask[-1][0]]) + '\n---', flush=True)
+            out_ = self.score_jobs(sys_prompt, context, candidates, [(b, written[j]) for j, _, b, _ in ask])
+        else:
+            out_ = self.score_many(sys_prompt, context, candidates, [b for _, _, b, _ in ask] + [b0 for _, b0 in refs])
         lqs = dict(zip((j for j, _, _, _ in ask), out_))
         lq0s = dict(zip((j for j, _ in refs), out_[len(ask):]))
         self.counters['n_teacher_calls'] += len(ask)

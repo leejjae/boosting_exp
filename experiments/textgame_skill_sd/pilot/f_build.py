@@ -59,6 +59,65 @@ A line states what was done and what came back.  Nothing says that an action is 
                  lean on the admissible action set (not as candidates, not in the privileged information f); pi_1's prompt
                  still shows that list, as the benchmark gives it.
 
+  recpp     F2PP  recp + the list of what was PROPOSED at a place and never done there: the candidates of the saved steps
+                 of the attempt (pi_1's proposals and what was added to them) that no earlier attempt and not the current
+                 one carried out at that place, the most often proposed first.  It stands where recpg has the list of what
+                 the environment listed as possible, and is read from the method's own records only: no record's `valid`
+                 and not the environment's current list (test_pilot.py 16).  Why (coord/BOARD.md, 12/28): without the
+                 admissible action set the block names only what was done; in the saved runs 70-81% of the candidates
+                 that were not done before and gained points had been proposed at that place before.
+
+  recpc     F2PC  recp with the accepted records of the current place DECOMPOSED by what the record itself says happened:
+                 the first list keeps the actions after which what the agent saw or carried was different (the step's
+                 `world_change`, or a move), and a list of its own holds the actions the environment accepted but after
+                 which the look and the inventory were the same (it only returned text) and that the current attempt
+                 has not done yet.  Nothing is judged and nothing comes from the score or from the environment's list of
+                 possible actions.  Why (coord/BOARD.md, 12/28, gate g16): the recorded fact predicts what the action does
+                 now (changes the game again: 92-97% against 1-3%), and with recp the self-teachers do not lower the
+                 second group (Library: 271 candidates, mean R 0.00).
+
+  recpk     F2PK  recp said PER CANDIDATE (aligned(); the gate forms recpk+o / recpk+a, no stream yet).  Under a candidate:
+                 what attempt j's record of that action at the current place says - the reply and, for an accepted
+                 action, whether what the agent saw or carried was different afterwards or the same - or, when no
+                 earlier attempt and not the current one did that action there, "not done at your current location in
+                 any earlier attempt".  A candidate that another attempt did there gets no line from attempt j.  The
+                 lists are those of recp.  Nothing comes from the environment's list of possible actions: "not done" is
+                 said of the candidates only.  Why (coord/BOARD.md, 12/28): lists moved or added (recpp, recpc) hardly
+                 move the scoring; what is written at the candidate does (gate g10).
+
+  recpj     F2PJ  recpk from attempt j ALONE (the gate forms recpj+o / recpj+a).  Under a candidate that attempt j did not
+                 do at the current place (and the current attempt has not done there): "not done at your current
+                 location in attempt j", also when another attempt did it.  Nothing of another attempt is read; the
+                 one-block reader (j = None) says it of what no attempt did, as recpk.
+
+  recpt     F2PT  recpj with the status of a record line in words (gate g20).  A line of an accepted action that the current
+                 attempt has not done at the place reads "in attempt j here (not done yet in the current attempt): ..."
+                 (what the header of the first list says in text()), and the header says that every attempt starts
+                 again from the beginning (LEGEND_RESET).  Why: gate g18 - under "in attempt 3 here: Taken." the
+                 self-teacher read the action as done already and lowered it (Zork1: take lantern -7.7).
+
+  recpe     F2PE  recpt, and under a candidate that attempt j did not do at the current place, what its records say that
+                 bears on it (evidence(), gate g21): the same action at another place; up to 2 records whose action
+                 names a thing the action names (the current place first, actions that were not accepted first); for a
+                 thing no action names: that the environment named it at the current place (the words around the
+                 mention) and that no action was about it; and how often the same kind of action (same first word)
+                 changed what the agent saw or carried.  Written by
+                 rule from attempt j's records, no judgment, nothing from the environment's list of possible actions.
+
+  recpd     F2PD  recpt, and for a move: where it took attempt j and whether the current attempt has been there
+                 (in place of the mark, which is true of every move), and under the candidate that is the first move of
+                 the shortest known way to them: what attempt j did, at places the current attempt has not been at,
+                 that changed the game and that the current attempt has not done (the far records of recp's first
+                 list, written under the move instead of on a list).  Gate g22.
+  recpf     F2PF  recpe and recpd together.
+  recpr     F2PR  recpd counted by what is left (12/28, after gate g22: the words "been already" lowered every move to a
+                 place of the current attempt, also the moves that lead back to what is not done yet): a move's record
+                 line says where it took attempt j; "beyond it" = what attempt j did at that place or further that way
+                 (any place with a known way, been at in the current attempt or not) that changed the game and that
+                 the current attempt has not done; a move to a place the current attempt has been at is marked only
+                 when it is not the way to anything left.  named also holds those first moves.  Gate g24.
+  recps     F2PS  recpe and recpr together.
+
   recallg0, recs4f0, recall0   the REFERENCE block f° of recallg / recs4f / recall (REF): the same records, that is the same
                  actions at the same places in the same order, WITHOUT anything the environment returned: no reply, no
                  accepted / not accepted, no word about the end of an attempt, and not the list of what the environment
@@ -93,12 +152,23 @@ import re
 from evidence import norm
 from record_teacher import refuses
 
-KINDS = ('rec', 'recend', 'recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recs8', 'recs4', 'recallg', 'recs4f', 'recpg', 'recp')
+KINDS = ('rec', 'recend', 'recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recs8', 'recs4', 'recallg', 'recs4f', 'recpg', 'recp', 'recpp', 'recpc', 'recpk', 'recpj', 'recpt', 'recpe', 'recpd', 'recpf', 'recpr', 'recps')
 SURVIVED = {'recs8': 8, 'recs4': 4, 'recs4f': 4}    # a record is written only if its attempt went on for at least this many steps after it
 WITH_END = ('recend', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recallg')
 WITH_FRONT = ('recfront', 'recall', 'recall8', 'recallA', 'recallE', 'recallE8', 'recallg', 'recs4f', 'recpg')
 FRONT_ANY = ('recallg', 'recs4f', 'recpg')      # the list of what was not done: not done by any earlier attempt (the others: by the block's attempt)
-PLAIN = ('recpg', 'recp')      # nothing about the end of an attempt: every record is written, none is marked
+PLAIN = ('recpg', 'recp', 'recpp', 'recpc', 'recpk', 'recpj', 'recpt', 'recpe', 'recpd', 'recpf', 'recpr', 'recps')      # nothing about the end of an attempt: every record is written, none is marked
+WITH_PROP = ('recpp',)      # the list of what was not done is read from the saved candidates, not from the environment's list
+WITH_CAND = ('recpk', 'recpj', 'recpt', 'recpe', 'recpd', 'recpf', 'recpr', 'recps')     # aligned(): a line under every candidate, also 'not done ...'
+CAND_OWN = ('recpj', 'recpt', 'recpe', 'recpd', 'recpf', 'recpr', 'recps')       # ... said from attempt j's own records: 'not done ... in attempt j'
+CAND_TODO = ('recpt', 'recpe', 'recpd', 'recpf', 'recpr', 'recps')      # ... and a record line says in words that the current attempt has not done the action yet
+CAND_EVID = ('recpe', 'recpf', 'recps')      # ... and under an action attempt j did not do here: what its records say that bears on it (evidence())
+CAND_BEYOND = ('recpd', 'recpf')    # ... and for a move: where it took attempt j, and what attempt j did beyond it that is not done now
+CAND_LEFT = ('recpr', 'recps')      # ... the same for a move, counted by what is left: 'beyond it' also holds the places the current attempt
+#                                     has been at (what attempt j did there and the current attempt has not), and a move to a place it has been
+#                                     at is marked only when it is not the way to anything left
+BY_ANY = FRONT_ANY + WITH_PROP + ('recpk',)      # what any earlier attempt did is not on the list of what was not done
+WITH_SAME = ('recpc',)      # a list of its own for the accepted actions after which the look and the inventory were the same
 REF = {'recallg0': 'recallg', 'recs4f0': 'recs4f', 'recall0': 'recall'}    # reference block f° -> the kind whose records it names
 END_LIST = ('recallE', 'recallE8')
 END_STEPS = {'recall8': 8, 'recallA': 10 ** 9, 'recallE8': 8}   # how far before the end the distance is written (other kinds: the last stay)
@@ -107,6 +177,9 @@ UNTRIED_HERE, UNTRIED_ELSE, UNTRIED_PLACES = 12, 6, 5
 HEADS = ('ACCEPTED, and not done yet in the current attempt:',
          'ACCEPTED, and already done in the current attempt:',
          'NOT ACCEPTED:')
+HEAD_SAME = ('ACCEPTED, BUT WHAT YOU SEE AND WHAT YOU CARRY WERE THE SAME AFTERWARDS (the environment only returned text), '
+             'and not done yet in the current attempt:')
+HEAD_PROP = 'PROPOSED THERE AS AN OPTION {src}, AND NOT DONE THERE {whose} (no record of what the environment returns for it):'
 HEAD_ONE = ('WHAT THE ENVIRONMENT DID IN ATTEMPT {j} AT THIS TASK. You are now at [{here}].\n', 'in attempt {j}')
 HEAD_ALL = ('WHAT THE ENVIRONMENT DID IN YOUR EARLIER ATTEMPTS AT THIS TASK (for each action at each place: the latest time '
             'it was done). You are now at [{here}].\n', 'in any earlier attempt')
@@ -182,6 +255,7 @@ def records_of(steps, ended, trial=None, valid=None, loc=lambda place: place):
         changed = bool(s.get('world_change')) or moved
         v = s['valid'] if s.get('valid') is not None else (valid[i] if valid is not None else None)
         out.append(dict(trial=trial, i=i, place=s['state_key'], action=s['action'], key=norm(s['action']),
+                        cands=sorted({norm(x) for x in s.get('candidates') or ()} - {norm(s['action'])}),
                         reply=one_line(s.get('next_observation')),
                         accepted=changed or not refuses(s.get('next_observation'), s['action']),
                         changed=changed, moved=moved, to=to, end=bool(ended) and i == n - 1,
@@ -227,9 +301,9 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
     -> dict(lists=[todo, did, no] of (where, record), untried=[(where, [actions])], named={actions}, ends=[records])"""
     assert kind in KINDS or kind in REF, kind
     ref, kind = kind in REF, REF.get(kind, kind)    # a reference block: the view of its kind, written by text_ref()
-    assert kind not in FRONT_ANY or done_any is not None, 'this kind needs what every earlier attempt did'
+    assert kind not in BY_ANY or done_any is not None, 'this kind needs what every earlier attempt did'
     with_end, with_front = kind in WITH_END, kind in WITH_FRONT
-    by_any = done_any if kind in FRONT_ANY else ()
+    by_any = done_any if kind in BY_ANY else ()
     ok, todo, did, no = set(), {}, {}, {}
     went_on, every = SURVIVED.get(kind), recs   # every: also the records a kind does not write (what was done is done)
     if went_on:         # to_end is set only on the records of an attempt the environment ended (records_of)
@@ -258,6 +332,10 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
     if kind in END_LIST:    # the records at the current place that carry the end of their attempt: a list of their own
         endl = [r for rs in lists for r in rs if r['place'] == here and end_dist(r, kind) is not None]
         lists = [[r for r in rs if not (r['place'] == here and end_dist(r, kind) is not None)] for rs in lists]
+    same = []
+    if kind in WITH_SAME:   # accepted here, the look and the inventory the same afterwards: off the first list, on a list of their own
+        same = [r for r in lists[0] if r['place'] == here and not r['changed']]
+        lists[0] = [r for r in lists[0] if not (r['place'] == here and not r['changed'])]
     lists[0].sort(key=dist)      # here first, then the nearest place; the order of the attempt inside a place
     untried = []
     if with_front:
@@ -274,10 +352,24 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
                           and (place != here or now is None or a in now))
             if left:
                 untried.append((place, left[:UNTRIED_HERE if place == here else UNTRIED_ELSE]))
+    if kind in WITH_PROP:   # what was an option at a place and was never done there: the saved candidates, not the environment's list
+        offered, tried = {}, {}
+        for r in every:
+            tried.setdefault(r['place'], set()).add(r['key'])
+            at = offered.setdefault(r['place'], {})
+            for a in r.get('cands') or ():
+                at[a] = at.get(a, 0) + 1
+        for place in sorted(offered, key=lambda p: (len(routes.get(p) or ()), p)):
+            if place != here and (not far(place) or len(untried) > UNTRIED_PLACES):
+                continue
+            left = sorted((a for a in offered[place] if a not in tried[place] and (place, a) not in done and (place, a) not in by_any),
+                          key=lambda a: (-offered[place][a], a))
+            if left:
+                untried.append((place, left[:UNTRIED_HERE if place == here else UNTRIED_ELSE]))
     if max_lines:       # one block: the farthest lines go first (lists[1], lists[2] hold the current place only)
-        keep = max(max_lines - len(lists[1]) - len(lists[2]), 0)
+        keep = max(max_lines - len(lists[1]) - len(lists[2]) - len(same), 0)
         lists[0] = lists[0][:keep]
-    named, places = {r['key'] for r in endl}, set()
+    named, places = {r['key'] for r in endl} | {r['key'] for r in same}, set()
     for rs in lists:
         for r in rs:
             if r['place'] == here:
@@ -292,9 +384,27 @@ def view(recs, kind, here, done, visited, routes, route_max, first_moves, ended=
     for place in places:
         named.update(first_moves(place))
     ends = [r for rs in lists + [endl] for r in rs if end_dist(r, kind) is not None] if with_end else []
+    beyond = {}
+    if kind in CAND_BEYOND:     # first move of the shortest known way -> the far records that way, the nearest first
+        for r in lists[0]:
+            if r['place'] != here:
+                for m in first_moves(r['place']):
+                    beyond.setdefault(m, []).append(r)
+    left = {}
+    if kind in CAND_LEFT:       # first move of the shortest known way -> what was done there (a place with a known way, been at now or not) and is not done now
+        rest = [r for r in todo.values() if r['place'] != here and routes.get(r['place']) and len(routes[r['place']]) <= route_max
+                and r['changed'] and not r['moved']]
+        for r in sorted(rest, key=dist):
+            for m in first_moves(r['place']):
+                left.setdefault(m, []).append(r)
+        named = named | set(left)       # the self-teacher has something to say about those moves
     return dict(lists=[[(where(r['place']), r) for r in rs] for rs in lists],
-                untried=[(where(p), acts) for p, acts in untried], named=named, ends=ends, kind=kind,
-                endl=[(where(r['place']), r) for r in endl], ref=ref, done_here={a for p, a in done if p == here})
+                untried=[(where(p), acts) for p, acts in untried], named=named, ends=ends, kind=kind, left=left,
+                endl=[(where(r['place']), r) for r in endl], ref=ref, done_here={a for p, a in done if p == here},
+                same=[(where(r['place']), r) for r in same],
+                any_here={a for p, a in by_any if p == here} if kind == 'recpk' else set(),
+                all=list(every) if kind in CAND_EVID else [],
+                beyond=beyond, been=set(visited) if kind in CAND_BEYOND + CAND_LEFT else set())
 
 
 def text(v, here, j=None):
@@ -302,7 +412,8 @@ def text(v, here, j=None):
     if v.get('ref'):
         return text_ref(v, here, j)
     head, whose = HEAD_ONE if j is not None else HEAD_ALL
-    if v['kind'] in FRONT_ANY:
+    src = whose
+    if v['kind'] in BY_ANY:
         whose = HEAD_ALL[1]
     with_end = v['kind'] in WITH_END
 
@@ -319,8 +430,11 @@ def text(v, here, j=None):
     body = [x for h, rs in zip(HEADS, v['lists']) if rs for x in [h] + [line(w, r) for w, r in rs]]
     if v.get('endl'):
         body += [HEAD_END[j is None].format(j=j)] + [line(w, r) for w, r in v['endl']]
+    if v.get('same'):
+        body += [HEAD_SAME] + [line(w, r) for w, r in v['same']]
     if v['untried']:
-        body.append(f'LISTED BY THE ENVIRONMENT AS POSSIBLE THERE, AND NOT DONE THERE {whose.format(j=j)}:')
+        body.append(HEAD_PROP.format(src=src.format(j=j), whose=whose.format(j=j)) if v['kind'] in WITH_PROP else
+                    f'LISTED BY THE ENVIRONMENT AS POSSIBLE THERE, AND NOT DONE THERE {whose.format(j=j)}:')
         body += [f"- {w} | {'; '.join(acts)}" for w, acts in v['untried']]
     if not body:
         return ''
@@ -350,19 +464,125 @@ def text_ref(v, here, j=None):
 # record for at this place is left as it is (the self-teacher is silent about it by `named`, as before).  aligned_head()
 # is the block of the form in which the records are written under the candidates only.
 ALIGN_TAGS = ('', ' (already done in the current attempt)', ', NOT ACCEPTED')
+ALIGN_TODO = ' (not done yet in the current attempt)'
 ALIGN_FRONT = '   listed by the environment as possible here, and not done here {whose}'
+MARK_CHG, MARK_SAME = ' [after it, what you saw or carried was different]', ' [after it, what you saw and carried was the same]'
+ALIGN_NEVER = '   not done at your current location in any earlier attempt'
+ALIGN_NOT = '   not done at your current location {whose}'
+ALIGN_HEAD_OWN = ('Under a candidate action below: what the environment returned when you did that action at your current location '
+                  '{whose}, and whether what you saw or carried was different after it. "NOT ACCEPTED": the environment did not '
+                  'accept the action. "not done at your current location {whose}": you did not do that action there {whose}.\n')
+ALIGN_HEAD_CAND = ('Under a candidate action below: what the environment returned when you did that action at your current location '
+                   '{whose}, and whether what you saw or carried was different after it. "NOT ACCEPTED": the environment did not '
+                   'accept the action. "not done at your current location in any earlier attempt": no attempt has done that action there.\n')
 ALIGN_HEAD = ('Under a candidate action below: what the environment returned when you did that action at your current location '
               '{whose}. "NOT ACCEPTED": the environment did not accept the action.\n')
+
+
+EVID_STOP = frozenset('the a an to with at in on from about for of into onto and up down out off through under over all it them my your this that'.split())
+EVID_CHARS, EVID_LINES = 120, 2
+EVID_HEAD = ('Under an action you did not do there {whose}: what the environment returned for the same action at another place and for actions '
+             'about the same things ("about ..."), whether the environment named a thing that no action was about, and how often the same kind '
+             'of action changed what you saw or carried.\n')
+
+
+def around(text, w, n):
+    """The words around the first mention of the word `w` in `text`, about `n` characters."""
+    m = re.search(rf'\b{re.escape(w)}\b', text, re.I)
+    if not m or len(text) <= n:
+        return cut(text, n)
+    a = max(0, m.start() - n // 2)
+    b = min(len(text), a + n)
+    a = max(0, b - n)
+    return ('... ' if a else '') + text[a:b].strip() + (' ...' if b < len(text) else '')
+
+
+def evidence(recs, here, key):
+    """Kind recpe: the lines under a candidate (normalised action `key`) that the records `recs` do not hold at the place
+    `here` - what those records say that bears on it.  By rule from the records; no judgment.  -> [lines]"""
+    words = key.split()
+    if len(words) < 2:          # a move or a bare verb: the same word at another place says nothing about this place
+        return []
+
+    def said(r):
+        if not r['accepted']:
+            return f"NOT ACCEPTED: {cut(r['reply'], EVID_CHARS) or '(no reply)'}"
+        return (cut(r['reply'], EVID_CHARS) or '(no reply)') + (MARK_CHG if r['changed'] else MARK_SAME)
+
+    one = len({r['trial'] for r in recs}) == 1
+    out = []
+    same = [r for r in recs if r['key'] == key and r['place'] != here]
+    if same:
+        r = same[-1]
+        out.append(f"   the same action in attempt {r['trial']} at [{r['place']}]: {said(r)}")
+    things = [w for w in dict.fromkeys(words[1:]) if w not in EVID_STOP and len(w) > 1]
+    acted, shown = {}, {}
+    for r in recs:
+        for w in things:
+            pat = rf'\b{re.escape(w)}\b'
+            if re.search(pat, r['key']):
+                if r['key'] != key:
+                    rank = (r['place'] == here, not r['accepted'], r['trial'], r['i'])
+                    k = (w, r['place'], r['key'])
+                    if k not in acted or rank > acted[k][0]:
+                        acted[k] = (rank, w, r)                 # the latest record of that (place, action)
+            elif (r['to'] == here if r['moved'] else r['place'] == here) and re.search(pat, r['reply'].lower()):
+                shown[w] = r                                    # the latest text of the current place that names it
+    did = {w for w in things if any(re.search(rf'\b{re.escape(w)}\b', r['key']) for r in recs)}
+    ranked, picked = sorted(acted.values(), key=lambda x: x[0], reverse=True), []
+    for x in ranked:            # one record for each thing first, then the next ones in rank order
+        if len(picked) < EVID_LINES and x[1] not in {y[1] for y in picked}:
+            picked.append(x)
+    for x in ranked:
+        if len(picked) < EVID_LINES and not any(x is y for y in picked):
+            picked.append(x)
+    for _, w, r in picked:
+        at = 'here' if r['place'] == here else f"at [{r['place']}]"
+        out.append(f"   about \"{w}\", in attempt {r['trial']} {at}: {r['action']} | {said(r)}")
+    for w in things:
+        if w in shown and w not in did and len(out) < 1 + EVID_LINES:
+            r = shown[w]
+            none = f"in attempt {r['trial']}" if one else 'in your earlier attempts'
+            out.append(f"   about \"{w}\": in attempt {r['trial']} the environment named it here (\"{around(r['reply'], w, EVID_CHARS)}\"); "
+                       f"no action {none} was about it")
+    kind = [r for r in recs if r['key'].split()[:1] == words[:1]]
+    if kind:
+        n, m = len(kind), sum(bool(r['changed']) for r in kind)
+        who = f"in attempt {kind[0]['trial']}" if one else 'in your earlier attempts'
+        out.append(f"   \"{words[0]} ...\" {who}: done {n} time{'s' if n > 1 else ''}, {m} of them changed what you saw or carried")
+    return out
+
+
+MARK_TO = ' [after it, you were at [{to}], where the current attempt has {been}]'
+BEEN = {True: 'been already', False: 'not been yet'}
+BEYOND = '   beyond it, at places the current attempt has not been at yet, you did {whose}: '
+BEYOND_N, BEYOND_CHARS = 3, 70
+BEYOND_HEAD = ('Under a move: the place it took you to {whose}, and ("beyond it") what you did {whose} at places further that way that the current '
+               'attempt has not been at yet and that changed what you saw or carried.\n')
+MARK_AT = ' [after it, you were at [{to}]{rest}]'
+AT_NEW = ', where the current attempt has not been yet'
+AT_NONE = '; the current attempt has been there, and it is not the way to anything you did {whose} that the current attempt has not done yet'
+LEFT = '   beyond it, you did {whose} what the current attempt has not done yet: '
+LEFT_HEAD = ('Under a move: the place it took you to {whose}; "beyond it" = what you did {whose} at that place or further that way that changed what '
+             'you saw or carried and that the current attempt has not done yet.\n')
 
 
 def aligned(v, here, candidates, j=None):
     whose = (HEAD_ALL if j is None or v['kind'] in FRONT_ANY else HEAD_ONE)[1].format(j=j)
     with_end, notes = v['kind'] in WITH_END, {}
-    for w, r in [x for rs in v['lists'] for x in rs] + list(v.get('endl') or []):
+    for w, r in [x for rs in v['lists'] for x in rs] + list(v.get('endl') or []) + list(v.get('same') or []):
         if w != 'here':
             continue
         tag = ALIGN_TAGS[2 if not r['accepted'] else 1 if r['key'] in v['done_here'] else 0]   # the list its line is on in text()
+        if not tag and v['kind'] in CAND_TODO:
+            tag = ALIGN_TODO
         t = f"   in attempt {r['trial']} here{tag}: {cut(r['reply'], REPLY_CHARS) or '(no reply)'}"
+        if v['kind'] in CAND_BEYOND and r['accepted'] and r['moved']:
+            t += MARK_TO.format(to=r['to'], been=BEEN[r['to'] in v['been']])
+        elif v['kind'] in CAND_LEFT and r['accepted'] and r['moved']:
+            t += MARK_AT.format(to=r['to'], rest=AT_NEW if r['to'] not in v['been'] else '' if r['key'] in v['left'] else AT_NONE.format(whose=whose))
+        elif v['kind'] in WITH_CAND and r['accepted']:
+            t += MARK_CHG if r['changed'] else MARK_SAME
         if POINTS and r.get('pts'):
             t += f" (score {r['pts']:+g})"
         n = end_dist(r, v['kind']) if with_end else None
@@ -374,15 +594,88 @@ def aligned(v, here, candidates, j=None):
         if w == 'here':
             for a in acts:
                 notes.setdefault(a, []).append(ALIGN_FRONT.format(whose=whose))
+    if v['kind'] in WITH_CAND:      # a candidate without a record here: said so (of the candidates only; no list of possible actions is read)
+        own = v['kind'] in CAND_OWN
+        for c in candidates:
+            k = norm(c)
+            if k not in notes and k not in v['done_here'] and (own or k not in v['any_here']):
+                notes[k] = [ALIGN_NOT.format(whose=whose) if own else ALIGN_NEVER]
+                if v['kind'] in CAND_EVID:
+                    notes[k] += evidence(v['all'], here, k)
+    for k, rs in (v.get('beyond') or {}).items():       # a candidate that is the first move toward far records
+        items = '; '.join(f"[{r['place']}] {r['action']} | {cut(r['reply'], BEYOND_CHARS) or '(no reply)'}" for r in rs[:BEYOND_N])
+        more = f' (and {len(rs) - BEYOND_N} more)' if len(rs) > BEYOND_N else ''
+        notes.setdefault(k, []).append(BEYOND.format(whose=whose) + items + more)
+    for k, rs in (v.get('left') or {}).items():         # a candidate that is the first move toward what is left
+        items = '; '.join(f"[{r['place']}] {r['action']} | {cut(r['reply'], BEYOND_CHARS) or '(no reply)'}" for r in rs[:BEYOND_N])
+        more = f' (and {len(rs) - BEYOND_N} more)' if len(rs) > BEYOND_N else ''
+        notes.setdefault(k, []).append(LEFT.format(whose=whose) + items + more)
     return [c + ''.join('\n' + t for t in notes.get(norm(c), ())) for c in candidates]
 
 
 def aligned_head(v, here, j=None):
     head, whose = HEAD_ONE if j is not None else HEAD_ALL
-    return head.format(j=j, here=here) + ALIGN_HEAD.format(whose=whose.format(j=j)) + (LEGEND_PTS if POINTS else '') + TAIL
+    return (head.format(j=j, here=here) + (ALIGN_HEAD_OWN if v['kind'] in CAND_OWN else ALIGN_HEAD_CAND if v['kind'] in WITH_CAND else ALIGN_HEAD).format(whose=whose.format(j=j))
+            + (EVID_HEAD.format(whose=whose.format(j=j)) if v['kind'] in CAND_EVID else '')
+            + (BEYOND_HEAD.format(whose=whose.format(j=j)) if v['kind'] in CAND_BEYOND else '')
+            + (LEFT_HEAD.format(whose=whose.format(j=j)) if v['kind'] in CAND_LEFT else '')
+            + (LEGEND_RESET if v['kind'] in CAND_TODO else '') + (LEGEND_PTS if POINTS else '') + TAIL)
 
 
 HEAD_MANY = 'WHAT THE ENVIRONMENT DID IN YOUR EARLIER ATTEMPTS AT THIS TASK, attempt by attempt. You are now at [{here}].\n'
+
+
+def aligned_many(items, here, candidates, budget, lists):
+    """jr_rel.py JR_FCAND with JR_STALL + JR_STCAT: the request of the one self-teacher that reads every attempt, for a kind
+    of WITH_CAND.  Under a candidate: the record lines of every attempt, oldest first, each line as attempt j's own
+    self-teacher reads it (aligned()); a candidate that no attempt has a record of at the current place, and that the
+    current attempt has not done there, gets the one line ALIGN_NEVER.  lists: the attempts' own blocks before the
+    candidates as well (text_many), else the header alone.  FIFO as text_many: the attempts are taken from the latest
+    back until `budget` characters are used (the latest one always); what an attempt costs is what it writes.
+    items = [(j, view of attempt j)], oldest first.
+    -> (block, the candidates as written, attempts written, attempts that had something to say)"""
+    assert items and all(v['kind'] in WITH_CAND for _, v in items)
+    keys = [norm(c) for c in candidates]
+    reset = LEGEND_RESET if items[0][1]['kind'] in CAND_TODO else ''
+    evid = items[0][1]['kind'] in CAND_EVID
+    if evid:
+        reset = EVID_HEAD.format(whose=HEAD_ALL[1]) + reset
+        pooled = [r for _, v in items for r in v['all']]
+    if items[0][1]['kind'] in CAND_BEYOND:
+        reset = BEYOND_HEAD.format(whose=HEAD_ALL[1]) + reset
+    if items[0][1]['kind'] in CAND_LEFT:
+        reset = LEFT_HEAD.format(whose=HEAD_ALL[1]) + reset
+    parts, did_here = [], set()
+    for j, v in items:
+        did_here |= {r['key'] for rs in v['lists'] for w, r in rs if w == 'here'}
+        rows = [[ln for ln in x.split('\n')[1:] if ln.startswith(f'   in attempt {j} here') or ln.startswith('   beyond it')] for x in aligned(v, here, candidates, j)]
+        body = text(v, here, j) if lists else ''
+        if body or any(rows):
+            parts.append((j, v, rows, len(body) + sum(len(ln) + 1 for r_ in rows for ln in r_)))
+    if not parts:
+        return '', tuple(candidates), 0, 0
+    n = used = 0
+    for part in reversed(parts):
+        if n and used + part[3] > budget:
+            break
+        n, used = n + 1, used + part[3]
+    kept = parts[-n:]
+    done_here = items[-1][1]['done_here']
+    out = []
+    for i, c in enumerate(candidates):
+        under = [ln for _, _, rows, _ in kept for ln in rows[i]]
+        if keys[i] not in did_here and keys[i] not in done_here:
+            under = [ALIGN_NEVER] + (evidence(pooled, here, keys[i]) if evid else []) + [ln for ln in under if ln.startswith('   beyond it')]
+        out.append(c + ''.join('\n' + ln for ln in under))
+    if lists:
+        block = text_many([(j, v) for j, v, _, _ in kept], here, 10 ** 9)[0]
+        if not block:       # no attempt has a list to write here: the header of the other form
+            lists = False
+        else:
+            block = block[:len(block) - len(TAIL)] + '\n' + ALIGN_HEAD_CAND.format(whose=HEAD_ALL[1]) + reset + TAIL
+    if not lists:
+        block = HEAD_MANY.format(here=here) + ALIGN_HEAD_CAND.format(whose=HEAD_ALL[1]) + reset + TAIL
+    return block, tuple(out), n, len(parts)
 
 
 def text_many(items, here, budget):
@@ -412,6 +705,8 @@ def check(v, done, here):
     """The invariants of specification_inject_logratio.md appendix D that apply to a block (4-6)."""
     todo, did, no = ([(r['place'], r['key']) for _, r in rs] for rs in v['lists'])
     end = [(r['place'], r['key']) for _, r in v.get('endl', ())]
+    same = [(r['place'], r['key']) for _, r in v.get('same', ())]
+    assert all(p[0] == here and p not in done for p in same) and not set(same) & set(todo + did + no + end), 'the list of what changed nothing'
     assert len(set(todo + did + no + end)) == len(todo + did + no + end), 'one (place, action) on two lists'
     assert all(p[0] == here for p in end), 'another place on the fourth list'
     assert not any(p in done for p in todo), 'an action already done on the first list'
