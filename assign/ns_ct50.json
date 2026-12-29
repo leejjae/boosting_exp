@@ -1,13 +1,14 @@
 {
   "set": "ct50",
   "setting": "Jericho Zork1 without the game's score, no silence rule, nothing from the admissible action set inside the method (f = recp): the four runs of set ct carried on to 50 episodes",
-  "what": "Set ct50 (12/29). Set ct stopped at 10 episodes: in episodes 2-10 the proposed method was below the concatenation + FIFO baseline that uses the same candidates (pi_1's 5 alone: 26.9 against 32.6; pi_1's 5 + the self-teacher's 2 as proposed: 30.3 against 30.4 on seed 1). With the earlier f (recpg) the proposed method passed FIFO only after episode 10. This set carries the same runs on to 50 episodes (the first 10 are copied from set ct, never rerun) to see whether that holds with f = recp. Zork1 only, seeds 1, 2, 3, each proposed arm next to its FIFO twin.",
+  "what": "Set ct50 (12/29). Set ct stopped at 10 episodes: in episodes 2-10 the proposed method was below the concatenation + FIFO baseline that uses the same candidates (pi_1's 5 alone: 26.9 against 32.6; pi_1's 5 + the self-teacher's 2 as proposed: 30.3 against 30.4 on seed 1). With the earlier f (recpg) the proposed method passed FIFO only after episode 10. This set carries the same runs on to 50 episodes (the first 10 are copied from set ct, never rerun) to see whether that holds with f = recp. Zork1 only, seeds 1, 2, 3, each proposed arm next to its FIFO twin. 12/29 10:40: Library added for pi_1's 5 alone (cp1) and its FIFO twin (cpsc0), seeds 1, 2.",
   "episodes": 50,
   "max_steps": 50,
   "carry_from": "ct",
   "carry_n": 10,
   "task_id": {
-    "zork1": 7
+    "zork1": 7,
+    "library": 3
   },
   "seed_add": {
     "1": 0,
@@ -119,6 +120,30 @@
           "arm": "cpscf",
           "stream": 3,
           "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp1",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc0",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cp1",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc0",
+          "stream": 2,
+          "game": "library",
           "port": 8000
         }
       ]
