@@ -129,6 +129,12 @@
       "variant": "relp2",
       "extra": "",
       "what": "the self-teacher baseline of cs1o (concatenation + FIFO, one reader of every attempt's lines under the candidates)"
+    },
+    "cp1e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "cp1 with the method's EMA (lambda 0.5) in place of the plain mean: candidates = pi_1's 5 proposals alone (added 12/29: the user asked for EMA with the current f)"
     }
   },
   "servers": {
@@ -310,6 +316,24 @@
         },
         {
           "arm": "cpscf",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp1e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp1e",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp1e",
           "stream": 3,
           "game": "zork1",
           "port": 8000
