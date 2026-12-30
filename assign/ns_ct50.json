@@ -17,7 +17,9 @@
     "4": 50000,
     "5": 150000,
     "6": 250000,
-    "7": 300000
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
   },
   "flags": {
     "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
@@ -223,6 +225,24 @@
           "stream": 5,
           "game": "zork1",
           "port": 8000
+        },
+        {
+          "arm": "cp1",
+          "stream": 8,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc0",
+          "stream": 8,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp1e",
+          "stream": 8,
+          "game": "zork1",
+          "port": 8000
         }
       ]
     },
@@ -267,6 +287,24 @@
         {
           "arm": "cp1e",
           "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp1",
+          "stream": 9,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc0",
+          "stream": 9,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp1e",
+          "stream": 9,
           "game": "zork1",
           "port": 8000
         }
