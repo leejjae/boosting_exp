@@ -151,6 +151,12 @@
       "variant": "relp2",
       "extra": "--accum score_w",
       "what": "as cq1o, f = recpd: the record lines under each candidate, and for a move where it took attempt j and what attempt j did beyond it (no lines from other places or about the same object); added 12/30 20:21 KST: the user asked which part of recpf lowers Zork1 (ce1o = record lines + other places / same object, cd1o = record lines + beyond a move)"
+    },
+    "cdSo": {
+      "env": "NC19 T4 JR_F=recpd JR_FCAND=o JR_STALL=1 JR_STCAT=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline of cd1o (concatenation + FIFO, one reader of every attempt's lines under the candidates; f = recpd); added 12/30 23:19 KST: cd1o had the highest mean of episodes 2-10 on Zork1 among the per-candidate forms (28.5 over seeds 1-3), so its own FIFO twin and Library are run before anything is read into it"
     }
   },
   "servers": {
@@ -464,6 +470,48 @@
         },
         {
           "arm": "cd1o",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cd1o",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cd1o",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cdSo",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cdSo",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cdSo",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cdSo",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cdSo",
           "stream": 3,
           "game": "zork1",
           "port": 8000
