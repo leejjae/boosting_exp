@@ -145,6 +145,12 @@
       "variant": "relp2",
       "extra": "--accum ema --lam 0.5 --eps 0",
       "what": "cp4f with the method's EMA (lambda 0.5) in place of the plain mean: candidates = pi_1's 5 + the self-teacher's own 2 proposals as proposed (added 12/30: EMA raised episodes 2-10 with pi_1's 5; not yet run with 5+2)"
+    },
+    "cd1o": {
+      "env": "NC19 T4 JR_F=recpd JR_FCAND=o JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "as cq1o, f = recpd: the record lines under each candidate, and for a move where it took attempt j and what attempt j did beyond it (no lines from other places or about the same object); added 12/30 20:21 KST: the user asked which part of recpf lowers Zork1 (ce1o = record lines + other places / same object, cd1o = record lines + beyond a move)"
     }
   },
   "servers": {
@@ -429,6 +435,36 @@
         {
           "arm": "cp1e",
           "stream": 7,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "ce1o",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "ce1o",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cd1o",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cd1o",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cd1o",
+          "stream": 3,
           "game": "zork1",
           "port": 8000
         }
