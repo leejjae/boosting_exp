@@ -1,7 +1,7 @@
 {
   "set": "ct50",
   "setting": "Jericho Zork1 without the game's score, no silence rule, nothing from the admissible action set inside the method (f = recp): the four runs of set ct carried on to 50 episodes",
-  "what": "Set ct50 (12/29). Set ct stopped at 10 episodes: in episodes 2-10 the proposed method was below the concatenation + FIFO baseline that uses the same candidates (pi_1's 5 alone: 26.9 against 32.6; pi_1's 5 + the self-teacher's 2 as proposed: 30.3 against 30.4 on seed 1). With the earlier f (recpg) the proposed method passed FIFO only after episode 10. This set carries the same runs on to 50 episodes (the first 10 are copied from set ct, never rerun) to see whether that holds with f = recp. Zork1 only, seeds 1, 2, 3, each proposed arm next to its FIFO twin. 12/29 10:40: Library added for pi_1's 5 alone (cp1) and its FIFO twin (cpsc0), seeds 1, 2. 12/29 11:00: cp1e (cp1 with EMA lambda 0.5) added, Zork1 seeds 1, 2, 3; its first 10 episodes run in set ct. 12/30 12:24: cf1o / cfSo (f = recpf under the candidates, pi_1's 5; proposed and its FIFO twin) added for Library seeds 1, 2 on r4090: in episodes 2-9 of set ct both were above the runs with f = recp (proposed 13.5 / 10.9 against 10.2 / 8.4), FIFO above the proposed method; carried on to see episodes 11-25 and 26-50.",
+  "what": "Set ct50 (12/29). Set ct stopped at 10 episodes: in episodes 2-10 the proposed method was below the concatenation + FIFO baseline that uses the same candidates (pi_1's 5 alone: 26.9 against 32.6; pi_1's 5 + the self-teacher's 2 as proposed: 30.3 against 30.4 on seed 1). With the earlier f (recpg) the proposed method passed FIFO only after episode 10. This set carries the same runs on to 50 episodes (the first 10 are copied from set ct, never rerun) to see whether that holds with f = recp. Zork1 only, seeds 1, 2, 3, each proposed arm next to its FIFO twin. 12/29 10:40: Library added for pi_1's 5 alone (cp1) and its FIFO twin (cpsc0), seeds 1, 2. 12/29 11:00: cp1e (cp1 with EMA lambda 0.5) added, Zork1 seeds 1, 2, 3; its first 10 episodes run in set ct. 12/30 12:24: cf1o / cfSo (f = recpf under the candidates, pi_1's 5; proposed and its FIFO twin) added for Library seeds 1, 2 on r4090: in episodes 2-9 of set ct both were above the runs with f = recp (proposed 13.5 / 10.9 against 10.2 / 8.4), FIFO above the proposed method; carried on to see episodes 11-25 and 26-50. 12/30 12:28: the user dropped pi_1's 5 + the self-teacher's 2: cp4f, cpscf, cp4fe are taken off every server's list (saved episodes stay; s5090 had 45-49 of 50 for cp4f and 35-44 for cpscf). Added: cp1, cpsc0, cp1e on Zork1 seed 4 (r4090) and seed 5 (a3090), cp1e on Library seeds 1, 2 (s5090).",
   "episodes": 50,
   "max_steps": 50,
   "carry_from": "ct",
@@ -87,18 +87,6 @@
           "port": 8000
         },
         {
-          "arm": "cp4f",
-          "stream": 1,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cpscf",
-          "stream": 1,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
           "arm": "cp1",
           "stream": 2,
           "game": "zork1",
@@ -111,18 +99,6 @@
           "port": 8000
         },
         {
-          "arm": "cp4f",
-          "stream": 2,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cpscf",
-          "stream": 2,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
           "arm": "cp1",
           "stream": 3,
           "game": "zork1",
@@ -130,18 +106,6 @@
         },
         {
           "arm": "cpsc0",
-          "stream": 3,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cp4f",
-          "stream": 3,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cpscf",
           "stream": 3,
           "game": "zork1",
           "port": 8000
@@ -189,21 +153,15 @@
           "port": 8000
         },
         {
-          "arm": "cp4fe",
+          "arm": "cp1e",
           "stream": 1,
-          "game": "zork1",
+          "game": "library",
           "port": 8000
         },
         {
-          "arm": "cp4fe",
+          "arm": "cp1e",
           "stream": 2,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cp4fe",
-          "stream": 3,
-          "game": "zork1",
+          "game": "library",
           "port": 8000
         }
       ]
@@ -211,19 +169,19 @@
     "a3090": {
       "streams": [
         {
-          "arm": "cp4f",
+          "arm": "cp1",
           "stream": 5,
           "game": "zork1",
           "port": 8000
         },
         {
-          "arm": "cpscf",
+          "arm": "cpsc0",
           "stream": 5,
           "game": "zork1",
           "port": 8000
         },
         {
-          "arm": "cp4fe",
+          "arm": "cp1e",
           "stream": 5,
           "game": "zork1",
           "port": 8000
@@ -233,24 +191,6 @@
     "r4090": {
       "streams": [
         {
-          "arm": "cp4f",
-          "stream": 4,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cpscf",
-          "stream": 4,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cp4fe",
-          "stream": 4,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
           "arm": "cf1o",
           "stream": 1,
           "game": "library",
@@ -272,6 +212,24 @@
           "arm": "cfSo",
           "stream": 2,
           "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cp1",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc0",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp1e",
+          "stream": 4,
+          "game": "zork1",
           "port": 8000
         }
       ]
