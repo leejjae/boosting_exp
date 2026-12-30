@@ -51,6 +51,12 @@
       "variant": "relp2",
       "extra": "--accum ema --lam 0.5 --eps 0",
       "what": "cp1 with the method's EMA (lambda 0.5) in place of the plain mean: candidates = pi_1's 5 proposals alone (added 12/29: the user asked for EMA with the current f)"
+    },
+    "cp4fe": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=free",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "cp4f with the method's EMA (lambda 0.5) in place of the plain mean: candidates = pi_1's 5 + the self-teacher's own 2 proposals as proposed (added 12/30: EMA raised episodes 2-10 with pi_1's 5; not yet run with 5+2)"
     }
   },
   "servers": {
@@ -169,14 +175,70 @@
           "stream": 3,
           "game": "zork1",
           "port": 8000
+        },
+        {
+          "arm": "cp4fe",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp4fe",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp4fe",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
         }
       ]
     },
     "a3090": {
-      "streams": []
+      "streams": [
+        {
+          "arm": "cp4f",
+          "stream": 5,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpscf",
+          "stream": 5,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp4fe",
+          "stream": 5,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
     },
     "r4090": {
-      "streams": []
+      "streams": [
+        {
+          "arm": "cp4f",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpscf",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp4fe",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
     }
   }
 }
