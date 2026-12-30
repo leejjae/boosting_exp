@@ -14,6 +14,9 @@ choice the right way on steps that were already played?
         --kinds takes a form after a kind: <kind>+a (the block, and the records also under the candidates), <kind>+o (under
         the candidates only), <kind>+m (12/27: the attempts' own blocks one after another, the one block of JR_STCAT; its
         log ratios are the row's [<kind>+m]['one'], with attempts_in / attempts_had = how many attempts fit the budget).
+        <kind>+p<M> (12/30, specification_order_average.md): the same blocks one after another in M drawn orders of the
+        attempts (f_build.draw_orders), one call per order: [<kind>+p<M>]['r'][m] and ['orders'][m] = the attempts read, in
+        the order written.  pilot/order_read.py prints the tables of these rows.
 
 <stream results dir> = .../jericho/<tag>/<game>/results of a no-score stream (the flags of NC19 are used for the replay).
 The label of a candidate (what the environment did with it) is read from the engine and from the saved score; it is used

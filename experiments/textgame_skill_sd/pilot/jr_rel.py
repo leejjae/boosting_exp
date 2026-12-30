@@ -194,6 +194,7 @@ JR_END=1: the step that ended an earlier attempt (the environment's end signal, 
 more fact of that attempt, by rule, in the form of the score facts: "<action> here gives game over."  No score is used.
 JR_DEBUG=1 prints one block. JR_POOL_MAX=n limits the proposer's block to n facts (nearest first, then latest episode). JR_STRICT=1 shows the valid-action list with the upstream JitRL wording (jr_pi1.py)."""
 import os
+import random
 import re
 import sys
 from collections import Counter, defaultdict
@@ -346,6 +347,17 @@ CENT = bool(os.environ.get('JR_CENT'))
 # arm's.  A bundle is saved under the number of its first attempt (r, r_full, r_shift); a saved episode carries
 # counters['f_bundle'] = w, and n_bundle_left_out counts attempts that did not fit into JR_STCAT_CHARS inside their bundle.
 BUNDLE = int(os.environ.get('JR_BUNDLE') or 0)
+# JR_ORDER=M (12/30, specification_order_average.md; with JR_F, JR_NOSIL=1, JR_WUNI=1, --accum score_w --beta 1): every
+# self-teacher reads EVERY earlier attempt that has a block at the current place (f_build.text_many, the block form of
+# JR_STCAT, up to JR_STCAT_CHARS), each in its own order of the attempts.  At a step min(M, n!) different orders are drawn
+# (f_build.draw_orders, a random.Random of its own seeded by the step); the attempts' numbers and the lines inside an attempt
+# are not changed, only where an attempt stands; over the budget the attempts at the front of that order are left out.
+# r_m = log q^(m) - log p for every candidate (no silence), R = the mean over the M self-teachers, beta 1: the choice is
+# argmax of the mean log q^(m).  A self-teacher is called whenever any earlier attempt has a block here (as JR_STALL), not
+# only when a block names a candidate.  With one such attempt there is one order: the step is that of JR_STALL + JR_STCAT.
+# Saved per step: r / r_full under the self-teacher's number 1..M (not an attempt's), orders = the attempts each one read,
+# in the order written, order_had = how many attempts had a block here.  counters: f_order = M, n_order_left_out.
+ORDER = int(os.environ.get('JR_ORDER') or 0)
 F_PTS = re.compile(r' \(score [+-]\d+\)')    # a mark of f_build.text(); counted per episode as counters['n_fpts_marks'], so a saved episode shows its setting
 STCAT_CHARS = int(os.environ.get('JR_STCAT_CHARS', '40000'))   # about 10k tokens (4.0 characters a token); the rest of the scoring prompt is 2-3k of 16k
 THREADS = int(os.environ.get('JR_THREADS') or (8 if GATE else 1))   # JR_F: the scoring calls of one step that are in flight together
@@ -411,6 +423,10 @@ assert not CENT or (FKIND and not STALL and not NOMEM and not RENV and not NOSIL
 if CENT:
     print('JR_CENT: silence as odds - r_j[a] = log q_j(a) - log p(a) - c_j for a candidate block j names, c_j = the log ratio of the mass of the candidates it does not name; 0 for those', flush=True)
 assert not BUNDLE or (BUNDLE > 0 and FKIND and not STALL and not NOMEM and not RENV), 'JR_BUNDLE is for JR_F, the proposed rule (not JR_STALL, not JR_RENV)'
+assert not ORDER or (ORDER > 0 and FKIND and NOSIL and WUNI and not (STALL or BUNDLE or CENT or RENV or NOMEM)), \
+    'JR_ORDER is for JR_F with JR_NOSIL=1 JR_WUNI=1 (not JR_STALL, JR_BUNDLE, JR_CENT, JR_RENV, JR_NOMEM)'
+if ORDER:
+    print(f'JR_ORDER: {ORDER} self-teacher(s), each reads every earlier attempt that has a block here, in its own random order of the attempts (up to {STCAT_CHARS} characters); R = their mean, beta 1', flush=True)
 if BUNDLE:
     print(f'JR_BUNDLE: one self-teacher per {BUNDLE} consecutive attempts; it reads their blocks one after another (up to {STCAT_CHARS} characters)', flush=True)
 if RENV:
@@ -423,7 +439,7 @@ from agent_skill import centered  # noqa: E402
 if WUNI:
     assert NOSCORE and FKIND and '--accum' in extra and extra[extra.index('--accum') + 1] == 'score_w', 'JR_WUNI is for JR_F with --accum score_w'
     import agent_text as _agt  # noqa: E402
-    _agt.score_weights = lambda scores: {j: 1.0 for j in scores}
+    _agt.score_weights = lambda scores: {j: 1.0 for j in (range(1, max(ORDER, len(scores)) + 1) if ORDER else scores)}   # JR_ORDER: keyed by the self-teacher's number
     print('JR_WUNI: every self-teacher has weight 1; R = the mean of r_j over the self-teachers that have a block here, silent = 0', flush=True)
 from agent_text import TextSkillAgent, clean  # noqa: E402
 from evidence import norm  # noqa: E402
@@ -989,6 +1005,29 @@ class RelAgent(TextSkillAgent):
                 self._r_full[str(js[-1])] = r
                 r = [x if k_ in v['named'] else 0.0 for x, k_ in zip(r, keys)]
             return [(j, r if j == js[-1] else None) for j in js], {js[-1]: r}, []
+        if ORDER:       # every self-teacher reads every attempt, each in its own order
+            assert self.beta == 1.0, 'JR_ORDER is written for beta 1'
+            assert not FCAND and not FPTS, 'JR_ORDER reads the blocks of text_many'
+            self.counters['f_order'] = ORDER
+            self.counters.setdefault('n_order_left_out', 0)
+            self._orders, self._order_had = None, 0
+            at = {j: self.f_view(self.frecs[j], s, routes, ROUTE_MAX) for j in js}
+            has = [j for j in js if fb.text(at[j], s, j)]
+            if not has:
+                return [(1, None)], {}, []
+            orders = fb.draw_orders(has, ORDER, random.Random(self.seed * 1000 + len(self.trace)))
+            made = [fb.text_many([(j, at[j]) for j in o], s, STCAT_CHARS) for o in orders]
+            if os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
+                print(f'--- JR_ORDER self-teacher 1 of {len(made)} (order {list(orders[0])}), step {len(self.trace)} ---\n{made[0][0]}---', flush=True)
+            lqs = self.score_many(sys_prompt, context, candidates, [b for b, _, _ in made])
+            self.counters['n_teacher_calls'] += len(made)
+            self.counters['n_order_left_out'] += sum(had - n for _, n, had in made)
+            self.counters['n_order_chars_max'] = max(self.counters.get('n_order_chars_max', 0), max(len(b) for b, _, _ in made))
+            self._orders = {str(m): list(o[len(o) - n:]) for m, (o, (_, n, _)) in enumerate(zip(orders, made), 1)}
+            self._order_had = len(has)
+            r_all = {m: [q - p_ for q, p_ in zip(lq, log_p)] for m, lq in enumerate(lqs, 1)}
+            self._r_full = {str(m): list(r) for m, r in r_all.items()}
+            return list(r_all.items()), r_all, []
         ratios, r_all, ask, written = [], {}, [], {}
         for g0 in (range(0, len(js), BUNDLE) if BUNDLE else ()):    # JR_BUNDLE: one self-teacher per BUNDLE consecutive attempts
             views = [(j, self.f_view(self.frecs[j], s, routes, ROUTE_MAX)) for j in js[g0:g0 + BUNDLE]]
@@ -1069,7 +1108,7 @@ class RelAgent(TextSkillAgent):
                    new_place=s not in {x['state_key'] for x in GATE_EP['steps'][:t]}, n_attempts=len(self.frecs))
         if t % GATE_EVERY == GATE_PHASE and t >= GATE_FROM and self.frecs:
             keys, routes, want = [norm(c) for c in candidates], routes_from(self.skeletons, s), []
-            many_n = {}
+            many_n, drawn = {}, {}
             for kind_ in GATE_KINDS:    # '<kind>+a': the block, and the records also under the candidates; '<kind>+o': under the candidates only
                 kind, _, mode = kind_.partition('+')
                 if mode == 'm':         # '<kind>+m': the attempts' own blocks one after another, as the one block of JR_STCAT (one call)
@@ -1078,6 +1117,16 @@ class RelAgent(TextSkillAgent):
                     if b:
                         want.append((kind_, None, [any(k_ in v['named'] for _, v in views) for k_ in keys], (b, None)))
                         many_n[kind_] = (n_in, n_had)
+                    continue
+                if mode[:1] == 'p':     # '<kind>+p<M>': the attempts' blocks one after another in M random orders (one call per order)
+                    at = {j: self.f_view(self.frecs[j], s, routes, ROUTE_MAX, kind=kind) for j in sorted(self.frecs)}
+                    has = [j for j in at if fb.text(at[j], s, j)]
+                    named = [any(k_ in at[j]['named'] for j in has) for k_ in keys]
+                    drawn[kind_] = {}
+                    for m, o in enumerate(fb.draw_orders(has, int(mode[1:]), random.Random(self.seed * 1000 + t)) if has else (), 1):
+                        b, n_in, _ = fb.text_many([(j, at[j]) for j in o], s, STCAT_CHARS)
+                        want.append((kind_, m, named, (b, None)))
+                        drawn[kind_][m] = list(o[len(o) - n_in:])
                     continue
                 for j in sorted(self.frecs):
                     v = self.f_view(self.frecs[j], s, routes, ROUTE_MAX, kind=kind)
@@ -1100,6 +1149,8 @@ class RelAgent(TextSkillAgent):
                 row[kind] = dict(r={}, speak={}, chars={})
             for kind, (n_in, n_had) in many_n.items():
                 row[kind].update(attempts_in=n_in, attempts_had=n_had)
+            for kind, o in drawn.items():
+                row[kind]['orders'] = o
             for kind, j, speak, b in want:
                 r = [q - p_ for q, p_ in zip(lq[b], log_p)]
                 if j is None:
@@ -1437,6 +1488,9 @@ class RelAgent(TextSkillAgent):
             self.trace[-1]['r_raw'] = self._r_raw
         if INF and getattr(self, '_r_full', None):
             self.trace[-1]['r_full'] = self._r_full
+        if ORDER and getattr(self, '_orders', None):
+            self.trace[-1]['orders'], self.trace[-1]['order_had'] = self._orders, self._order_had
+        self._orders = None
         if RENV and getattr(self, '_r_p', None):
             self.trace[-1]['r_p'], self.trace[-1]['r_ref'] = self._r_p, self._r_ref
         self._r_p, self._r_ref = {}, {}
@@ -1740,7 +1794,7 @@ if GATE:
     GATE_FROM = int(os.environ.get('JR_GATE_FROM', '0'))       # score only from this step on; negative: the last -n steps of the episode
     GATE_FROM = GATE_FROM if GATE_FROM >= 0 else max(0, len(GATE_EP['steps']) + GATE_FROM)
     GATE_ENV = {}
-    assert all(k_.partition('+')[0] in fb.KINDS or k_ in fb.REF for k_ in GATE_KINDS) and all(k_.partition('+')[2] in ('', 'a', 'o', 'm') for k_ in GATE_KINDS), GATE_KINDS     # fb.REF: reference blocks (responses not shown); '+a' / '+o': fb.aligned()
+    assert all(k_.partition('+')[0] in fb.KINDS or k_ in fb.REF for k_ in GATE_KINDS) and all(k_.partition('+')[2] in ('', 'a', 'o', 'm') or re.fullmatch(r'p[1-9]\d*', k_.partition('+')[2]) for k_ in GATE_KINDS), GATE_KINDS     # fb.REF: reference blocks (responses not shown); '+a' / '+o': fb.aligned()
     _make_env_gate = run_text.make_env
 
     def make_env_gate(plan, task, seed, roms=None):

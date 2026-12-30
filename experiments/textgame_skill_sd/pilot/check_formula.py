@@ -23,6 +23,10 @@ sentence in the legend of every block) carries counters['f_reset'] in every epis
 says so; check B is then the one for that rule.
 A stream of jr_rel.py JR_BUNDLE=w (one self-teacher per w consecutive attempts) carries counters['f_bundle'] = w; its r_j are saved
 under the number of the bundle's first attempt and A-D are checked on them as on any r_j; the line says so.
+A stream of jr_rel.py JR_ORDER=M (specification_order_average.md: M self-teachers, each reads every earlier attempt in its own
+order) carries counters['f_order'] = M; its r_m are saved under the self-teacher's number 1..M and A-D are checked on them as on
+any r_j.  Also checked (counted under C): a step with r_m has `orders` for exactly those m, at most M of them, and where no
+attempt was left out by the budget (every order holds order_had attempts) the orders are all different.
 """
 import glob
 import json
@@ -69,6 +73,7 @@ def check(root, tag, game):
     pts = None      # JR_FPTS: the marks "(score +N)" in the blocks that were scored
     reset = 0       # JR_FRESET: episodes whose blocks said that an attempt starts again from the beginning
     cent = 0        # JR_CENT: episodes scored with the silence rule as odds
+    order = 0       # JR_ORDER: the number of self-teachers, each reading every earlier attempt in its own order (0: not such a stream)
     bundle = 0      # JR_BUNDLE: the number of consecutive attempts one self-teacher reads (0: one attempt, the attempt's own block)
     bad = []
     rule = beta = eps = None
@@ -81,6 +86,8 @@ def check(root, tag, game):
         is_cent = bool((d.get('counters') or {}).get('f_cent'))
         bundle = max(bundle, int((d.get('counters') or {}).get('f_bundle') or 0))
         cent += is_cent
+        is_order = int((d.get('counters') or {}).get('f_order') or 0)
+        order = max(order, is_order)
         for x in d.get('skills') or []:
             if 'score' in (x.get('text') or '').lower():
                 c['D'] += 1
@@ -98,6 +105,14 @@ def check(root, tag, game):
             r = {j: v for j, v in (s.get('r') or {}).items() if v is not None}
             full = s.get('r_full') or {}
             c['calls'] += len(r)
+            if is_order or s.get('orders'):
+                o = s.get('orders') or {}
+                full_len = s.get('order_had')
+                whole = [tuple(v) for v in o.values() if len(v) == full_len]
+                if (not is_order or set(o) != set(r) or len(o) > is_order or any(len(v) > (full_len or 0) or not v for v in o.values())
+                        or (len(whole) == len(o) and len(set(whole)) != len(whole))):
+                    c['C'] += 1
+                    bad.append(('C orders', f[-11:], i, o, sorted(r), full_len))
             shift = s.get('r_shift') or {}
             if bool(shift) != (is_cent and bool(r)) or (shift and set(shift) != set(r)):
                 c['B'] += 1
@@ -143,7 +158,8 @@ def check(root, tag, game):
           + ('' if pts is None else f" | SETTING: f writes where the game's score changed (JR_FPTS; {pts} marks in the blocks scored)")
           + (f" | SETTING: the legend of f says that an attempt starts again (JR_FRESET; {reset} of {c['episodes']} episodes)" if reset else '')
           + (f" | SETTING: silence as odds, r_j = log q_j - log p - c_j on what block j names (JR_CENT; {cent} of {c['episodes']} episodes)" if cent else '')
-          + (f" | SETTING: one self-teacher per {bundle} consecutive attempts, their blocks one after another (JR_BUNDLE)" if bundle else ''))
+          + (f" | SETTING: one self-teacher per {bundle} consecutive attempts, their blocks one after another (JR_BUNDLE)" if bundle else '')
+          + (f" | SETTING: JR_ORDER={order}: every self-teacher reads every earlier attempt, each in its own order of the attempts" if order else ''))
     for b in bad[:6]:
         print('   ', b)
     return not (c['A'] or c['B'] or c['C'] or c['D'])

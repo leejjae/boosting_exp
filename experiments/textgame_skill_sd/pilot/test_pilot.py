@@ -28,6 +28,10 @@ What is checked, for every block kind and at every place of every made-up attemp
      under a candidate the block does not write for this place.
   11 RESET (jr_rel.py JR_FRESET=1, gate probe g11): the block is the block without it plus the one sentence of the legend,
      once; text_many() too.
+ 22  draw_orders() (jr_rel.py JR_ORDER): min(M, n!) different orders, the same for the same seed, the global generator
+     untouched; text_many() in a drawn order writes the attempts in that order with the same lines as in the order by time
+     (which gives the block of the self-teacher baseline to the character); over the budget the attempts written are the
+     last ones of the drawn order.
   12 silence_odds() (jr_rel.py JR_CENT=1): 0.0 exactly on the candidates the block does not name and nowhere else; on a named
      one the log ratio minus the log ratio of the total mass of the unnamed ones (brute force); the same for scores that are
      not normalised; a self-teacher that only moves mass among the named candidates keeps its plain log ratios; a
@@ -176,6 +180,7 @@ def odds_cases(rng, cases=400):                                                 
 
 def main(seed=0, cases=120):
     rng = random.Random(seed)
+    n_orders = 0
     n_views = n_marks = n_left_out = n_many = n_front = n_ref = n_pts = n_al = n_reset = n_bundle = n_plain = n_recp = n_prop = n_same = n_never = n_cmany = n_evid = n_shown = n_beyond = n_to = n_left = n_at = n_none = 0
     for case in range(cases):
         k = rng.randint(1, 7)
@@ -549,6 +554,25 @@ def main(seed=0, cases=120):
                 size = lambda j: len(f'ATTEMPT {j}:\n') + len(bodies[j]) - len(fb.HEAD_ONE[0].format(j=j, here=here) + fb.LEGEND) - len(fb.TAIL)  # noqa: E731
                 assert n == 1 or sum(size(j) for j in had[-n:]) <= budget, 'more than the budget was written'
                 assert n == m or sum(size(j) for j in had[-n - 1:]) > budget, 'one more attempt would have fit'
+            if had:                                                                                                   # 22
+                at = dict(own)
+                state = random.getstate()
+                for M in (1, 4, 8):
+                    orders = fb.draw_orders(had, M, random.Random(seed * 1000 + n_many))
+                    assert orders == fb.draw_orders(had, M, random.Random(seed * 1000 + n_many)), 'the same seed, the same orders'
+                    assert len(orders) == min(M, math.factorial(len(had))) and len(set(orders)) == len(orders), 'min(M, n!) different orders'
+                    assert all(sorted(o) == had for o in orders)
+                    for o in orders:
+                        block, n, m = fb.text_many([(j, at[j]) for j in o], here, 10 ** 9)
+                        assert n == m == len(had) and [int(x) for x in re.findall(r'^ATTEMPT (\d+):$', block, re.M)] == list(o), 'the attempts stand in the drawn order'
+                        assert sorted(block.split('\n')) == sorted(many[0].split('\n')), 'another order: the same lines, other positions'
+                        assert list(o) != had or block == many[0], 'the order by time is the block of the self-teacher baseline'
+                        for budget in (600, 0):
+                            cut_, n, m = fb.text_many([(j, at[j]) for j in o], here, budget)
+                            assert [int(x) for x in re.findall(r'^ATTEMPT (\d+):$', cut_, re.M)] == list(o[len(o) - n:]), 'over the budget: the attempts at the end of the order'
+                        n_orders += 1
+                assert fb.text_many([(j, at[j]) for j in had], here, 10 ** 9)[0] == many[0]
+                assert random.getstate() == state, 'draw_orders used the global generator'
     assert n_marks and n_left_out and n_front and n_ref and n_pts and n_al and n_reset, 'the made-up attempts never exercised the end of an attempt or the points'
     # 21 evidence() on records written by hand: a thing the environment named at the place and no action was about
     rec_ = lambda i, place, action, reply, changed=True, accepted=True, to=None: dict(  # noqa: E731
@@ -573,6 +597,9 @@ def main(seed=0, cases=120):
           f'what no attempt did, {n_many} concatenated blocks, {n_ref} reference blocks (nothing the environment returned), '
           f'{n_pts} score marks with POINTS, {n_al} lines under candidates (aligned), {n_reset} blocks with RESET, '
           f'{odds_cases(random.Random(seed))} cases of silence_odds, {n_bundle} bundles, {n_plain} blocks that say nothing about an end, {n_recp} blocks without the environment\'s list, {n_prop} blocks with a list of what was proposed and not done, {n_same} blocks with a list of what changed nothing, {n_never} candidates marked as not done, {n_cmany} requests of the one reader of the candidate-based kinds, {n_evid} lines of evidence under candidates not done ({n_shown} about a thing shown and never acted on), {n_beyond} lines beyond a move, {n_to} moves with their destination, {n_left} lines of what is left beyond a move, {n_at} moves with their destination by what is left ({n_none} not the way to anything left)')
+
+    assert n_orders, 'no order was drawn'
+    print(f'ok: {n_orders} blocks in a drawn order of the attempts (draw_orders)')
 
 
 if __name__ == '__main__':

@@ -146,6 +146,7 @@ silence_odds() (jr_rel.py JR_CENT=1, 12/27) is that silence rule written for the
 single entries: among the candidates its block does not name the self-teacher keeps the odds of pi_1, and what it says
 about a named candidate is the change of that candidate's odds against them.  No block changes.
 """
+import itertools
 import math
 import re
 
@@ -699,6 +700,21 @@ def text_many(items, here, budget):
             break
         n, used = n + 1, used + len(b)
     return HEAD_MANY.format(here=here) + legend() + '\n'.join(bodies[-n:]) + TAIL, n, len(bodies)
+
+
+def draw_orders(js, m, rng):
+    """min(m, n!) different orders of the attempts js, drawn without replacement (jr_rel.py JR_ORDER; the gate form
+    '<kind>+p<M>').  rng: a random.Random of its own - the global generator is not touched."""
+    js = list(js)
+    n = len(js)
+    if n <= 4:
+        return rng.sample(list(itertools.permutations(js)), min(m, math.factorial(n)))
+    out = []
+    while len(out) < m:
+        o = tuple(rng.sample(js, n))
+        if o not in out:
+            out.append(o)
+    return out
 
 
 def check(v, done, here):
