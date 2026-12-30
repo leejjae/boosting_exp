@@ -1,7 +1,7 @@
 {
   "set": "ct",
   "setting": "Short test of how the candidates are built: Jericho without the game's score, no silence rule, nothing from the admissible action set inside the method (f = recp)",
-  "what": "Set ct (12/28). The user: assume the method does not use the admissible action set (not as candidates, not in the privileged information f; pi_1's prompt still shows the list, as the benchmark gives it), and decide by a short test with one seed how to build the candidates. Every arm: f = recp (the three lists of the records, nothing else), one self-teacher per attempt, r = log q - log p on every candidate, mean over the self-teachers called, beta 1.5. The arms differ only in where the candidates come from: cp1 = pi_1's 5 proposals alone; cp1k = pi_1 proposes 7 from the second attempt on (count control); cp3 = pi_1's 5 + up to 2 by rule from the records (accepted at the current place before, not done there yet in this attempt); cp4 = pi_1's 5 + the self-teacher's own 2 proposals, kept only if its privileged information names them (the way of the earlier sets); cp4f = pi_1's 5 + the self-teacher's own 2 proposals as proposed. 10 episodes x 50 steps. The first episode has no memory and is not reproducible from the seed (same seed, same server: Zork1 first episodes of 0 to 44 points), so every arm of a game starts from ONE saved first episode (carry_dir assign/ct_first: zork1 = episode 1 of npgan_s1_zork1 of set ne, 10 points; library = episode 1 of nfgan_s4_library of set n1, 13 points) and plays episodes 2-10 with the seed of its stream (zork1 seed 1, library seed 4). One seed and nine episodes: read the score together with what the saved steps say (where the executed actions and the score events came from). cpsc is the self-teacher baseline (concatenation + FIFO) from the same first episode, as a reference row.",
+  "what": "Set ct (12/28). The user: assume the method does not use the admissible action set (not as candidates, not in the privileged information f; pi_1's prompt still shows the list, as the benchmark gives it), and decide by a short test with one seed how to build the candidates. Every arm: f = recp (the three lists of the records, nothing else), one self-teacher per attempt, r = log q - log p on every candidate, mean over the self-teachers called, beta 1.5. The arms differ only in where the candidates come from: cp1 = pi_1's 5 proposals alone; cp1k = pi_1 proposes 7 from the second attempt on (count control); cp3 = pi_1's 5 + up to 2 by rule from the records (accepted at the current place before, not done there yet in this attempt); cp4 = pi_1's 5 + the self-teacher's own 2 proposals, kept only if its privileged information names them (the way of the earlier sets); cp4f = pi_1's 5 + the self-teacher's own 2 proposals as proposed. 10 episodes x 50 steps. The first episode has no memory and is not reproducible from the seed (same seed, same server: Zork1 first episodes of 0 to 44 points), so every arm of a game starts from ONE saved first episode (carry_dir assign/ct_first: zork1 = episode 1 of npgan_s1_zork1 of set ne, 10 points; library = episode 1 of nfgan_s4_library of set n1, 13 points) and plays episodes 2-10 with the seed of its stream (zork1 seed 1, library seed 4). One seed and nine episodes: read the score together with what the saved steps say (where the executed actions and the score events came from). cpsc is the self-teacher baseline (concatenation + FIFO) from the same first episode, as a reference row. 12/30 12:24: cf1o / cfSo added for Zork1 seeds 1, 2 on s5090 (10 episodes): the same f (recpf under the candidates) that raised Library in episodes 2-9 on r4090, to see whether Zork1 keeps its level with it (the replay gate of 12/28 said slightly lower).",
   "episodes": 10,
   "max_steps": 50,
   "carry_n": 1,
@@ -359,6 +359,30 @@
         {
           "arm": "cp4fe",
           "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cf1o",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cfSo",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cf1o",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cfSo",
+          "stream": 2,
           "game": "zork1",
           "port": 8000
         }

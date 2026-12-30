@@ -1,7 +1,7 @@
 {
   "set": "ct50",
   "setting": "Jericho Zork1 without the game's score, no silence rule, nothing from the admissible action set inside the method (f = recp): the four runs of set ct carried on to 50 episodes",
-  "what": "Set ct50 (12/29). Set ct stopped at 10 episodes: in episodes 2-10 the proposed method was below the concatenation + FIFO baseline that uses the same candidates (pi_1's 5 alone: 26.9 against 32.6; pi_1's 5 + the self-teacher's 2 as proposed: 30.3 against 30.4 on seed 1). With the earlier f (recpg) the proposed method passed FIFO only after episode 10. This set carries the same runs on to 50 episodes (the first 10 are copied from set ct, never rerun) to see whether that holds with f = recp. Zork1 only, seeds 1, 2, 3, each proposed arm next to its FIFO twin. 12/29 10:40: Library added for pi_1's 5 alone (cp1) and its FIFO twin (cpsc0), seeds 1, 2. 12/29 11:00: cp1e (cp1 with EMA lambda 0.5) added, Zork1 seeds 1, 2, 3; its first 10 episodes run in set ct.",
+  "what": "Set ct50 (12/29). Set ct stopped at 10 episodes: in episodes 2-10 the proposed method was below the concatenation + FIFO baseline that uses the same candidates (pi_1's 5 alone: 26.9 against 32.6; pi_1's 5 + the self-teacher's 2 as proposed: 30.3 against 30.4 on seed 1). With the earlier f (recpg) the proposed method passed FIFO only after episode 10. This set carries the same runs on to 50 episodes (the first 10 are copied from set ct, never rerun) to see whether that holds with f = recp. Zork1 only, seeds 1, 2, 3, each proposed arm next to its FIFO twin. 12/29 10:40: Library added for pi_1's 5 alone (cp1) and its FIFO twin (cpsc0), seeds 1, 2. 12/29 11:00: cp1e (cp1 with EMA lambda 0.5) added, Zork1 seeds 1, 2, 3; its first 10 episodes run in set ct. 12/30 12:24: cf1o / cfSo (f = recpf under the candidates, pi_1's 5; proposed and its FIFO twin) added for Library seeds 1, 2 on r4090: in episodes 2-9 of set ct both were above the runs with f = recp (proposed 13.5 / 10.9 against 10.2 / 8.4), FIFO above the proposed method; carried on to see episodes 11-25 and 26-50.",
   "episodes": 50,
   "max_steps": 50,
   "carry_from": "ct",
@@ -57,6 +57,18 @@
       "variant": "relp2",
       "extra": "--accum ema --lam 0.5 --eps 0",
       "what": "cp4f with the method's EMA (lambda 0.5) in place of the plain mean: candidates = pi_1's 5 + the self-teacher's own 2 proposals as proposed (added 12/30: EMA raised episodes 2-10 with pi_1's 5; not yet run with 5+2)"
+    },
+    "cf1o": {
+      "env": "NC19 T4 JR_F=recpf JR_FCAND=o JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "as ce1o, f = recpf: also, for a move, where it took attempt j and whether the current attempt has been there, and under the first move of the shortest known way: what attempt j did beyond it, at places the current attempt has not been at, that changed the game and that the current attempt has not done"
+    },
+    "cfSo": {
+      "env": "NC19 T4 JR_F=recpf JR_FCAND=o JR_STALL=1 JR_STCAT=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline of cf1o (concatenation + FIFO, one reader of every attempt's lines under the candidates)"
     }
   },
   "servers": {
@@ -236,6 +248,30 @@
           "arm": "cp4fe",
           "stream": 4,
           "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cf1o",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cfSo",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cf1o",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cfSo",
+          "stream": 2,
+          "game": "library",
           "port": 8000
         }
       ]
