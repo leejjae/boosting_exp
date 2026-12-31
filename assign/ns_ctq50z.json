@@ -1,0 +1,88 @@
+{
+  "set": "ctq50z",
+  "setting": "candidates = pi_1's 5 + the records (rule rec3), Zork1, the 10-episode runs of sets cte / cth carried on to 50 episodes: Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Set ctq50z (01/01 07:28 KST): the Zork1 counterpart of set ctq50, to start on r4090 when its four beta 1.0 seed-1 runs (set ctb50) are 50/50 (queue R38), not before. Episodes 2-10 on three seeds (sets cte / cth): cq1e 29.1 / 33.9 / 27.0 = 30.0, cqS 34.2 / 37.8 / 26.3 = 32.8 (self-teacher baseline with pi_1's 5 alone: 32.6). Whether the record rule changes the later ranges on Zork1 has not been played. r4090: cq1e seeds 1, 2, 3 and cqS seeds 2, 3 (10 episodes each, copied, never rerun). The s5090 runs (cq1, cqS seed 1) are not listed yet. The arms are those of set cte, unchanged. My own follow-up (s5090 session), not asked for by the user; stoppable, nothing is deleted.",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_n": 10,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cq1e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=rec3",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "cq1 with the EMA (lambda 0.5) in place of the plain mean"
+    },
+    "cqS": {
+      "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1 JR_PROP=rec3",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline (concatenation + FIFO) of cq1: one reader of all attempts, argmax log q, the same candidates (rec3)"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "cq1e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000,
+          "from": "cte"
+        },
+        {
+          "arm": "cq1e",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000,
+          "from": "cth"
+        },
+        {
+          "arm": "cqS",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000,
+          "from": "cth"
+        },
+        {
+          "arm": "cq1e",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000,
+          "from": "cth"
+        },
+        {
+          "arm": "cqS",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000,
+          "from": "cth"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "set": "ctq50n",
+  "setting": "candidates = pi_1's 5 + the records (rule rec3), mean, Library seeds 2 and 3 from the shared first episode to 50 episodes: Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Set ctq50n (01/01 07:28 KST), s5090 only: the part of set ctq50 that has no saved episodes. cq1 (pi_1's 5 + the records, rule rec3, plain mean, beta 1.5) was played on seed 1 only (set cte); seeds 2 and 3 start here from the shared first Library episode (assign/ct_first, 13 points) and play episodes 2-50. Why: set ctr (1/1, one saved Library prefix whose eighth attempt took the biography, episodes 9-14) gave cq1 (pi_1's 5 + the records, mean) 25 21 16 15 23 15 = 19.2, cq1e (EMA) 11 20 19 24 18 18 = 18.3, the self-teacher baseline with the same candidates cqS 14 16 16 14 11 9 = 13.3, EMA with newest weight 0.8 9.2, and the control with pi_1's 5 alone (cp1_s3 itself) 6 5 6 21 12 5 = 9.2. The gain is not the biography alone: cq1 never re-entered the room and scores by repeating six to nine other scoring steps per episode (control: one to seven, 2.7 on average). The record rule had only been played for 10 episodes (sets cte, cth: episodes 2-10 Library cq1e 11.4 against cqS 11.6 on three seeds), where little is recorded yet; whether it leads after episode 10 from an ordinary start is what this set asks. The arm is that of set cte, unchanged. My own follow-up (s5090 session), not asked for by the user; stoppable, nothing is deleted.",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cq1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=rec3",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "cr1 of set ct with the record rule in its third form (JR_PROP=rec3): rec2 with three more conditions - a 'here' action changed something the last time it was executed at this place; a first move of a way already made here without leaving the place is not added again; a first move is added only once what an earlier attempt did here before that move is done. Mean over the self-teachers, beta 1.5"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "cq1",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cq1",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": []
+    }
+  }
+}
