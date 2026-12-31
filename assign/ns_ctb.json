@@ -1,7 +1,7 @@
 {
   "set": "ctb",
   "setting": "beta 1.0 in place of 1.5 for pi_1's 5 alone (mean, EMA): Jericho without the game's score, no silence rule (f = recp)",
-  "what": "Set ctb (12/31 19:02 KST). Same protocol as sets ct / cte: 10 episodes x 50 steps, every run of a game starts from the ONE saved first episode of assign/ct_first, seeds as in ct. cb1 = cp1 of set ct with --beta 1 (nothing else changed), cb1e = cp1e with --beta 1. Why: in episode 2 every arm has read the same single earlier attempt (the shared first episode), and the proposed rule (argmax log p + 1.5 r = 1.5 log q - 0.5 log p) scored 24.9 over 14 Zork1 runs (cp1 and cp1e, seeds 1-7) against 33.4 over 7 runs of the self-teacher baseline cpsc0 (argmax log q = beta 1): with one attempt the two differ by beta (and by how the one block is laid out). With beta 1 and the plain mean the rule is argmax of the mean of log q_j (pi_1 cancels). Reference rows, seed 1, episodes 2-10: cp1 25.4 / 10.2, cp1e 31.7 / 9.0, cpsc0 35.0 / 9.1 (Zork1 / Library). One seed first (seed 1 = seed_add 0): r4090 runs the four runs (cb1, cb1e on Zork1 and Library).",
+  "what": "Set ctb (12/31 19:02 KST). Same protocol as sets ct / cte: 10 episodes x 50 steps, every run of a game starts from the ONE saved first episode of assign/ct_first, seeds as in ct. cb1 = cp1 of set ct with --beta 1 (nothing else changed), cb1e = cp1e with --beta 1. Why: in episode 2 every arm has read the same single earlier attempt (the shared first episode), and the proposed rule (argmax log p + 1.5 r = 1.5 log q - 0.5 log p) scored 24.9 over 14 Zork1 runs (cp1 and cp1e, seeds 1-7) against 33.4 over 7 runs of the self-teacher baseline cpsc0 (argmax log q = beta 1): with one attempt the two differ by beta (and by how the one block is laid out). With beta 1 and the plain mean the rule is argmax of the mean of log q_j (pi_1 cancels). Reference rows, seed 1, episodes 2-10: cp1 25.4 / 10.2, cp1e 31.7 / 9.0, cpsc0 35.0 / 9.1 (Zork1 / Library). One seed first (seed 1 = seed_add 0): r4090 runs the four runs (cb1, cb1e on Zork1 and Library). Added 12/31 21:39 KST: on run 0 (seed 1, r4090) beta 1.0 gave, over episodes 2-10, Zork1 32.3 (mean) / 29.0 (EMA) and Library 10.3 / 12.6, against 25.4 / 31.7 and 10.2 / 9.0 with beta 1.5 (the self-teacher baseline: 35.0 and 9.1). One seed moves the mean by 3-5 points, so s5090 repeats cb1 and cb1e on seeds 2 and 3 in both games (8 runs, after the runs of set ctbs). References on the same seeds: cp1, cp1e, cpsc0 of sets ct / ct50 (s5090).",
   "episodes": 10,
   "max_steps": 50,
   "carry_n": 1,
@@ -41,7 +41,56 @@
   },
   "servers": {
     "s5090": {
-      "streams": []
+      "streams": [
+        {
+          "arm": "cb1",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb1",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb1",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb1",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        }
+      ]
     },
     "a3090": {
       "streams": []
