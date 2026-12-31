@@ -193,6 +193,7 @@ current attempt has got at least that many of them.  One event under two wording
 JR_END=1: the step that ended an earlier attempt (the environment's end signal, not the step limit) is written as one
 more fact of that attempt, by rule, in the form of the score facts: "<action> here gives game over."  No score is used.
 JR_DEBUG=1 prints one block. JR_POOL_MAX=n limits the proposer's block to n facts (nearest first, then latest episode). JR_STRICT=1 shows the valid-action list with the upstream JitRL wording (jr_pi1.py)."""
+import math
 import os
 import random
 import re
@@ -323,9 +324,35 @@ NOSIL = bool(os.environ.get('JR_NOSIL'))
 #   rule    no proposer call: up to PM actions by rule from the records - accepted at the current place in an earlier attempt,
 #           not done there yet in the current attempt, not among pi_1's proposals; the latest attempt first, in its order
 #   free    the self-teacher's own PM options as it proposes them (also an action its block does not name)
-# A saved episode carries counters['f_noprop'] / ['f_kafter'] / ['f_prop_rule'] / ['f_prop_free'].
+#   rec2    (12/31) no proposer call: by rule from the records (f_build.more_candidates) - at the current place, for each earlier
+#           attempt (the latest first) the FIRST action in its own order that changed something and is not done here yet (a move
+#           to a place already been at counts as done), at most JR_REC_HERE; and the first move of the shortest known way to the JR_REC_WAY nearest places the current attempt has not
+#           been at where an earlier attempt changed something.  Why: on the saved 50-episode runs the rule of 12/28 added
+#           actions of which 26% (zork1) / 11% (library) were possible at that moment, a known scoring action that was possible
+#           was already among pi_1's 5 at 95% / 83% of the steps, and most of the known points that were lost were lost because
+#           their place was not reached, while the first move of the way was among pi_1's 5 at 72% / 68% of the steps.
+#   adm     (12/31, the user asked for it; for this arm it lifts the 12/28 assumption that nothing of the game's list is used
+#           inside the method): every action of the game's list of possible actions at this step that pi_1 did not propose, in
+#           the game's order, at most JR_ADM_MAX.  With more than 9 candidates the label can no longer be a number (one token):
+#           JR_LABEL=A is required.
+# rec2 / adm add nothing in an attempt without records (the first), as every other JR_PROP.
+# A saved episode carries counters['f_noprop'] / ['f_kafter'] / ['f_prop_rule'] / ['f_prop_free'] / ['f_prop_rec2'] / ['f_prop_adm'];
+# a step's `injected_from` names the source of each added candidate ('here' / 'way' / 'adm').
 PROP = os.environ.get('JR_PROP', '')
-assert PROP in ('', '0', 'rule', 'free'), PROP
+assert PROP in ('', '0', 'rule', 'free', 'rec2', 'adm'), PROP
+REC_HERE = int(os.environ.get('JR_REC_HERE', '2'))
+REC_WAY = int(os.environ.get('JR_REC_WAY', '2'))
+ADM_MAX = int(os.environ.get('JR_ADM_MAX', '15'))
+# JR_LABEL=A (12/31): the scoring request labels the candidates with the letters A, B, C, ... in place of 1, 2, 3, ... and asks
+# for "the candidate letter only", for pi_1 and every self-teacher alike (so r = log q - log p stays the effect of f).  A
+# number above 9 is two tokens for this tokenizer and the label is read from ONE token; the server returns the 20 most likely
+# tokens, so at most 20 candidates.  Everything else of the label scoring is unchanged (floor for a label outside the 20,
+# renormalized over the candidates).
+LABEL = os.environ.get('JR_LABEL', '')
+assert LABEL in ('', 'A'), LABEL
+LETTERS = 'ABCDEFGHIJKLMNOPQRST'
+assert PROP != 'adm' or LABEL == 'A', 'JR_PROP=adm needs JR_LABEL=A (more than 9 candidates)'
+assert PROP != 'rec2' or LABEL or REC_HERE + REC_WAY <= 4, 'more than 9 candidates need JR_LABEL=A'
 NOPROP = PROP == '0'
 KAFTER = int(os.environ.get('JR_KAFTER') or 0)
 # JR_CENT=1 (12/27): the silence rule as odds (f_build.silence_odds).  Among the candidates block j does not name (U_j) the
@@ -418,7 +445,14 @@ if NOPROP:
           + (f"; pi_1 proposes {KAFTER} from the second attempt on" if KAFTER else ''), flush=True)
 elif PROP:
     print({'rule': "JR_PROP=rule: after pi_1's proposals, up to 2 actions by rule from the records (accepted here before, not done here yet); no proposer call",
-           'free': "JR_PROP=free: the self-teacher's own 2 options are added as proposed, also when its block does not name them"}[PROP], flush=True)
+           'free': "JR_PROP=free: the self-teacher's own 2 options are added as proposed, also when its block does not name them",
+           'rec2': f"JR_PROP=rec2: after pi_1's proposals, by rule from the records: up to {REC_HERE} here (each earlier attempt's first action in its own order "
+                   f"that changed something and is not done here yet) and the first move of the way to the {REC_WAY} nearest places not been at where an "
+                   "earlier attempt changed something; no proposer call",
+           'adm': f"JR_PROP=adm: after pi_1's proposals, every action of the game's list of possible actions that pi_1 did not propose (at most {ADM_MAX}); "
+                  "no proposer call"}[PROP], flush=True)
+if LABEL:
+    print(f'JR_LABEL=A: the scoring request labels the candidates with letters ({LETTERS[0]}..{LETTERS[-1]}, at most {len(LETTERS)} candidates)', flush=True)
 assert not CENT or (FKIND and not STALL and not NOMEM and not RENV and not NOSIL and not WUNI), 'JR_CENT is for JR_F, one self-teacher per attempt, with the silence rule'
 if CENT:
     print('JR_CENT: silence as odds - r_j[a] = log q_j(a) - log p(a) - c_j for a candidate block j names, c_j = the log ratio of the mass of the candidates it does not name; 0 for those', flush=True)
@@ -436,6 +470,9 @@ if STCAT:
 sys.argv = ['run_text.py', '--bench', 'jericho', '--task_ids', ids, '--port', port, '--out', out, *BASE, *extra]
 import run_text  # noqa: E402
 from agent_skill import centered  # noqa: E402
+from experiments.alfworld_ace_sd.agent import LABEL_FLOOR_MARGIN, SCORING_TAIL, TOP_LOGPROBS  # noqa: E402
+LETTER_TAIL = SCORING_TAIL.replace('candidate number', 'candidate letter')
+assert LETTER_TAIL != SCORING_TAIL
 if WUNI:
     assert NOSCORE and FKIND and '--accum' in extra and extra[extra.index('--accum') + 1] == 'score_w', 'JR_WUNI is for JR_F with --accum score_w'
     import agent_text as _agt  # noqa: E402
@@ -900,6 +937,26 @@ class RelAgent(TextSkillAgent):
         if not self.fall:
             return candidates, raw
         here = self._info.get('state_key')
+        if PROP in ('rec2', 'adm'):     # no proposer call (12/31)
+            self.counters[f'f_prop_{PROP}'] = 1
+            if PROP == 'rec2':
+                routes = routes_from(self.skeletons, here)
+                got = fb.more_candidates(self.frecs, here, self.executed, self.visited, routes, lambda place: first_moves(routes, place),
+                                         [norm(c) for c in candidates], REC_HERE, REC_WAY, ROUTE_MAX,
+                                         same=lambda key: set(getattr(routes, 'same', {}).get(key, ())) | {key})
+            else:
+                taken, got = {norm(c) for c in candidates}, []
+                for a in self._info.get('valid') or []:
+                    if len(got) < ADM_MAX and norm(a) not in taken:
+                        taken.add(norm(a))
+                        got.append((a, 'adm'))
+            added = [a for a, _ in got]
+            assert len(candidates) + len(added) <= (len(LETTERS) if LABEL else 9), 'more candidates than one-token labels'
+            self._injected = self._injected + added
+            self._rt_log = dict(self._rt_log, injected_from=[src for _, src in got])
+            self.counters['n_injected'] += len(added)
+            self.counters['n_injected_way'] = self.counters.get('n_injected_way', 0) + sum(src == 'way' for _, src in got)
+            return candidates + added, raw
         v = self.f_view(self.fall, here, routes_from(self.skeletons, here), PD, max_lines=POOL_MAX)
         if PROP == 'rule':      # no proposer call: the latest accepted records of the current place that this attempt has not done here
             self.counters['f_prop_rule'] = 1
@@ -1302,7 +1359,37 @@ class RelAgent(TextSkillAgent):
                 on = [norm(c) in vn for c in candidates]
                 candidates = [c + ('  [listed]' if o else '  [not listed]') for c, o in zip(candidates, on)]
                 self._vlist_on = on
+        if LABEL:       # JR_LABEL=A: the same request with letters as the labels
+            assert self.scoring == 'label' and not skill_texts and len(candidates) <= len(LETTERS), len(candidates)
+            tail = LETTER_TAIL.format(candidates='\n'.join(f'{x}. {a}' for x, a in zip(LETTERS, candidates)), labels=', '.join(LETTERS[:len(candidates)]))
+            return self._letter_logprobs(sys_prompt, context + (block or '') + tail, len(candidates))
         return super().score(sys_prompt, context, candidates, skill_texts=skill_texts, block=block)
+
+    def _letter_logprobs(self, sys_prompt, prompt, n):
+        """JR_LABEL=A: _label_logprobs with the letters as the one-token labels; the rest is the same."""
+        res = chat_completion_with_retries(
+            model=self.args.llm_model, sys_prompt=sys_prompt, prompt=prompt, max_tokens=1,
+            temperature=0.0, top_logprobs=TOP_LOGPROBS, base_url=self.args.llm_base_url, enable_thinking=False)
+        try:
+            top = res.choices[0].logprobs.content[0].top_logprobs
+        except (AttributeError, IndexError, TypeError):
+            raise RuntimeError('Label scoring returned no logprobs')
+        found = {}
+        for cand in top:
+            tok = cand.token.strip()
+            if len(tok) == 1 and tok in LETTERS[:n]:
+                found.setdefault(tok, cand.logprob)
+        if not found:
+            self.counters['n_scoring_failures'] += 1
+            raise RuntimeError(f'No candidate label in top-{TOP_LOGPROBS} logprobs')
+        floor = min(c.logprob for c in top) - LABEL_FLOOR_MARGIN
+        raw = []
+        for x in LETTERS[:n]:
+            if x not in found:
+                self.counters['n_label_floor'] += 1
+            raw.append(found.get(x, floor))
+        z = math.log(sum(math.exp(v) for v in raw))
+        return [v - z for v in raw]
 
     def propose(self, sys_prompt, user_prompt, valid, goal):
         candidates, raw = super().propose(sys_prompt, user_prompt, valid, goal)

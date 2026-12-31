@@ -717,6 +717,50 @@ def draw_orders(js, m, rng):
     return out
 
 
+def more_candidates(recs_by_trial, here, done, visited, routes, first_moves, taken, n_here, n_way, route_max, same=lambda key: {key}):
+    """Candidates by rule from the records, added after pi_1's proposals (jr_rel.py JR_PROP=rec2, 12/31).  No call, no
+    score, nothing from the game's list of possible actions; f and the scoring are untouched.
+    here   for each earlier attempt, the latest first: the FIRST action in that attempt's own order at the current place
+           that changed something (what you see, what you carry, or the place) and that the current attempt has not done
+           here yet.  That one action only: what the attempt did later at the place may have needed it first (the rule
+           of 12/28, JR_PROP=rule, took the latest attempt's accepted records in a row: on the saved 50-episode runs 26%
+           (zork1) / 11% (library) of what it added was possible at that moment).  A move to a place the current
+           attempt has already been at counts as done (the same move under another wording is the usual case).  An
+           attempt whose next action is already a candidate - for a move: under any recorded wording, same(action) -
+           adds nothing.  At most n_here.
+    way    for the n_way nearest places the current attempt has not been at (a known way of at most route_max moves),
+           where an earlier attempt did something that changed what you see or carry: the first move of the shortest
+           known way, unless a wording of that move is already a candidate.  These are the places the first list of a
+           block shows from elsewhere (view(): far()).
+    recs_by_trial {j: records_of()};  done = {(place, action)} of the current attempt;  routes = {place: [moves]} from
+    `here`;  first_moves(place) = the wordings of the first move of that way;  taken = the candidates so far (norm);
+    same(action) = the recorded wordings of that move from `here` (jr_rel.py JR_ALIAS; default: the action itself).
+    -> [(action, 'here' | 'way')], in that order, none of them in `taken`."""
+    taken, out, seen = set(taken), [], set()
+    for j in sorted(recs_by_trial, reverse=True):
+        nxt = next((r for r in recs_by_trial[j] if r['place'] == here and r['changed'] and (here, r['key']) not in done
+                    and not (r['moved'] and r['to'] in visited)), None)
+        if nxt is None or nxt['key'] in seen:
+            continue
+        seen.add(nxt['key'])
+        if not ((same(nxt['key']) if nxt['moved'] else set()) | {nxt['key']}) & taken and sum(1 for _, src in out if src == 'here') < n_here:
+            taken.add(nxt['key'])
+            out.append((nxt['action'], 'here'))
+    far = {}
+    for recs in recs_by_trial.values():
+        for r in recs:
+            p = r['place']
+            if p != here and p not in visited and r['changed'] and not r['moved'] and (p, r['key']) not in done:
+                w = routes.get(p)
+                if w and len(w) <= route_max:
+                    far[p] = len(w)
+    for p in sorted(far, key=lambda p: (far[p], p))[:n_way]:
+        if not first_moves(p) & taken:
+            taken.add(norm(routes[p][0]))
+            out.append((routes[p][0], 'way'))
+    return out
+
+
 def check(v, done, here):
     """The invariants of specification_inject_logratio.md appendix D that apply to a block (4-6)."""
     todo, did, no = ([(r['place'], r['key']) for _, r in rs] for rs in v['lists'])

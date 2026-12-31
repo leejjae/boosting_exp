@@ -78,6 +78,12 @@ What is checked, for every block kind and at every place of every made-up attemp
      one line "the environment named it here (the words around the mention); no action ... was about it"; a thing an
      action names gets that record; the text of another place does not count; the same action at another place and
      the count of the same first word are as item 20; "in your earlier attempts" when the records are of several.
+ 24  more_candidates() (jr_rel.py JR_PROP=rec2): no added action is one pi_1 proposed or added twice; the actions added
+     at the current place are, the latest attempt first, each attempt's first action in its own order that changed
+     something and is not done here yet (a move to a place already been at counts as done; a move that is a candidate
+     under another recorded wording is not added; at most n_here); the moves are the first moves of the shortest way to the
+     n_way nearest places not been at where an attempt changed something without moving (a way of at most route_max
+     moves), unless that move is already a candidate; here first, then the ways.
  19  aligned_many (the one self-teacher that reads every attempt, a kind of WITH_CAND): under a candidate exactly the
      record lines the attempts' own self-teachers read, oldest first; the "not done" line once, and only when no
      attempt has a record of the candidate there and the current attempt has not done it; with a small budget the
@@ -178,8 +184,61 @@ def odds_cases(rng, cases=400):                                                 
     return cases
 
 
+def rule_cases(rng, cases=300):                                                                                        # 24
+    """more_candidates() (jr_rel.py JR_PROP=rec2): the candidates added by rule from the records."""
+    n_here = n_way = 0
+    for _ in range(cases):
+        k = rng.randint(1, 6)
+        recs = {j: fb.records_of(attempt(rng, rng.randint(3, 30)), rng.random() < 0.5, trial=j) for j in range(1, k + 1)}
+        cur = attempt(rng, rng.randint(0, 12))
+        here = cur[-1]['state_key'] if cur and rng.random() < 0.7 else rng.choice(PLACES)
+        done = {(s['state_key'], norm(s['action'])) for s in cur}
+        visited = {s['state_key'] for s in cur} | {here}
+        routes = routes_from(here)
+        first = lambda place: {norm(routes[place][0])} if routes.get(place) else set()  # noqa: E731
+        taken = [norm(a) for a in rng.sample(IN_PLACE + ['down', 'up', 'east', 'north', 'dance'], 5)]
+        nh, nw, rmax = rng.randint(0, 3), rng.randint(0, 3), rng.randint(1, 3)
+        alias = {'down': {'down', 'go down'}, 'east': {'east', 'go east'}} if rng.random() < 0.5 else {}
+        if alias and rng.random() < 0.5:
+            taken[0] = 'go down'
+        same = lambda key: alias.get(key, {key})  # noqa: E731
+        got = fb.more_candidates(recs, here, done, visited, routes, first, taken, nh, nw, rmax, same=same)
+        keys = [norm(a) for a, _ in got]
+        assert len(set(keys)) == len(keys) and not set(keys) & set(taken), 'an added candidate twice, or one pi_1 proposed'
+        assert [src for _, src in got] == sorted((src for _, src in got), key=('here', 'way').index), 'here first, then the ways'
+        nxt = {}        # attempt -> its first action here, in its own order, that changed something and is not done here yet
+        for j, rs in recs.items():
+            for r in rs:
+                if r['place'] == here and r['changed'] and (here, r['key']) not in done and not (r['moved'] and r['to'] in visited):
+                    nxt[j] = (r['key'], r['moved'])
+                    break
+        want = []
+        for j in sorted(nxt, reverse=True):
+            if nxt[j] not in want:
+                want.append(nxt[j])
+        want = [a for a, mv in want if a not in taken and not (mv and same(a) & set(taken))][:nh]
+        assert [norm(a) for a, src in got if src == 'here'] == want, (got, want)
+        far = {}
+        for rs in recs.values():
+            for r in rs:
+                p = r['place']
+                if p != here and p not in visited and r['changed'] and not r['moved'] and routes.get(p) and len(routes[p]) <= rmax:
+                    far[p] = len(routes[p])
+        moves, had = [], set(taken) | set(want)
+        for p in sorted(far, key=lambda p: (far[p], p))[:nw]:
+            if norm(routes[p][0]) not in had:
+                had.add(norm(routes[p][0]))
+                moves.append(norm(routes[p][0]))
+        assert [norm(a) for a, src in got if src == 'way'] == moves, (got, moves)
+        assert all(norm(a) in {norm(x) for (q, x) in MOVES if q == here} for a, src in got if src == 'way'), 'a way starts with a move from here'
+        n_here, n_way = n_here + len(want), n_way + len(moves)
+    assert n_here > 100 and n_way > 30, (n_here, n_way)
+    return n_here, n_way
+
+
 def main(seed=0, cases=120):
     rng = random.Random(seed)
+    print('ok: %d actions added here and %d first moves of a way by more_candidates (JR_PROP=rec2)' % rule_cases(random.Random(seed + 1)))
     n_orders = 0
     n_views = n_marks = n_left_out = n_many = n_front = n_ref = n_pts = n_al = n_reset = n_bundle = n_plain = n_recp = n_prop = n_same = n_never = n_cmany = n_evid = n_shown = n_beyond = n_to = n_left = n_at = n_none = 0
     for case in range(cases):

@@ -1,0 +1,169 @@
+{
+  "set": "cte",
+  "setting": "Candidates = pi_1's 5 + alpha (the records, or the game's list), EMA versions and label control: Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Set cte (12/31 15:53 KST), the second part of the 'candidate + alpha' test of set ct (cr1 / crS / ca1 / caS; the user, 12/31: alpha = the records, or every admissible action with its probability; not the self-teacher). Same protocol as set ct: 10 episodes x 50 steps, every run of a game starts from the ONE saved first episode of assign/ct_first, seeds as in ct. cr1e / ca1e = cr1 / ca1 with the EMA (lambda 0.5) in place of the plain mean (reference: cp1e of set ct, same seeds). cl1 = cp1 with the letter labels of ca1 in place of the numbers: ca1 - cl1 is the effect of the added candidates alone, cl1 - cp1 the effect of the labels. r4090: cr1e, ca1e on Zork1 seeds 1, 2, 3. a3090 (after JitRL e50h): cr1e, ca1e on Library seeds 1, 2, 3 and cl1 on both games, seeds 1, 2, 3.",
+  "episodes": 10,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cr1e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=rec2",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "cr1 with the EMA (lambda 0.5) in place of the plain mean"
+    },
+    "ca1e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=adm JR_LABEL=A",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "ca1 with the EMA (lambda 0.5) in place of the plain mean"
+    },
+    "cl1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_LABEL=A",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "label control of ca1: cp1 (pi_1's 5 alone, mean) with the letter labels of ca1 in place of the numbers, so that ca1 - cl1 is the effect of the added candidates alone"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": [
+        {
+          "arm": "cr1e",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cr1e",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cr1e",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "ca1e",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "ca1e",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "ca1e",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cl1",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cl1",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cl1",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cl1",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cl1",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cl1",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "cr1e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cr1e",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cr1e",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "ca1e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "ca1e",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "ca1e",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}
