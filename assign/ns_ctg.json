@@ -69,6 +69,12 @@
           "stream": 2,
           "game": "library",
           "port": 8000
+        },
+        {
+          "arm": "cpscg",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
         }
       ]
     },
