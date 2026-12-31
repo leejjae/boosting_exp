@@ -336,10 +336,14 @@ NOSIL = bool(os.environ.get('JR_NOSIL'))
 #           the game's order, at most JR_ADM_MAX.  With more than 9 candidates the label can no longer be a number (one token):
 #           JR_LABEL=A is required.
 # rec2 / adm add nothing in an attempt without records (the first), as every other JR_PROP.
+# JR_PROP=rec3 (12/31, after the first rec2 runs): rec2 with three more conditions (f_build.more_candidates, stayed=...): a 'here'
+# action must have changed something the LAST time it was executed at this place; a first move of a way is not added again once
+# the current attempt made it here and stayed at the place, and is added only in the order an earlier attempt made it here (what
+# that attempt did here before the move is done).  rec2 itself is unchanged.  Counter: counters['f_prop_rec3'].
 # A saved episode carries counters['f_noprop'] / ['f_kafter'] / ['f_prop_rule'] / ['f_prop_free'] / ['f_prop_rec2'] / ['f_prop_adm'];
 # a step's `injected_from` names the source of each added candidate ('here' / 'way' / 'adm').
 PROP = os.environ.get('JR_PROP', '')
-assert PROP in ('', '0', 'rule', 'free', 'rec2', 'adm'), PROP
+assert PROP in ('', '0', 'rule', 'free', 'rec2', 'rec3', 'adm'), PROP
 REC_HERE = int(os.environ.get('JR_REC_HERE', '2'))
 REC_WAY = int(os.environ.get('JR_REC_WAY', '2'))
 ADM_MAX = int(os.environ.get('JR_ADM_MAX', '15'))
@@ -352,7 +356,7 @@ LABEL = os.environ.get('JR_LABEL', '')
 assert LABEL in ('', 'A'), LABEL
 LETTERS = 'ABCDEFGHIJKLMNOPQRST'
 assert PROP != 'adm' or LABEL == 'A', 'JR_PROP=adm needs JR_LABEL=A (more than 9 candidates)'
-assert PROP != 'rec2' or LABEL or REC_HERE + REC_WAY <= 4, 'more than 9 candidates need JR_LABEL=A'
+assert PROP not in ('rec2', 'rec3') or LABEL or REC_HERE + REC_WAY <= 4, 'more than 9 candidates need JR_LABEL=A'
 NOPROP = PROP == '0'
 KAFTER = int(os.environ.get('JR_KAFTER') or 0)
 # JR_CENT=1 (12/27): the silence rule as odds (f_build.silence_odds).  Among the candidates block j does not name (U_j) the
@@ -449,6 +453,9 @@ elif PROP:
            'rec2': f"JR_PROP=rec2: after pi_1's proposals, by rule from the records: up to {REC_HERE} here (each earlier attempt's first action in its own order "
                    f"that changed something and is not done here yet) and the first move of the way to the {REC_WAY} nearest places not been at where an "
                    "earlier attempt changed something; no proposer call",
+           'rec3': f"JR_PROP=rec3: the rule of rec2 (up to {REC_HERE} here, the first move of up to {REC_WAY} ways) with three more conditions: a 'here' "
+                   "action changed something the last time it was executed at this place; a first move already made here without leaving the place is "
+                   "not added again; a first move is added only once what an earlier attempt did here before that move is done; no proposer call",
            'adm': f"JR_PROP=adm: after pi_1's proposals, every action of the game's list of possible actions that pi_1 did not propose (at most {ADM_MAX}); "
                   "no proposer call"}[PROP], flush=True)
 if LABEL:
@@ -937,13 +944,14 @@ class RelAgent(TextSkillAgent):
         if not self.fall:
             return candidates, raw
         here = self._info.get('state_key')
-        if PROP in ('rec2', 'adm'):     # no proposer call (12/31)
+        if PROP in ('rec2', 'rec3', 'adm'):     # no proposer call (12/31)
             self.counters[f'f_prop_{PROP}'] = 1
-            if PROP == 'rec2':
+            if PROP in ('rec2', 'rec3'):
                 routes = routes_from(self.skeletons, here)
                 got = fb.more_candidates(self.frecs, here, self.executed, self.visited, routes, lambda place: first_moves(routes, place),
                                          [norm(c) for c in candidates], REC_HERE, REC_WAY, ROUTE_MAX,
-                                         same=lambda key: set(getattr(routes, 'same', {}).get(key, ())) | {key})
+                                         same=lambda key: set(getattr(routes, 'same', {}).get(key, ())) | {key},
+                                         stayed=self.inplace if PROP == 'rec3' else None)
             else:
                 taken, got = {norm(c) for c in candidates}, []
                 for a in self._info.get('valid') or []:

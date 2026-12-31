@@ -1,7 +1,7 @@
 {
   "set": "cte",
   "setting": "Candidates = pi_1's 5 + alpha (the records, or the game's list), EMA versions and label control: Jericho without the game's score, no silence rule (f = recp)",
-  "what": "Set cte (12/31 15:53 KST), the second part of the 'candidate + alpha' test of set ct (cr1 / crS / ca1 / caS; the user, 12/31: alpha = the records, or every admissible action with its probability; not the self-teacher). Same protocol as set ct: 10 episodes x 50 steps, every run of a game starts from the ONE saved first episode of assign/ct_first, seeds as in ct. cr1e / ca1e = cr1 / ca1 with the EMA (lambda 0.5) in place of the plain mean (reference: cp1e of set ct, same seeds). cl1 = cp1 with the letter labels of ca1 in place of the numbers: ca1 - cl1 is the effect of the added candidates alone, cl1 - cp1 the effect of the labels. r4090: cr1e, ca1e on Zork1 seeds 1, 2, 3. a3090 (after JitRL e50h): cr1e, ca1e on Library seeds 1, 2, 3 and cl1 on both games, seeds 1, 2, 3. 12/31 16:16: the user: \"seed 여러개 하지 말고 0 하나만 해봐\" - one seed only (seed 1 = seed_add 0). r4090: cr1e, ca1e on Zork1 and cl1 on both games; a3090 (after JitRL e50h): cr1e, ca1e on Library. 12/31 17:13: cr1e, ca1e on Library moved from a3090 (busy with JitRL e50h until about 19h) to r4090, whose four runs end first.",
+  "what": "Set cte (12/31 15:53 KST), the second part of the 'candidate + alpha' test of set ct (cr1 / crS / ca1 / caS; the user, 12/31: alpha = the records, or every admissible action with its probability; not the self-teacher). Same protocol as set ct: 10 episodes x 50 steps, every run of a game starts from the ONE saved first episode of assign/ct_first, seeds as in ct. cr1e / ca1e = cr1 / ca1 with the EMA (lambda 0.5) in place of the plain mean (reference: cp1e of set ct, same seeds). cl1 = cp1 with the letter labels of ca1 in place of the numbers: ca1 - cl1 is the effect of the added candidates alone, cl1 - cp1 the effect of the labels. r4090: cr1e, ca1e on Zork1 seeds 1, 2, 3. a3090 (after JitRL e50h): cr1e, ca1e on Library seeds 1, 2, 3 and cl1 on both games, seeds 1, 2, 3. 12/31 16:16: the user: \"seed 여러개 하지 말고 0 하나만 해봐\" - one seed only (seed 1 = seed_add 0). r4090: cr1e, ca1e on Zork1 and cl1 on both games; a3090 (after JitRL e50h): cr1e, ca1e on Library. 12/31 17:13: cr1e, ca1e on Library moved from a3090 (busy with JitRL e50h until about 19h) to r4090, whose four runs end first. 12/31 18:20: first result of the one-seed runs (episodes 2-10, Zork1 / Library): cp1 25.4 / 10.2, cr1 30.2 / 7.6, ca1 27.7 / 7.8; their self-teacher twins cpsc0 35.0 / 9.1, crS 33.7 / 10.4, caS 32.3 / 11.3 - no alpha above its twin. The executed additions of cr1 showed two gaps of the record rule (a first move of a way added before what the earlier attempt did first at the place, and added again after it had failed: 19 of 24 executed first moves led nowhere in Zork1; 'here' actions refused once an episode in Library). Third form of the rule, JR_PROP=rec3, same seed: cq1 (mean) on s5090, cqS (its self-teacher twin) and cq1h (cq1 without the way part) on a3090, cq1e (EMA) on r4090.",
   "episodes": 10,
   "max_steps": 50,
   "carry_n": 1,
@@ -43,14 +43,76 @@
       "variant": "relp2",
       "extra": "--accum score_w",
       "what": "label control of ca1: cp1 (pi_1's 5 alone, mean) with the letter labels of ca1 in place of the numbers, so that ca1 - cl1 is the effect of the added candidates alone"
+    },
+    "cq1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=rec3",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "cr1 of set ct with the record rule in its third form (JR_PROP=rec3): rec2 with three more conditions - a 'here' action changed something the last time it was executed at this place; a first move of a way already made here without leaving the place is not added again; a first move is added only once what an earlier attempt did here before that move is done. Mean over the self-teachers, beta 1.5"
+    },
+    "cqS": {
+      "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1 JR_PROP=rec3",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline (concatenation + FIFO) of cq1: one reader of all attempts, argmax log q, the same candidates (rec3)"
+    },
+    "cq1e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=rec3",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "cq1 with the EMA (lambda 0.5) in place of the plain mean"
+    },
+    "cq1h": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=rec3 JR_REC_WAY=0",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "cq1 without the first moves of a way (JR_REC_WAY=0): only the 'here' part of the record rule"
     }
   },
   "servers": {
     "s5090": {
-      "streams": []
+      "streams": [
+        {
+          "arm": "cq1",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cq1",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        }
+      ]
     },
     "a3090": {
-      "streams": []
+      "streams": [
+        {
+          "arm": "cqS",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cqS",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cq1h",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cq1h",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        }
+      ]
     },
     "r4090": {
       "streams": [
@@ -86,6 +148,18 @@
         },
         {
           "arm": "ca1e",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cq1e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cq1e",
           "stream": 1,
           "game": "library",
           "port": 8000

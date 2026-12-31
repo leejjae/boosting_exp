@@ -185,8 +185,8 @@ def odds_cases(rng, cases=400):                                                 
 
 
 def rule_cases(rng, cases=300):                                                                                        # 24
-    """more_candidates() (jr_rel.py JR_PROP=rec2): the candidates added by rule from the records."""
-    n_here = n_way = 0
+    """more_candidates() (jr_rel.py JR_PROP=rec2, and with stayed=... JR_PROP=rec3): the candidates added by rule from the records."""
+    n_here = n_way = n3_here = n3_way = n3_diff = 0
     for _ in range(cases):
         k = rng.randint(1, 6)
         recs = {j: fb.records_of(attempt(rng, rng.randint(3, 30)), rng.random() < 0.5, trial=j) for j in range(1, k + 1)}
@@ -232,13 +232,55 @@ def rule_cases(rng, cases=300):                                                 
         assert [norm(a) for a, src in got if src == 'way'] == moves, (got, moves)
         assert all(norm(a) in {norm(x) for (q, x) in MOVES if q == here} for a, src in got if src == 'way'), 'a way starts with a move from here'
         n_here, n_way = n_here + len(want), n_way + len(moves)
+        # JR_PROP=rec3: the same call with the (place, action) pairs after which the current attempt stayed at the place
+        stayed = {(s['state_key'], norm(s['action'])) for i, s in enumerate(cur) if i + 1 == len(cur) or cur[i + 1]['state_key'] == s['state_key']}
+        got3 = fb.more_candidates(recs, here, done, visited, routes, first, taken, nh, nw, rmax, same=same, stayed=stayed)
+        keys3 = [norm(a) for a, _ in got3]
+        assert len(set(keys3)) == len(keys3) and not set(keys3) & set(taken), 'rec3: an added candidate twice, or one pi_1 proposed'
+        assert [src for _, src in got3] == sorted((src for _, src in got3), key=('here', 'way').index), 'rec3: here first, then the ways'
+        assert sum(src == 'here' for _, src in got3) <= nh and sum(src == 'way' for _, src in got3) <= nw, 'rec3: more than asked for'
+        last = {}       # action -> did its latest execution at this place, over the earlier attempts, change something
+        for j in sorted(recs):
+            for r in recs[j]:
+                if r['place'] == here:
+                    last[r['key']] = r['changed']
+
+        def in_order(ks):       # written a second way: the records of one attempt at this place, cut at the move
+            found = False
+            for rs in recs.values():
+                at = [r for r in rs if r['place'] == here]
+                for i, r in enumerate(at):
+                    if r['moved'] and r['key'] in ks:
+                        found = True
+                        if all((here, q['key']) in done for q in at[:i] if q['changed'] and not q['moved']):
+                            return True
+            return not found
+        for a, src in got3:
+            ka = norm(a)
+            if src == 'here':
+                assert last[ka] and (here, ka) not in done, 'rec3: a here action whose latest execution here changed nothing, or one done here'
+            else:
+                ks = same(ka) | {ka}
+                assert not any((here, x) in stayed for x in ks), 'rec3: a first move already made here without leaving the place'
+                assert fb.move_in_order(recs, here, ks, done) and in_order(ks), 'rec3: a first move before what an earlier attempt did here first'
+                assert ka in {norm(x) for (q, x) in MOVES if q == here}, 'rec3: a way starts with a move from here'
+        for q, x in MOVES:
+            if q == here:
+                ks = same(norm(x)) | {norm(x)}
+                assert fb.move_in_order(recs, here, ks, done) == in_order(ks), 'move_in_order against its second form'
+        if not any(not c for c in last.values()) and not stayed:      # nothing failed here before, nothing stayed: the here part is rec2's
+            assert [norm(a) for a, src in got3 if src == 'here'] == want, (got3, want)
+        n3_here, n3_way = n3_here + sum(src == 'here' for _, src in got3), n3_way + sum(src == 'way' for _, src in got3)
+        n3_diff += keys3 != keys
     assert n_here > 100 and n_way > 30, (n_here, n_way)
-    return n_here, n_way
+    assert n3_here > 50 and n3_way > 10 and n3_diff > 20, (n3_here, n3_way, n3_diff)
+    return n_here, n_way, n3_here, n3_way, n3_diff
 
 
 def main(seed=0, cases=120):
     rng = random.Random(seed)
-    print('ok: %d actions added here and %d first moves of a way by more_candidates (JR_PROP=rec2)' % rule_cases(random.Random(seed + 1)))
+    print('ok: %d actions added here and %d first moves of a way by more_candidates (JR_PROP=rec2); with the conditions of JR_PROP=rec3 '
+          '%d and %d (%d cases differ)' % rule_cases(random.Random(seed + 1)))
     n_orders = 0
     n_views = n_marks = n_left_out = n_many = n_front = n_ref = n_pts = n_al = n_reset = n_bundle = n_plain = n_recp = n_prop = n_same = n_never = n_cmany = n_evid = n_shown = n_beyond = n_to = n_left = n_at = n_none = 0
     for case in range(cases):

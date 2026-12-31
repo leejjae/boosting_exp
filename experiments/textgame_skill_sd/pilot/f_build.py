@@ -717,7 +717,8 @@ def draw_orders(js, m, rng):
     return out
 
 
-def more_candidates(recs_by_trial, here, done, visited, routes, first_moves, taken, n_here, n_way, route_max, same=lambda key: {key}):
+def more_candidates(recs_by_trial, here, done, visited, routes, first_moves, taken, n_here, n_way, route_max, same=lambda key: {key},
+                    stayed=None):
     """Candidates by rule from the records, added after pi_1's proposals (jr_rel.py JR_PROP=rec2, 12/31).  No call, no
     score, nothing from the game's list of possible actions; f and the scoring are untouched.
     here   for each earlier attempt, the latest first: the FIRST action in that attempt's own order at the current place
@@ -735,11 +736,30 @@ def more_candidates(recs_by_trial, here, done, visited, routes, first_moves, tak
     recs_by_trial {j: records_of()};  done = {(place, action)} of the current attempt;  routes = {place: [moves]} from
     `here`;  first_moves(place) = the wordings of the first move of that way;  taken = the candidates so far (norm);
     same(action) = the recorded wordings of that move from `here` (jr_rel.py JR_ALIAS; default: the action itself).
+    stayed  None: the rule of JR_PROP=rec2, as it ran on 12/31.  A set (JR_PROP=rec3): the (place, action) pairs of the
+            current attempt after which the agent was still at that place; three more conditions then hold.  They come
+            from the executed additions of the first rec2 runs (zork1, 9 episodes: 24 added first moves executed, 5 of
+            them led anywhere - "climb through window" before the window was open once an episode, "up" 14 times in a
+            row in one episode; library: "give attendant key" added and refused once an episode):
+            here  an action is added only if its LATEST execution at this place, over the earlier attempts, changed
+                  something (the attempt's next action in its own order is looked for among those).
+            way   a first move the current attempt has already made here without leaving the place is not added again;
+                  and it is added only if some earlier attempt made that move here when every action it had done here
+                  before the move that changed what you see or carry is already done here in the current attempt (or
+                  if no record holds the move at this place).  The n_way first moves that pass are added (rec2 looks at
+                  the n_way nearest places only).
     -> [(action, 'here' | 'way')], in that order, none of them in `taken`."""
     taken, out, seen = set(taken), [], set()
+    fix = stayed is not None
+    last = {}
+    if fix:
+        for j in sorted(recs_by_trial):
+            for r in recs_by_trial[j]:
+                if r['place'] == here:
+                    last[r['key']] = r['changed']
     for j in sorted(recs_by_trial, reverse=True):
         nxt = next((r for r in recs_by_trial[j] if r['place'] == here and r['changed'] and (here, r['key']) not in done
-                    and not (r['moved'] and r['to'] in visited)), None)
+                    and not (r['moved'] and r['to'] in visited) and last.get(r['key'], True)), None)
         if nxt is None or nxt['key'] in seen:
             continue
         seen.add(nxt['key'])
@@ -754,11 +774,37 @@ def more_candidates(recs_by_trial, here, done, visited, routes, first_moves, tak
                 w = routes.get(p)
                 if w and len(w) <= route_max:
                     far[p] = len(w)
-    for p in sorted(far, key=lambda p: (far[p], p))[:n_way]:
-        if not first_moves(p) & taken:
-            taken.add(norm(routes[p][0]))
-            out.append((routes[p][0], 'way'))
+    order = sorted(far, key=lambda p: (far[p], p))
+    for p in (order if fix else order[:n_way]):
+        if first_moves(p) & taken:
+            continue
+        if fix:
+            keys = set(same(norm(routes[p][0]))) | {norm(routes[p][0])}
+            if sum(1 for _, src in out if src == 'way') >= n_way or any((here, k) in stayed for k in keys) \
+                    or not move_in_order(recs_by_trial, here, keys, done):
+                continue
+        taken.add(norm(routes[p][0]))
+        out.append((routes[p][0], 'way'))
     return out
+
+
+def move_in_order(recs_by_trial, here, keys, done):
+    """more_candidates(stayed=...): True if some earlier attempt made the move (any of its wordings, `keys`) at `here` when
+    every action it had done at `here` before that move that changed what you see or carry is in `done` (the current
+    attempt has done it here); True too if no record holds the move at `here`."""
+    found = False
+    for recs in recs_by_trial.values():
+        pending = False
+        for r in recs:
+            if r['place'] != here:
+                continue
+            if r['moved'] and r['key'] in keys:
+                found = True
+                if not pending:
+                    return True
+            elif r['changed'] and not r['moved'] and (here, r['key']) not in done:
+                pending = True
+    return not found
 
 
 def check(v, done, here):
