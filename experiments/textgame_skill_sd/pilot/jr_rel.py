@@ -336,6 +336,11 @@ NOSIL = bool(os.environ.get('JR_NOSIL'))
 #           the game's order, at most JR_ADM_MAX.  With more than 9 candidates the label can no longer be a number (one token):
 #           JR_LABEL=A is required.
 # rec2 / adm add nothing in an attempt without records (the first), as every other JR_PROP.
+# JR_PROP=self (12/31; a baseline, with JR_STALL=1 JR_STCAT=1 only): the self-teacher proposes the candidates ITSELF.  From the second
+# attempt on, the proposal request is pi_1's own request (same call, same parsing, same number of options) with the block of all attempts
+# (concatenation, oldest dropped first: the text the same self-teacher reads when it scores, here at most JR_SELF_CHARS characters, since a
+# proposal needs room for its 1500 output tokens) put before the task lines; pi_1's own proposals are not requested.  The action is still
+# argmax log q over those candidates.  A step carries `proposed_by: 'self'`; counter counters['f_prop_self'].
 # JR_PROP=rec3 (12/31, after the first rec2 runs): rec2 with three more conditions (f_build.more_candidates, stayed=...): a 'here'
 # action must have changed something the LAST time it was executed at this place; a first move of a way is not added again once
 # the current attempt made it here and stayed at the place, and is added only in the order an earlier attempt made it here (what
@@ -343,7 +348,7 @@ NOSIL = bool(os.environ.get('JR_NOSIL'))
 # A saved episode carries counters['f_noprop'] / ['f_kafter'] / ['f_prop_rule'] / ['f_prop_free'] / ['f_prop_rec2'] / ['f_prop_adm'];
 # a step's `injected_from` names the source of each added candidate ('here' / 'way' / 'adm').
 PROP = os.environ.get('JR_PROP', '')
-assert PROP in ('', '0', 'rule', 'free', 'rec2', 'rec3', 'adm'), PROP
+assert PROP in ('', '0', 'rule', 'free', 'rec2', 'rec3', 'adm', 'self'), PROP
 REC_HERE = int(os.environ.get('JR_REC_HERE', '2'))
 REC_WAY = int(os.environ.get('JR_REC_WAY', '2'))
 ADM_MAX = int(os.environ.get('JR_ADM_MAX', '15'))
@@ -358,6 +363,7 @@ LETTERS = 'ABCDEFGHIJKLMNOPQRST'
 assert PROP != 'adm' or LABEL == 'A', 'JR_PROP=adm needs JR_LABEL=A (more than 9 candidates)'
 assert PROP not in ('rec2', 'rec3') or LABEL or REC_HERE + REC_WAY <= 4, 'more than 9 candidates need JR_LABEL=A'
 NOPROP = PROP == '0'
+SELF_CHARS = int(os.environ.get('JR_SELF_CHARS', '32000'))
 KAFTER = int(os.environ.get('JR_KAFTER') or 0)
 # JR_CENT=1 (12/27): the silence rule as odds (f_build.silence_odds).  Among the candidates block j does not name (U_j) the
 # self-teacher keeps the odds of pi_1; their common log ratio is c_j = log q_j(U_j) - log p(U_j).  What block j says about a
@@ -435,6 +441,7 @@ if STALL:
     BASE += ['--beta', '1', '--eps', '0']
     print('JR_STALL: one self-teacher reads all shown facts in one block; the action is argmax log q (beta 1, eps 0)', flush=True)
 assert not STCAT or (STALL and FKIND), 'JR_STCAT is for JR_F with JR_STALL'
+assert PROP != 'self' or (STALL and STCAT and FKIND), 'JR_PROP=self is the self-teacher baseline: JR_F with JR_STALL=1 JR_STCAT=1'
 assert not STALLP or (STALL and FKIND and not STCAT), 'JR_STALLP is for JR_F with JR_STALL, without JR_STCAT'
 if STALLP:
     print('JR_STALLP: the one block is the only self-teacher of the proposed rule (silent about what it does not name; beta from --beta, not 1)', flush=True)
@@ -456,6 +463,8 @@ elif PROP:
            'rec3': f"JR_PROP=rec3: the rule of rec2 (up to {REC_HERE} here, the first move of up to {REC_WAY} ways) with three more conditions: a 'here' "
                    "action changed something the last time it was executed at this place; a first move already made here without leaving the place is "
                    "not added again; a first move is added only once what an earlier attempt did here before that move is done; no proposer call",
+           'self': f"JR_PROP=self: from the second attempt on the self-teacher proposes the candidates itself (pi_1's proposal request with the block of "
+                   f"all attempts in it, at most {SELF_CHARS} characters, oldest attempt dropped first); pi_1's own proposals are not requested",
            'adm': f"JR_PROP=adm: after pi_1's proposals, every action of the game's list of possible actions that pi_1 did not propose (at most {ADM_MAX}); "
                   "no proposer call"}[PROP], flush=True)
 if LABEL:
@@ -941,7 +950,7 @@ class RelAgent(TextSkillAgent):
             if KAFTER:
                 self.counters['f_kafter'] = KAFTER
             return candidates, raw
-        if not self.fall:
+        if not self.fall or PROP == 'self':      # JR_PROP=self: handled in propose(); here only when there is nothing to read yet
             return candidates, raw
         here = self._info.get('state_key')
         if PROP in ('rec2', 'rec3', 'adm'):     # no proposer call (12/31)
@@ -1400,6 +1409,22 @@ class RelAgent(TextSkillAgent):
         return [v - z for v in raw]
 
     def propose(self, sys_prompt, user_prompt, valid, goal):
+        if PROP == 'self' and self.frecs and SPLIT in user_prompt:      # the self-teacher proposes the candidates itself (12/31)
+            here = self._info.get('state_key')
+            self.visited.add(here)
+            routes = routes_from(self.skeletons, here)
+            block, n_in, n_had = fb.text_many([(j, self.f_view(self.frecs[j], here, routes, ROUTE_MAX)) for j in sorted(self.frecs)], here, SELF_CHARS)
+            if block:
+                head, tail = user_prompt.split(SPLIT)
+                block = block.rstrip('\n') + F_VERB_NOTE + '\n\n'
+                if os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
+                    print(f'--- JR_PROP=self proposal request, step {len(self.trace)} ---\n{head[-600:]}{block}{SPLIT}{tail[:300]}\n---', flush=True)
+                candidates, raw = super().propose(sys_prompt, head + block + SPLIT + tail, valid, goal)
+                self._rt_log = dict(self._rt_log, proposed_by='self')
+                self.counters['f_prop_self'] = 1
+                self.counters['n_self_prop_steps'] = self.counters.get('n_self_prop_steps', 0) + 1
+                self.counters['n_self_prop_left_out'] = self.counters.get('n_self_prop_left_out', 0) + n_had - n_in
+                return candidates, raw
         candidates, raw = super().propose(sys_prompt, user_prompt, valid, goal)
         self.visited.add(self._info.get('state_key'))
         if FKIND:

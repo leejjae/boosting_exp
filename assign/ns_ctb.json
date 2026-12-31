@@ -1,0 +1,78 @@
+{
+  "set": "ctb",
+  "setting": "beta 1.0 in place of 1.5 for pi_1's 5 alone (mean, EMA): Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Set ctb (12/31 19:02 KST). Same protocol as sets ct / cte: 10 episodes x 50 steps, every run of a game starts from the ONE saved first episode of assign/ct_first, seeds as in ct. cb1 = cp1 of set ct with --beta 1 (nothing else changed), cb1e = cp1e with --beta 1. Why: in episode 2 every arm has read the same single earlier attempt (the shared first episode), and the proposed rule (argmax log p + 1.5 r = 1.5 log q - 0.5 log p) scored 24.9 over 14 Zork1 runs (cp1 and cp1e, seeds 1-7) against 33.4 over 7 runs of the self-teacher baseline cpsc0 (argmax log q = beta 1): with one attempt the two differ by beta (and by how the one block is laid out). With beta 1 and the plain mean the rule is argmax of the mean of log q_j (pi_1 cancels). Reference rows, seed 1, episodes 2-10: cp1 25.4 / 10.2, cp1e 31.7 / 9.0, cpsc0 35.0 / 9.1 (Zork1 / Library). One seed first (seed 1 = seed_add 0): r4090 runs the four runs (cb1, cb1e on Zork1 and Library).",
+  "episodes": 10,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cb1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 1",
+      "what": "cp1 (pi_1's 5 alone, f = recp, plain mean over the self-teachers) with beta 1 in place of 1.5"
+    },
+    "cb1e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0 --beta 1",
+      "what": "cp1e (EMA, lambda 0.5) with beta 1 in place of 1.5"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "cb1",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb1",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}

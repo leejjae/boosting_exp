@@ -1,0 +1,79 @@
+{
+  "set": "ctg",
+  "setting": "Self-teacher baseline that proposes its own candidates: Jericho without the game's score (f = recp, concatenation + FIFO)",
+  "what": "Set ctg (12/31 19:16 KST). The user, 12/31 19:0x, on the self-teacher rows of the candidate + alpha table: \"기록 규칙의 경우 대응되는 self-teacher는 그냥 self-teacher가 candidate action 5개 뽑는거 아닌가?\". In every self-teacher row so far (cpsc0, crS, caS) the candidates are built as in the proposed arm (pi_1 without memory proposes 5; a rule may add more) and the self-teacher only scores them. cpscg is the baseline in which the self-teacher proposes the 5 candidates ITSELF (JR_PROP=self): from the second attempt on the proposal request is pi_1's own request with the block of all attempts (concatenation, oldest dropped first) in it, and the action is argmax log q of the same reader over those candidates. Same protocol as set ct: 10 episodes x 50 steps, every run of a game starts from the ONE saved first episode of assign/ct_first, seeds as in ct. Reference rows, seed 1, episodes 2-10 (Zork1 / Library): cpsc0 35.0 / 9.1 (pi_1's 5, self-teacher picks), cp1 25.4 / 10.2, cp1e 31.7 / 9.0. s5090: seed 1, both games. a3090 (after A31): Zork1 seeds 2, 3 and Library seed 2.",
+  "episodes": 10,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cpscg": {
+      "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1 JR_PROP=self",
+      "variant": "relp2",
+      "extra": "",
+      "what": "self-teacher baseline (concatenation + FIFO) that proposes its own 5 candidates from the block of all attempts and executes argmax log q"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "cpscg",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpscg",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": [
+        {
+          "arm": "cpscg",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpscg",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpscg",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "r4090": {
+      "streams": []
+    }
+  }
+}

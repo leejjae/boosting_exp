@@ -2305,6 +2305,36 @@ Zork1:
 - **실행 (세트 `cte`, seed 1, 10 에피소드, 같은 첫 에피소드에서).** s5090: `cq1`(제안, 평균) Zork1 / Library, 18:30 시작. a3090(A31): `cqS`(Self-teacher 짝), `cq1h`(`cq1`에서 길 부분을 뺀 것, `JR_REC_WAY=0`). r4090(R27): `cq1e`(EMA). 시험 실행(`cq1` Zork1, 3 에피소드 x 12 step): traceback 0, `FORMULA OK`.
 - **읽는 법.** `cq1`을 `cp1` 25.4 / 10.2, `cr1` 30.2 / 7.6과, 그리고 자기 짝 `cqS`와 비교한다. 한 seed이므로 평균과 함께 "더한 후보가 실행된 수 / 통한 수"를 같이 본다(빈틈이 메워졌는지는 이 수로 바로 보인다).
 
+### 후보 + α의 EMA 판과 label 대조 (r4090, 12/31 18:55 KST에 여섯 실행 10/10)
+
+실행 0(seed 1), 에피소드 2 ~ 10 평균(r4090이 status에 적은 에피소드별 점수에서 계산). 같은 seed의 참고 줄과 함께:
+
+| | Zork1 | Library |
+|---|---|---|
+| π_1의 5개만, 평균 `cp1` (s5090) | 25.4 | 10.2 |
+| π_1의 5개만, 평균, label만 글자 `cl1` | 27.4 | 12.9 |
+| π_1의 5개만, EMA `cp1e` (s5090) | 31.7 | 9.0 |
+| + 기록 규칙 `rec2`, EMA `cr1e` | 28.1 | 11.8 |
+| + 게임 목록 전부, EMA `ca1e` | 23.1 | 10.8 |
+| Self-teacher 짝 `cpsc0` / `crS` / `caS` (s5090) | 35.0 / 33.7 / 32.3 | 9.1 / 10.4 / 11.3 |
+
+- EMA로 바꿔도 Zork1에서 α가 짝을 넘지 못한다(28.1 대 33.7, 23.1 대 32.3; EMA만은 31.7). Library의 `cr1e` 11.8은 짝 10.4보다 높지만, label만 바꾼 `cl1`이 12.9로 더 높다: Library에서 한 seed의 ±3점은 흔들림이다.
+- 게임 목록 전부를 더한 효과만 떼어 보면(`ca1` − `cl1`, 같은 글자 label): Zork1 +0.3, Library −5.1.
+- step 단위 수치(더한 후보의 실행 수 등)는 r4090의 pack(여덟 스트림이 끝난 뒤)에서 읽는다.
+
+### Self-teacher가 후보를 직접 내는 기준선 `cpscg` (12/31 19:18 KST)
+
+- **사용자 (12/31 19:0x): "기록 규칙의 경우 대응되는 self-teacher는 그냥 self-teacher가 candidate action 5개 뽑는거 아닌가?"** 지금까지의 Self-teacher 행은 모두 후보를 제안 방법과 같게 만들고(π_1이 메모리 없이 5개, 규칙이 있으면 더함) Self-teacher는 그 후보에 확률만 매겼다(12/28의 "대응되는 fifo"). Self-teacher가 후보를 직접 내는 기준선은 없었다.
+- **새 옵션 `JR_PROP=self` (`JR_STALL=1 JR_STCAT=1`과만; `jr_rel.py`의 `propose`).** 둘째 에피소드부터 제안 요청이 π_1의 제안 요청(같은 호출, 같은 파싱, 5개) 안에 모든 에피소드의 privileged information을 이어 붙인 것(오래된 에피소드부터 빠짐, 제안에는 최대 32,000자: 출력 1,500 토큰의 자리)을 넣은 것이다. π_1의 제안은 받지 않는다. 실행은 같은 Self-teacher의 argmax log q. 읽을 것이 없는 장소에서는 지금까지처럼 π_1이 낸다. step에 `proposed_by: self`가 남는다. 다른 설정의 동작은 그대로다.
+- **시험 실행 (Zork1, 3 에피소드 x 12 step).** traceback 0, `FORMULA OK`(violations 0). 요청문 확인: π_1의 요청 + "WHAT THE ENVIRONMENT DID IN YOUR EARLIER ATTEMPTS ..." + 과제 줄("Propose 5 different next actions"). 에피소드 2의 첫 step 후보: north, put leaflet in grating, take leaflet, examine grating, look around.
+- **실행 (세트 `ctg`, `assign/ns_ctg.json`, 10 에피소드, 같은 첫 에피소드에서).** s5090: seed 1 두 게임, 19:16 시작. a3090(A32, A31 뒤): Zork1 seed 2, 3과 Library seed 2. 비교 줄: `cpsc0` 35.0 / 9.1(π_1의 5개를 받아 고름), `cp1` 25.4 / 10.2, `cp1e` 31.7 / 9.0.
+
+### β 1.0 확인 (12/31 19:18 KST)
+
+- **근거 (GPU 없이).** 에피소드 2에서는 모든 arm이 같은 첫 에피소드 하나만 읽었다. 그때의 점수, Zork1 seed 1 ~ 7: 제안 방법(β 1.5) `cp1` 25 25 34 25 25 40 25, `cp1e` 30 29 25 10 25 5 25(에피소드 2에서는 두 arm이 같은 식이다): 14 실행 평균 24.9. Self-teacher `cpsc0`(argmax log q = β 1): 30 44 30 30 40 30 30, 평균 33.4. 차이 8.5점(표준오차 3.2). 읽은 것이 같으니 남는 차이는 β(1.5 log q − 0.5 log p 대 log q)와 privileged information 한 덩이의 겉모양뿐이다. Library는 10.3 대 10.3(각 6, 3 실행).
+- **반대쪽 근거.** `cp1` / `cp1e`의 저장된 step에서 β 1.0이 달리 골랐을 후보는 게임 목록에 있는 비율이 더 낮다(Zork1 81 ~ 86% 대 94%).
+- **실행 (세트 `ctb`, `assign/ns_ctb.json`).** `cb1` = `cp1`에서 `--beta 1`만, `cb1e` = `cp1e`에서 `--beta 1`만. seed 1, 두 게임, r4090(R28). β 1.0에 평균이면 식은 argmax (1/k) Σ_j log q_j이다(π_1이 약분된다).
+
 ## 7. 일정 (KST)
 
 | 서버 | 12/25 밤 | 12/26 |
