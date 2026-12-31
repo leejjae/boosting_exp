@@ -2270,6 +2270,7 @@ Zork1:
 - **실행 (세트 `ct`, 10 에피소드, 게임마다 같은 첫 에피소드에서; f = `recp`, β 1.5).** `cr1`(rec2, 평균) / `crS`(그 Self-teacher 짝: 이어 붙이기 + FIFO) / `ca1`(adm, 평균) / `caS`(그 짝). s5090: Zork1 seed 1, 2, 3, Library seed 1, 2(20 실행, 16:00 시작). r4090: Library seed 3(queue R23). 비교 줄은 같은 seed의 `cp1` / `cpsc0`. 둘째 부분 세트 `cte`(`assign/ns_cte.json`): EMA 판 `cr1e` / `ca1e`(r4090 Zork1: R24, a3090 Library: A30), label 대조 `cl1`(= `cp1`에서 label만 글자로; a3090: A30).
 - **검사.** 시험 실행 넷(3 에피소드 x 12 step: `cr1`, `crS`, `ca1` Zork1, `caS` Library): traceback 0, `FORMULA OK`. `test_pilot.py` 항목 24(규칙의 불변식) 통과. 글자 label 요청 한 번을 직접 보냄: 14개 후보의 글자가 모두 위 20 토큰 안에 한 토큰으로 나온다.
 - **미리 말해 두는 판정.** 에피소드 2 ~ 10 평균(seed 3개)으로: (a) `cr1` / `ca1`이 `cp1`보다 높은가, (b) 각자 자기 Self-teacher 짝(`crS` / `caS`)보다 높은가. 한 seed의 평균은 Zork1에서 ±3 ~ 5점 흔들린다. 높은 구성만 50 에피소드로 잇는다.
+- **12/31 16:17 KST, 사용자: "seed 여러개 하지 말고 0 하나만 해봐".** 네 arm을 seed 하나(파일의 seed 1 = `seed_add` 0, 표의 "실행 0")로 줄였다. s5090: Zork1 seed 2, 3과 Library seed 2의 12 실행을 16:16에 `prune`으로 멈춤(저장분 1 ~ 3 에피소드는 그대로), 남은 것 8 실행. r4090: Library seed 3은 하지 않고(R25) `cte`의 `cr1e`, `ca1e` Zork1과 `cl1` 두 게임. a3090: `cte`의 `cr1e`, `ca1e` Library(A30). 판정은 한 seed의 에피소드 2 ~ 10 평균으로 읽는다(한 seed는 Zork1에서 ±3 ~ 5점 흔들린다).
 
 ## 7. 일정 (KST)
 
