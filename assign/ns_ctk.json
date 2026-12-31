@@ -1,7 +1,7 @@
 {
   "set": "ctk",
   "setting": "the count-aware mean (JR_KAPPA) for pi_1's 5 alone, straight to 50 episodes: Jericho without the game's score, no silence rule (f = recp)",
-  "what": "Set ctk (12/31 23:20 KST). The user, 12/31 23:03 KST: \"f의 구성요소는 그대로 유지하되, beta말고 다른 하이퍼파라미터 혹은 것들을 튜닝해서 성능을 향상시킬 수 있는 방법이 있는지 찾아봐\". Screened without a GPU on the saved steps of set ct50 (Zork1: 10 runs, 500 episodes, 16,392 steps with a self-teacher; every candidate labelled by the engine: points now, game over now; the rule is recomputed from the saved log p and r_j): the beta that picks best depends on how many self-teachers have a block at the step. With 9 or fewer, beta 1.5 picks a point-gaining candidate as often as pi_1 alone (44.3% against 43.9% of 601 steps that have one) and a game-ending one more often (28.0% against 21.1% of 560); with 10 or more, beta 1.5 picks the point-gaining one at 57.2% against 45.0% (pi_1) and 48.9% (beta 1.0). Episodes 2-10 never have more than 9 self-teachers: the range where the proposed method is below the self-teacher baseline. JR_KAPPA=k divides the sum of r_j by (n + k) in place of n (k silent self-teachers in the mean); r_j, f and the choice argmax log p + beta R are unchanged. One-step proxy of the episode score, Zork1, episodes 2-10 / 11-25 / 26-50: mean beta 1.5 (cp1) 30.1 / 34.9 / 31.9, mean beta 1.0 33.5 / 28.5 / 25.1, EMA beta 1.5 32.7 / 33.5 / 29.8, k 2 beta 1.5 36.5 / 34.2 / 32.8, k 4 beta 2.0 37.7 / 39.1 / 33.5; Library shows no difference (no game-ending action there). A proxy, not a result: this set plays it. ck2 = cp1 with JR_KAPPA=2 (beta 1.5, nothing else changed); ck4 = cp1 with JR_KAPPA=4 and --beta 2. Every run starts from the ONE saved first episode of assign/ct_first and goes to 50 episodes (episodes 2-10 are read at 10/50). References on the same seeds: cp1, cp1e, cpsc0 of set ct50 (s5090). s5090: Zork1 seeds 1, 2, 3 for both arms, Library seed 1 for ck4 (7 runs), after the beta 0.5 runs of set ctb5.",
+  "what": "Set ctk (12/31 23:20 KST). The user, 12/31 23:03 KST: \"f의 구성요소는 그대로 유지하되, beta말고 다른 하이퍼파라미터 혹은 것들을 튜닝해서 성능을 향상시킬 수 있는 방법이 있는지 찾아봐\". Screened without a GPU on the saved steps of set ct50 (Zork1: 10 runs, 500 episodes, 16,392 steps with a self-teacher; every candidate labelled by the engine: points now, game over now; the rule is recomputed from the saved log p and r_j): the beta that picks best depends on how many self-teachers have a block at the step. With 9 or fewer, beta 1.5 picks a point-gaining candidate as often as pi_1 alone (44.3% against 43.9% of 601 steps that have one) and a game-ending one more often (28.0% against 21.1% of 560); with 10 or more, beta 1.5 picks the point-gaining one at 57.2% against 45.0% (pi_1) and 48.9% (beta 1.0). Episodes 2-10 never have more than 9 self-teachers: the range where the proposed method is below the self-teacher baseline. JR_KAPPA=k divides the sum of r_j by (n + k) in place of n (k silent self-teachers in the mean); r_j, f and the choice argmax log p + beta R are unchanged. One-step proxy of the episode score, Zork1, episodes 2-10 / 11-25 / 26-50: mean beta 1.5 (cp1) 30.1 / 34.9 / 31.9, mean beta 1.0 33.5 / 28.5 / 25.1, EMA beta 1.5 32.7 / 33.5 / 29.8, k 2 beta 1.5 36.5 / 34.2 / 32.8, k 4 beta 2.0 37.7 / 39.1 / 33.5; Library shows no difference (no game-ending action there). A proxy, not a result: this set plays it. ck2 = cp1 with JR_KAPPA=2 (beta 1.5, nothing else changed); ck4 = cp1 with JR_KAPPA=4 and --beta 2. Every run starts from the ONE saved first episode of assign/ct_first and goes to 50 episodes (episodes 2-10 are read at 10/50). References on the same seeds: cp1, cp1e, cpsc0 of set ct50 (s5090). s5090: Zork1 seeds 1, 2, 3 for both arms, Library seed 1 for ck4 (7 runs), after the beta 0.5 runs of set ctb5. Added 12/31 23:24 KST: Zork1 seed 4 on r4090 and seed 5 on a3090 for both arms (2 runs each); the references of those seeds (cp1, cp1e, cpsc0 of set ct50) were played on the same servers.",
   "episodes": 50,
   "max_steps": 50,
   "carry_n": 1,
@@ -88,10 +88,36 @@
       ]
     },
     "a3090": {
-      "streams": []
+      "streams": [
+        {
+          "arm": "ck4",
+          "stream": 5,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "ck2",
+          "stream": 5,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
     },
     "r4090": {
-      "streams": []
+      "streams": [
+        {
+          "arm": "ck4",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "ck2",
+          "stream": 4,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
     }
   }
 }
