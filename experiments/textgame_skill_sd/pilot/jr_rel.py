@@ -283,6 +283,12 @@ GATE = os.environ.get('JR_GATE')
 # that have a block at this step, a self-teacher that is silent about a counted as r_j[a] = 0 (the formula read literally:
 # "silent = pi_theta").  The repo's action_mean leaves the silent ones out of the mean.  No score is read for the weights.
 WUNI = bool(os.environ.get('JR_WUNI'))
+# JR_KAPPA=k (12/31, with JR_WUNI=1 and --accum score_w; one self-teacher per attempt): the count-aware mean.  With n self-teachers
+# that have a block at this step, R[a] = sum_j r_j[a] / (n + k) in place of sum_j r_j[a] / n: k silent self-teachers (r = 0, i.e.
+# pi_1 itself) are counted in the mean, so a place that few attempts have a record of moves the choice less than a place that
+# many have.  r_j = log q_j - log p and the choice argmax log p + beta R are unchanged; k = 0 (unset) is the plain mean.
+# counters['f_kappa'] = k in every episode (check_formula.py recomputes R with it).
+KAPPA = float(os.environ.get('JR_KAPPA') or 0)
 # JR_STCAT=1 (12/26, with JR_STALL=1): the one block is not the merged table (the latest record of each (place, action)) but the
 # blocks of the attempts one after another, each as its own self-teacher reads it ("all f_j in one context", read literally).
 # The latest attempts first until JR_STCAT_CHARS characters are used, written oldest first.  The self-teacher's own two
@@ -494,6 +500,18 @@ if WUNI:
     import agent_text as _agt  # noqa: E402
     _agt.score_weights = lambda scores: {j: 1.0 for j in (range(1, max(ORDER, len(scores)) + 1) if ORDER else scores)}   # JR_ORDER: keyed by the self-teacher's number
     print('JR_WUNI: every self-teacher has weight 1; R = the mean of r_j over the self-teachers that have a block here, silent = 0', flush=True)
+if KAPPA:
+    assert KAPPA > 0 and WUNI and not ORDER and not BUNDLE and not STALL and not FRONT and not CENT, \
+        'JR_KAPPA is for JR_WUNI=1 (--accum score_w), one self-teacher per attempt (not JR_ORDER, JR_BUNDLE, JR_STALL, JR_FRONT, JR_CENT)'
+    import agent_skill as _ask  # noqa: E402
+    _acc_plain = _ask.accumulate
+
+    def accumulate_kappa(ratios, rule, lam, eps, n, weights=None):
+        R, cases, same = _acc_plain(ratios, rule, lam, eps, n, weights=weights)
+        m = sum(1 for _, r in ratios if r is not None)      # the self-teachers that have a block here (every weight is 1: the mean's denominator)
+        return [x * m / (m + KAPPA) for x in R], cases, same
+    _ask.accumulate = accumulate_kappa
+    print(f'JR_KAPPA={KAPPA:g}: R = the sum of r_j over the self-teachers that have a block here, divided by (their number + {KAPPA:g})', flush=True)
 from agent_text import TextSkillAgent, clean  # noqa: E402
 from evidence import norm  # noqa: E402
 from src.openai_helpers import chat_completion_with_retries, extract_json_from_response, response_text  # noqa: E402
@@ -1031,6 +1049,8 @@ class RelAgent(TextSkillAgent):
         keys, js = [norm(c) for c in candidates], sorted(self.frecs)
         if CENT:
             self.counters['f_cent'] = 1         # the setting of the stream, readable from its saved episodes (check_formula.py)
+        if KAPPA:
+            self.counters['f_kappa'] = KAPPA    # the setting of the stream, as f_cent
         if BUNDLE:
             self.counters['f_bundle'] = BUNDLE  # the setting of the stream, as f_cent
             self.counters.setdefault('n_bundle_left_out', 0)
