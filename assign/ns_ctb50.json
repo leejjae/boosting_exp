@@ -1,0 +1,127 @@
+{
+  "set": "ctb50",
+  "setting": "beta 1.0 for pi_1's 5 alone (mean, EMA), the runs of set ctb carried on to 50 episodes: Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Set ctb50 (12/31 22:55 KST). Set ctb stops at 10 episodes. With beta 1.5 (sets ct / ct50, 7 Zork1 runs) the proposed method is below the self-teacher baseline only in episodes 2-10 (mean 26.3, EMA 29.5, baseline 32.0) and above it afterwards (11-25: 30.5 / 31.2 against 28.1; 26-50: 31.6 / 29.5 against 27.2). With beta 1.0, run 0, episodes 2-10: Zork1 32.3 (mean) / 29.0 (EMA), Library 10.3 / 12.6, Zork3 2.9 / 2.0. Whether beta 1.0 keeps the later ranges is not known: this set carries the same runs on to 50 episodes (the first 10 are copied from set ctb, never rerun, as ct50 did from ct). The arms are unchanged. r4090: seed 1, both games (4 runs). s5090: seeds 2 and 3, both games (8 runs), once their 10 episodes of set ctb are saved. References on the same seeds: cp1, cp1e, cpsc0 of set ct50.",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_from": "ctb",
+  "carry_n": 10,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cb1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 1",
+      "what": "cp1 (pi_1's 5 alone, f = recp, plain mean over the self-teachers) with beta 1 in place of 1.5"
+    },
+    "cb1e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0 --beta 1",
+      "what": "cp1e (EMA, lambda 0.5) with beta 1 in place of 1.5"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "cb1",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb1",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb1",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb1",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "cb1",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb1",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}
