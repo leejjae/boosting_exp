@@ -515,6 +515,24 @@
           "stream": 3,
           "game": "zork1",
           "port": 8000
+        },
+        {
+          "arm": "cp1",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc0",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cp1e",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
         }
       ]
     },
