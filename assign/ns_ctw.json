@@ -1,0 +1,66 @@
+{
+  "set": "ctw",
+  "setting": "bundles of 10 attempts (JR_BUNDLE=10) for pi_1's 5 alone, beta 1, plain mean over the bundles, straight to 50 episodes: Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Set ctw (01/01 03:06 KST, 1/1). User, 12/31 23:03: keep the components of f and look for what other than beta can be tuned. Where the proposed method (one self-teacher per attempt, plain mean, beta 1.5) is below the self-teacher baseline (one reader of all attempts) is episodes 2-10 of Zork1 only (26.9 against 32.6 over seeds 1-3; later 30.7 / 32.2 against 26.8 / 26.3). From the saved runs of those seeds: the gap is the egg (taken in 33% of the episodes against 81%), decided at one place (Forest Path: 'up' is among pi_1's 5 at 92-100% of the steps; the proposed rule picks it at 25%, the baseline at 82-96%): the self-teachers of the attempts that did not go up (59%) lower it, and no aggregation of the saved r_j (mean, EMA, count-aware, mixture, max) picks it more often than pi_1 alone does (50%). The baseline is highest while it reads few attempts (episodes 2-5: 34; 11-15: 28.4; 21-25: 22.9; its concatenation passes 40,000 characters around episode 13-18). JR_BUNDLE=w (12/27, already in jr_rel.py, no code change): one self-teacher reads the f of w consecutive attempts in the baseline's block form (f_build.text_many), r_g = log q_g - log pi_1, and the arm's aggregation runs over the bundles. w = 1 is the proposed method as it is, one bundle of everything is the baseline. With w = 10 and beta 1 the choice in episodes 2-11 is argmax log q of the one bundle, the baseline's own rule; from episode 12 the bundles (1-10, 11-20, ..., none dropped) are averaged. Question: does it hold the baseline's level of episodes 2-10 afterwards, where the baseline falls? Arm cw10. r4090: Zork1 seeds 1, 2, 3. References on the same seeds: cp1, cp1e, cpsc0 (set ct50), cb1, cb1e (ctb / ctb50), ckh, ck1 (ctk). An earlier bundle arm (npgbn, 12/28, f = recpg, 5 + 2 candidates) was stopped at 12-14 episodes with the paper-table runs; nothing of it is reused.",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cw10": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_BUNDLE=10",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 1",
+      "what": "pi_1's 5 alone, f = recp, one self-teacher per 10 consecutive attempts (it reads their f one after another), plain mean over the bundles, beta 1"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "cw10",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cw10",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cw10",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}
