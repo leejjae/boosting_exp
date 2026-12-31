@@ -1,0 +1,85 @@
+{
+  "set": "ctg50",
+  "setting": "Self-teacher baseline that proposes its own candidates (cpscg), the runs of set ctg carried on to 50 episodes: Jericho without the game's score (f = recp, concatenation + FIFO)",
+  "what": "Set ctg50 (12/31 21:16 KST). Set ctg stopped at 10 episodes. On seed 1, episodes 2-10: cpscg (the self-teacher proposes its 5 candidates itself) 29.3 (Zork1) and 13.0 (Library); cpsc0 (the self-teacher scores pi_1's 5) 35.0 and 9.1; the proposed method on pi_1's 5: mean 25.4 / 10.2, EMA 31.7 / 9.0. The ranges 11-25 and 26-50 exist for cpsc0 and the proposed arms (set ct50) and not for cpscg; this set carries the same runs on to 50 episodes (the first 10 are copied from set ctg, as ct50 did from ct). The arm is unchanged. s5090: seed 1, both games. a3090: seeds 2 and 3, both games, after its ctg runs reach 10 episodes (queue A33).",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_from": "ctg",
+  "carry_n": 10,
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cpscg": {
+      "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1 JR_PROP=self",
+      "variant": "relp2",
+      "extra": "",
+      "what": "self-teacher baseline (concatenation + FIFO) that proposes its own 5 candidates from the block of all attempts and executes argmax log q"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "cpscg",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpscg",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": [
+        {
+          "arm": "cpscg",
+          "stream": 2,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpscg",
+          "stream": 3,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cpscg",
+          "stream": 2,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cpscg",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "r4090": {
+      "streams": []
+    }
+  }
+}
