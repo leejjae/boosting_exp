@@ -1,0 +1,2853 @@
+{
+  "status": "complete",
+  "method": "skill_self_distillation",
+  "bench": "jericho",
+  "variant": "cp1_s1",
+  "mode": "proposed",
+  "scoring": "label",
+  "accum": "score_w",
+  "beta": 1.5,
+  "lam": 0.5,
+  "eps": 0.1,
+  "mask_eps": 0.1,
+  "k": 5,
+  "seed_llm": true,
+  "W": 2,
+  "use_mask": false,
+  "state_retrieval": false,
+  "ablations": {
+    "no_mask": true,
+    "no_state_retrieval": true
+  },
+  "task_index": 8,
+  "task": {
+    "index": 8,
+    "game": "zork3",
+    "rom": "zork3.z5",
+    "sha256": "dce7e6f757fb8379dea9da9c13cdda5412ba03fa9b70d79fb6b8c7faf5970692",
+    "max_score": 7
+  },
+  "group": "zork3",
+  "repeat": 1,
+  "seed": 851,
+  "max_steps": 50,
+  "goal": "Explore the game world, solve its puzzles and earn as many points as possible.",
+  "steps": [
+    {
+      "index": 0,
+      "observation": "ZORK III: The Dungeon Master\nCopyright 1982 by Infocom, Inc. All rights reserved.\nZORK is a trademark of Infocom, Inc.\nRelease 17 / Serial number 840727\n\nEndless Stair\nYou are at the bottom of a seemingly endless stair, winding its way upward beyond your vision. An eerie light, coming from all around you, casts strange shadows on the walls. To the south is a dark and winding trail.\nYour old friend, the brass lantern, is at your feet.",
+      "action": "take brass",
+      "next_observation": "Taken.",
+      "inventory": "You are empty handed.",
+      "location": "Endless Stair\nYou are at the bottom of a seemingly endless stair, winding its way upward beyond your vision. An eerie light, coming from all around you, casts strange shadows on the walls. To the south is a dark and winding trail.\nYour old friend, the brass lantern, is at your feet.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Endless Stair #0f7",
+      "candidates": [
+        "take brass",
+        "light brass",
+        "south",
+        "throw brass at trail",
+        "examine brass"
+      ],
+      "log_p": [
+        -0.001082564933853723,
+        -10.188582684375973,
+        -8.766707684375973,
+        -12.079207684375973,
+        -7.032332684375974
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.001082564933853723,
+        -10.188582684375973,
+        -8.766707684375973,
+        -12.079207684375973,
+        -7.032332684375974
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You are at the beginning of the game, standing at the bottom of the Endless Stair. The brass lantern is at your feet, and you are surrounded by an eerie light. You have not yet interacted with any object or moved in any direction. Your first task is to decide how to proceed with either collecting the lantern or exploring the available direction (south).\",\n    \"next_objective\": \"Pick up the brass lantern or explore the southern path to begin the game and collect a key item.\",\n    \"reasoning1\": \"Taking the brass lantern is a logical first step to ensure you have a light source, which is essential for exploring dark areas later in the game.\",\n    \"option1\": \"take brass\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"Lighting the brass lantern may be necessary if you need to see in dark areas later, and it might be a clue that it should be lit first before being used.\",\n    \"option2\": \"light brass\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"Moving south is a direct way to explore the game world and may lead to new discoveries or puzzles.\",\n    \"option3\": \"south\",\n    \"confidence3\": 25,\n    \"reasoning4\": \"Throwing the brass lantern at the trail could test if it has any special properties or interaction with the trail, though this is a speculative action.\",\n    \"option4\": \"throw brass at trail\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"Since the lantern is at your feet, inspecting it further could reveal useful information or properties about the object, such as whether it can be activated or is already usable.\",\n    \"option5\": \"examine brass\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Taken.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "light brass",
+        "south",
+        "take brass",
+        "throw brass at trail"
+      ]
+    },
+    {
+      "index": 1,
+      "observation": "Taken.",
+      "action": "turn on lamp",
+      "next_observation": "The lamp is now on.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Endless Stair\nYou are at the bottom of a seemingly endless stair, winding its way upward beyond your vision. An eerie light, coming from all around you, casts strange shadows on the walls. To the south is a dark and winding trail.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Endless Stair #0f7",
+      "candidates": [
+        "turn on lamp",
+        "south",
+        "put down lamp",
+        "throw trail at lamp"
+      ],
+      "log_p": [
+        -0.0010659457185203166,
+        -7.094815801712767,
+        -9.126066278549926,
+        -8.969816278549926
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.0010659457185203166,
+        -7.094815801712767,
+        -9.126066278549926,
+        -8.969816278549926
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have taken the brass lamp, which may be useful for navigating dark areas. You are currently at the bottom of an endless stair with a dark and winding trail to the south. The next challenge is to decide whether to explore the trail or proceed upward.\",\n    \"next_objective\": \"Determine if the dark trail to the south is a viable path to explore or if ascending the stairs is the correct direction.\",\n    \"reasoning1\": \"Exploring the dark trail could lead to a new area or a puzzle that requires light, so turning on the lamp may help clarify the path.\",\n    \"option1\": \"turn on lamp\",\n    \"confidence1\": 25,\n    \"reasoning2\": \"Moving south will allow direct exploration of the dark trail, possibly revealing new objects or paths.\",\n    \"option2\": \"south\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"Putting the lamp down may be necessary if you need to use your hands for a later task or interaction.\",\n    \"option3\": \"put down lamp\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"Throwing the trail at the lamp is an unusual action that might trigger a hidden mechanic or reveal new information about the trail.\",\n    \"option4\": \"throw trail at lamp\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"Since the lamp has been taken, turning it on might help illuminate the stair or trail, making your next move clearer.\",\n    \"option5\": \"turn on lamp\",\n    \"confidence5\": 20,\n    \"best_action\": 2\n}",
+      "env_n": null,
+      "delta": "The lamp is now on.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": false,
+      "n_proposed": 4,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "put down lamp",
+        "south",
+        "throw trail at lamp",
+        "turn on lamp"
+      ]
+    },
+    {
+      "index": 2,
+      "observation": "The lamp is now on.",
+      "action": "south",
+      "next_observation": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Endless Stair\nYou are at the bottom of a seemingly endless stair, winding its way upward beyond your vision. An eerie light, coming from all around you, casts strange shadows on the walls. To the south is a dark and winding trail.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Endless Stair #0f7",
+      "candidates": [
+        "south",
+        "turn off lamp",
+        "put down lamp",
+        "throw trail at lamp"
+      ],
+      "log_p": [
+        -0.0009164697386523467,
+        -8.719666313392874,
+        -8.516541313392874,
+        -7.500916313392875
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.0009164697386523467,
+        -8.719666313392874,
+        -8.516541313392874,
+        -7.500916313392875
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully taken the brass lamp and turned it on. This provides some light and may be useful for exploring the dark trail to the south. Your immediate challenge is to decide which direction or action will help you progress in the game.\",\n    \"next_objective\": \"Explore the dark and winding trail to the south, using the lamp for illumination.\",\n    \"reasoning1\": \"Moving south allows exploration of the dark trail, which is a new unexplored area. The lamp is on, so it may provide enough light to see.\",\n    \"option1\": \"south\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"Turning the lamp off might change the environment or reveal something different, though it risks losing visibility. It could be a way to test how the environment reacts to light.\",\n    \"option2\": \"turn off lamp\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"Putting the lamp down could trigger a puzzle or change the environment in a meaningful way. It also frees your hands for potential future actions.\",\n    \"option3\": \"put down lamp\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Throwing the trail at the lamp is an unusual action, but it may trigger a unique event or solve a hidden puzzle involving light and shadow.\",\n    \"option4\": \"throw trail at lamp\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"If the lamp is a key item, turning it off and on again might reveal a hidden detail or change the lighting in a way that opens a new possibility.\",\n    \"option5\": \"turn off lamp\",\n    \"confidence5\": 5,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 4,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "put down lamp",
+        "south",
+        "throw trail at lamp",
+        "turn off lamp"
+      ]
+    },
+    {
+      "index": 3,
+      "observation": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+      "action": "take sword",
+      "next_observation": "The sword is deeply imbedded within the rock. You can't even begin to budge it.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Junction #4c6",
+      "candidates": [
+        "east",
+        "north",
+        "south",
+        "west",
+        "take sword"
+      ],
+      "log_p": [
+        -7.282150703386149,
+        -10.016525703386149,
+        -8.735275703386149,
+        -11.860275703386149,
+        -0.0009006436068812612
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -7.282150703386149,
+        -10.016525703386149,
+        -8.735275703386149,
+        -11.860275703386149,
+        -0.0009006436068812612
+      ],
+      "chosen": 4,
+      "base_choice": 4,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully taken the brass lamp, turned it on, and moved to the junction. You now have a working lamp and are at a decision point in the environment. The next step is to explore further in one of the available directions or interact with the Elvish sword embedded in the rock.\",\n    \"next_objective\": \"Explore one of the directions or investigate the Elvish sword for potential clues or rewards.\",\n    \"reasoning1\": \"Moving east will allow you to explore a new area and potentially find new items or clues.\",\n    \"option1\": \"east\",\n    \"confidence1\": 25,\n    \"reasoning2\": \"Moving north may lead to the top of the stairway and a new section of the game world.\",\n    \"option2\": \"north\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"Moving south could lead to a more cramped area, which might contain hidden items or puzzles.\",\n    \"option3\": \"south\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Moving west may lead to a wider trail and could reveal more of the environment or an important location.\",\n    \"option4\": \"west\",\n    \"confidence4\": 20,\n    \"reasoning5\": \"Investigating the Elvish sword may yield a new item or insight into the game's narrative or puzzles.\",\n    \"option5\": \"take sword\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "The sword is deeply imbedded within the rock. You can't even begin to budge it.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": false,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "north",
+        "put down lamp",
+        "south",
+        "throw lamp at west",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 4,
+      "observation": "The sword is deeply imbedded within the rock. You can't even begin to budge it.",
+      "action": "west",
+      "next_observation": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Junction #4c6",
+      "candidates": [
+        "east",
+        "north",
+        "west",
+        "put down lamp",
+        "throw lamp at west"
+      ],
+      "log_p": [
+        -6.7309563001912265,
+        -6.7622063001912265,
+        -0.13720631509238806,
+        -8.230956300191227,
+        -2.074706300191227
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -6.7309563001912265,
+        -6.7622063001912265,
+        -0.13720631509238806,
+        -8.230956300191227,
+        -2.074706300191227
+      ],
+      "chosen": 2,
+      "base_choice": 2,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully taken the brass lamp and turned it on, allowing visibility in the dark. You have moved south to the junction and attempted to take the Elvish sword, which is embedded in a rock and cannot be removed yet. The challenge now is to either find a way to extract the sword or continue exploring to uncover more clues or tools.\",\n    \"next_objective\": \"Explore adjacent areas to find tools or clues to extract the sword or progress further in the game.\",\n    \"reasoning1\": \"Moving east will allow exploration of a new area that may contain tools or additional clues.\",\n    \"option1\": \"east\",\n    \"confidence1\": 25,\n    \"reasoning2\": \"Moving north returns to the starting area, which may offer a different perspective or a forgotten clue.\",\n    \"option2\": \"north\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"Moving west could lead to a wider trail, potentially containing useful objects or a way to progress.\",\n    \"option3\": \"west\",\n    \"confidence3\": 25,\n    \"reasoning4\": \"Putting down the lamp might be necessary if a puzzle requires it, though this is speculative at this point.\",\n    \"option4\": \"put down lamp\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"Throwing the lamp at the west wall may trigger a hidden mechanism or clue related to the rock or sword.\",\n    \"option5\": \"throw lamp at west\",\n    \"confidence5\": 15,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "north",
+        "put down lamp",
+        "south",
+        "throw lamp at west",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 5,
+      "observation": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "action": "southwest",
+      "next_observation": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Barren Area #875",
+      "candidates": [
+        "southwest",
+        "northwest",
+        "throw mist at lamp",
+        "turn off lamp",
+        "west"
+      ],
+      "log_p": [
+        -0.11704421504612636,
+        -7.304544192694385,
+        -2.2107941926943844,
+        -10.132669669531543,
+        -8.960794669531543
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.11704421504612636,
+        -7.304544192694385,
+        -2.2107941926943844,
+        -10.132669669531543,
+        -8.960794669531543
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully taken the brass lamp, turned it on, and moved to the Barren Area. The next challenge is to explore new locations and possibly interact with the environment to uncover objects or solve puzzles.\",\n    \"next_objective\": \"Explore the southwest opening or the northwest trail to find new objects or clues.\",\n    \"reasoning1\": \"The southwest opening in the wall is a potential passage to a new area and might lead to hidden objects or puzzles.\",\n    \"option1\": \"southwest\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"The trail to the northwest could lead to a different part of the map with new discoveries and opportunities.\",\n    \"option2\": \"northwest\",\n    \"confidence2\": 30,\n    \"reasoning3\": \"Throwing the mist at the lamp might reveal something about the environment or activate a hidden mechanism.\",\n    \"option3\": \"throw mist at lamp\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"Turning off the lamp may change the environment or reveal hidden details, especially if the mist has special properties.\",\n    \"option4\": \"turn off lamp\",\n    \"confidence4\": 10,\n    \"reasoning5\": \"Moving west could bring you closer to the vegetation mentioned, which might contain useful items or clues.\",\n    \"option5\": \"west\",\n    \"confidence5\": 5,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "northwest",
+        "put down lamp",
+        "southwest",
+        "throw mist at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 6,
+      "observation": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+      "action": "west",
+      "next_observation": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "LShadow #85b",
+      "candidates": [
+        "west",
+        "south",
+        "east",
+        "throw lamp at west",
+        "turn off lamp"
+      ],
+      "log_p": [
+        -0.18572873736236034,
+        -2.060728796967005,
+        -3.779478796967005,
+        -3.998228796967005,
+        -6.951353558548426
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.18572873736236034,
+        -2.060728796967005,
+        -3.779478796967005,
+        -3.998228796967005,
+        -6.951353558548426
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"So far, I have taken the brass lamp, turned it on, and navigated through the passage to reach the Land of Shadow. The lamp is still in my inventory, and I have not yet found a way to proceed further into the game world. The next step is to explore further to uncover new objects or paths.\",\n    \"next_objective\": \"Explore the Land of Shadow and look for new locations or items to interact with.\",\n    \"reasoning1\": \"Moving west could lead to new areas or items, as the game mentioned that vegetation can be seen to the west.\",\n    \"option1\": \"west\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"Moving south might reveal another part of the shadowy land or new structures, as it is a direction that has not yet been explored.\",\n    \"option2\": \"south\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"Going east could lead back to the junction or a new location, offering a potential return path or alternative route.\",\n    \"option3\": \"east\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Throwing the lamp at the western direction could reveal hidden details or objects in that direction.\",\n    \"option4\": \"throw lamp at west\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"Turning off the lamp could affect visibility, possibly revealing or hiding objects in the shadowy environment.\",\n    \"option5\": \"turn off lamp\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "north",
+        "put down lamp",
+        "south",
+        "southwest",
+        "take west",
+        "throw lamp at west",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 7,
+      "observation": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.",
+      "action": "north",
+      "next_observation": "Cliff\nThis is a remarkable spot in the dungeon. Perhaps two hundred feet above you is a gaping hole in the earth's surface through which pours bright sunshine! A few seedlings from the world above, nurtured by the sunlight and occasional rains, have grown into giant trees, making this a virtual oasis in the desert of the Underground Empire. To the west is a sheer precipice, dropping nearly fifty feet to jagged rocks below. The way south is barred by a forbidding stone wall, crumbling from age. There is a jagged opening in the wall to the southwest, through which leaks a fine mist. The land to the east looks lifeless and barren.\nA rope is tied to one of the large trees here and is dangling over the side of the cliff, reaching down to the shelf below.\nIt seems as if somebody has been here recently, as there is some fresh bread lying beneath one of the other trees.",
+      "inventory": "You are carrying:\n  A lamp\nYou can hear quiet footsteps nearby.",
+      "location": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.\nYou can hear quiet footsteps nearby.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "LShadow #53e",
+      "candidates": [
+        "north",
+        "west",
+        "turn off lamp",
+        "east",
+        "south"
+      ],
+      "log_p": [
+        -0.0006800048272028469,
+        -10.156929781950069,
+        -7.656929781950069,
+        -11.125679781950069,
+        -8.781929781950069
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.0006800048272028469,
+        -10.156929781950069,
+        -7.656929781950069,
+        -11.125679781950069,
+        -8.781929781950069
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You've taken the lamp, turned it on, and explored several key areas including the junction, barren area, and the shadowy land. You are now on a cliff overlooking the ocean with a path descending to the beach and a decaying stone wall to the north. The lamp is still lit and may be useful for visibility or puzzles. The quiet footsteps nearby suggest potential danger or a puzzle element.\",\n    \"next_objective\": \"Investigate the decaying wall to the north or descend the cliff path to the beach to explore new areas and uncover hidden objects or solutions.\",\n    \"reasoning1\": \"Investigating the decaying wall could reveal a hidden passage or object. The wall is a prominent feature and might be part of a puzzle.\",\n    \"option1\": \"north\",\n    \"confidence1\": 25,\n    \"reasoning2\": \"Descending the cliff path could lead to a new area where items or characters are located. The beach might hold a key object or provide a solution to an earlier problem.\",\n    \"option2\": \"west\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"Turning off the lamp might be necessary if the environment changes or if a puzzle requires darkness, such as revealing hidden clues or triggering an event.\",\n    \"option3\": \"turn off lamp\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"The quiet footsteps might indicate another entity nearby. Moving east could help investigate the source of the sound or avoid a threat.\",\n    \"option4\": \"east\",\n    \"confidence4\": 20,\n    \"reasoning5\": \"Exploring south might lead to the rolling hills filled with eerie shadows, which could be a source of valuable information or a new puzzle.\",\n    \"option5\": \"south\",\n    \"confidence5\": 15,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Cliff\nThis is a remarkable spot in the dungeon. Perhaps two hundred feet above you is a gaping hole in the earth's surface through which pours bright sunshine! A few seedlings from the world above, nurtured by the sunlight and occasional rains, have grown into giant trees, making this a virtual oasis in the desert of the Underground Empire. To the west is a sheer precipice, dropping nearly fifty feet to jagged rocks below. The way south is barred by a forbidding stone wall, crumbling from age. There is a jagged opening in the wall to the southwest, through which leaks a fine mist. The land to the east looks lifeless and barren.\nA rope is tied to one of the large trees here and is dangling over the side of the cliff, reaching down to the shelf below.\nIt seems as if somebody has been here recently, as there is some fresh bread lying beneath one of the other trees.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "north",
+        "put down lamp",
+        "south",
+        "southeast",
+        "take west",
+        "throw west at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 8,
+      "observation": "Cliff\nThis is a remarkable spot in the dungeon. Perhaps two hundred feet above you is a gaping hole in the earth's surface through which pours bright sunshine! A few seedlings from the world above, nurtured by the sunlight and occasional rains, have grown into giant trees, making this a virtual oasis in the desert of the Underground Empire. To the west is a sheer precipice, dropping nearly fifty feet to jagged rocks below. The way south is barred by a forbidding stone wall, crumbling from age. There is a jagged opening in the wall to the southwest, through which leaks a fine mist. The land to the east looks lifeless and barren.\nA rope is tied to one of the large trees here and is dangling over the side of the cliff, reaching down to the shelf below.\nIt seems as if somebody has been here recently, as there is some fresh bread lying beneath one of the other trees.",
+      "action": "take waybread",
+      "next_observation": "Taken.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Cliff\nThis is a remarkable spot in the dungeon. Perhaps two hundred feet above you is a gaping hole in the earth's surface through which pours bright sunshine! A few seedlings from the world above, nurtured by the sunlight and occasional rains, have grown into giant trees, making this a virtual oasis in the desert of the Underground Empire. To the west is a sheer precipice, dropping nearly fifty feet to jagged rocks below. The way south is barred by a forbidding stone wall, crumbling from age. There is a jagged opening in the wall to the southwest, through which leaks a fine mist. The land to the east looks lifeless and barren.\nA rope is tied to one of the large trees here and is dangling over the side of the cliff, reaching down to the shelf below.\nIt seems as if somebody has been here recently, as there is some fresh bread lying beneath one of the other trees.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Cliff #76e",
+      "candidates": [
+        "down",
+        "take waybread",
+        "southwest",
+        "east",
+        "put down lamp"
+      ],
+      "log_p": [
+        -1.0170365600076074,
+        -0.7982865004029628,
+        -1.7357865600076074,
+        -6.5795365600076074,
+        -4.5482865600076074
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -1.0170365600076074,
+        -0.7982865004029628,
+        -1.7357865600076074,
+        -6.5795365600076074,
+        -4.5482865600076074
+      ],
+      "chosen": 1,
+      "base_choice": 1,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have reached the Cliff location, an oasis in the dungeon. You've collected the brass lamp and turned it on, allowing you to see further into the environment. The map shows a complex network of passages, with the next likely exploration paths being to the southwest or down the cliff, or examining the rope and the fresh bread. The presence of a rope and fresh food suggests someone may be nearby or there is a secret passage to explore.\",\n    \"next_objective\": \"Investigate the rope or the fresh bread, or proceed through the jagged opening to the southwest.\",\n    \"reasoning1\": \"The rope could be used to descend the cliff safely, offering a new area to explore.\",\n    \"option1\": \"down\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"Taking the fresh bread could be useful later, and might hint at a hidden or inhabited area nearby.\",\n    \"option2\": \"take waybread\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"The jagged opening to the southwest may lead to a new area or a puzzle location, making it a valuable next step.\",\n    \"option3\": \"southwest\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Exploring east could lead to a new area or a puzzle, and the land appears lifeless, possibly hiding something.\",\n    \"option4\": \"east\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"Putting the lamp down might be necessary to pick up other items or to use the lamp differently.\",\n    \"option5\": \"put down lamp\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Taken.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "down",
+        "east",
+        "jump across cliff",
+        "put down lamp",
+        "southwest",
+        "take waybread",
+        "throw lamp off cliff",
+        "throw trees at lamp",
+        "turn off lamp"
+      ]
+    },
+    {
+      "index": 9,
+      "observation": "Taken.",
+      "action": "down",
+      "next_observation": "Cliff Ledge\nThis is a rock-strewn ledge near the base of a tall cliff. The bottom of the cliff is another fifteen feet below. You have little hope of climbing up the cliff face, but you might be able to scramble down from here (though it's doubtful you could return).\nA long piece of rope is dangling down from the top of the cliff and is within your reach.\nA large chest, closed and locked, is lying among the boulders.",
+      "inventory": "You are carrying:\n  A piece of waybread\n  A lamp\nYou seem to hear, from the southwest, the sounds of the sea.",
+      "location": "Cliff\nThis is a remarkable spot in the dungeon. Perhaps two hundred feet above you is a gaping hole in the earth's surface through which pours bright sunshine! A few seedlings from the world above, nurtured by the sunlight and occasional rains, have grown into giant trees, making this a virtual oasis in the desert of the Underground Empire. To the west is a sheer precipice, dropping nearly fifty feet to jagged rocks below. The way south is barred by a forbidding stone wall, crumbling from age. There is a jagged opening in the wall to the southwest, through which leaks a fine mist. The land to the east looks lifeless and barren.\nA rope is tied to one of the large trees here and is dangling over the side of the cliff, reaching down to the shelf below.\nYou seem to hear, from the southwest, the sounds of the sea.",
+      "reward": 1,
+      "score": 1,
+      "state_key": "Cliff #76e",
+      "candidates": [
+        "down",
+        "east",
+        "southwest",
+        "west",
+        "turn off lamp"
+      ],
+      "log_p": [
+        -0.36006713097892157,
+        -4.391316922362665,
+        -1.297567160781244,
+        -4.610066922362665,
+        -4.985066922362665
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.36006713097892157,
+        -4.391316922362665,
+        -1.297567160781244,
+        -4.610066922362665,
+        -4.985066922362665
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully gathered a lamp and a piece of waybread, explored the surrounding areas including a cliff with a rope, and observed several notable features such as a rock with an imbedded Elvis and a stone wall with an opening. The next challenge is to determine how to proceed from the cliff, which appears to be a strategic location with multiple possible directions and clues.\",\n    \"next_objective\": \"Explore the path below the cliff using the rope or investigate the opening in the stone wall to the southwest for potential clues or treasures.\",\n    \"reasoning1\": \"The rope tied to the tree can be used to descend to the shelf below the cliff, which may lead to new areas or hidden items.\",\n    \"option1\": \"down\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"Moving east might lead to a different area, potentially with new objects or puzzles, as the land to the east appears barren but could conceal something of interest.\",\n    \"option2\": \"east\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"Investigating the opening in the stone wall to the southwest could reveal another passage or room, possibly containing valuable items or important clues.\",\n    \"option3\": \"southwest\",\n    \"confidence3\": 25,\n    \"reasoning4\": \"The sounds of the sea from the southwest suggest there may be a beach or coastal area nearby, which could be accessible and contain unique items or puzzles.\",\n    \"option4\": \"west\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"The lamp is currently on; turning it off might reveal hidden details or reduce distractions, helping to better observe the environment.\",\n    \"option5\": \"turn off lamp\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Cliff Ledge\nThis is a rock-strewn ledge near the base of a tall cliff. The bottom of the cliff is another fifteen feet below. You have little hope of climbing up the cliff face, but you might be able to scramble down from here (though it's doubtful you could return).\nA long piece of rope is dangling down from the top of the cliff and is within your reach.\nA large chest, closed and locked, is lying among the boulders.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "down",
+        "east",
+        "jump across cliff",
+        "put down all",
+        "put down lamp",
+        "put down waybread",
+        "southwest",
+        "throw lamp off cliff",
+        "throw trees at lamp",
+        "throw waybread off cliff",
+        "turn off lamp"
+      ]
+    },
+    {
+      "index": 10,
+      "observation": "Cliff Ledge\nThis is a rock-strewn ledge near the base of a tall cliff. The bottom of the cliff is another fifteen feet below. You have little hope of climbing up the cliff face, but you might be able to scramble down from here (though it's doubtful you could return).\nA long piece of rope is dangling down from the top of the cliff and is within your reach.\nA large chest, closed and locked, is lying among the boulders.",
+      "action": "take rope",
+      "next_observation": "A short tug on the rope convinces you that it is securely fastened from above.",
+      "inventory": "You are carrying:\n  A piece of waybread\n  A lamp",
+      "location": "Cliff Ledge\nThis is a rock-strewn ledge near the base of a tall cliff. The bottom of the cliff is another fifteen feet below. You have little hope of climbing up the cliff face, but you might be able to scramble down from here (though it's doubtful you could return).\nA long piece of rope is dangling down from the top of the cliff and is within your reach.\nA large chest, closed and locked, is lying among the boulders.",
+      "reward": 0,
+      "score": 1,
+      "state_key": "Cliff Ledge #c87",
+      "candidates": [
+        "take chest",
+        "climb down rope",
+        "take rope",
+        "throw waybread off ledge",
+        "look down"
+      ],
+      "log_p": [
+        -0.9973358663325194,
+        -5.778585925937164,
+        -0.4660858663325193,
+        -10.794210925937165,
+        -7.466085925937164
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.9973358663325194,
+        -5.778585925937164,
+        -0.4660858663325193,
+        -10.794210925937165,
+        -7.466085925937164
+      ],
+      "chosen": 2,
+      "base_choice": 2,
+      "proposal_raw": "{\n    \"progress_analysis\": \"So far, the player has collected a brass lamp and a piece of waybread. The lamp has been turned on and used to explore various areas, including the junction, barren area, shadowy land, and a cliff ledge. The player is now at a cliff ledge with a dangling rope and a locked chest among the boulders. The main challenges are figuring out how to use the rope and opening the locked chest, both of which may involve new puzzles or interactions.\",\n    \"next_objective\": \"Investigate the locked chest or figure out how to use the rope to access the bottom of the cliff.\",\n    \"reasoning1\": \"The locked chest might contain valuable items, and trying to take it is a logical first step in exploring it.\",\n    \"option1\": \"take chest\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"The rope is within reach, and climbing down might open new areas to explore or reveal hidden objects.\",\n    \"option2\": \"climb down rope\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"The rope might be used in a creative way, such as tying it to something or using it as a tool for the chest.\",\n    \"option3\": \"take rope\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"The waybread could be used as bait or in a puzzle, and dropping it might be part of a clue or action sequence.\",\n    \"option4\": \"throw waybread off ledge\",\n    \"confidence4\": 20,\n    \"reasoning5\": \"Looking down the cliff may reveal new features or objects not visible from the ledge.\",\n    \"option5\": \"look down\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "A short tug on the rope convinces you that it is securely fastened from above.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": false,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "down",
+        "put down all",
+        "put down lamp",
+        "put down waybread",
+        "take chest",
+        "throw lamp at long",
+        "throw lamp off ledge",
+        "throw waybread off ledge",
+        "turn off lamp"
+      ]
+    },
+    {
+      "index": 11,
+      "observation": "A short tug on the rope convinces you that it is securely fastened from above.",
+      "action": "take chest",
+      "next_observation": "Taken.",
+      "inventory": "You are carrying:\n  A piece of waybread\n  A lamp",
+      "location": "Cliff Ledge\nThis is a rock-strewn ledge near the base of a tall cliff. The bottom of the cliff is another fifteen feet below. You have little hope of climbing up the cliff face, but you might be able to scramble down from here (though it's doubtful you could return).\nA long piece of rope is dangling down from the top of the cliff and is within your reach.\nA large chest, closed and locked, is lying among the boulders.",
+      "reward": 0,
+      "score": 1,
+      "state_key": "Cliff Ledge #c87",
+      "candidates": [
+        "take chest",
+        "open chest",
+        "down",
+        "turn off lamp",
+        "put down lamp"
+      ],
+      "log_p": [
+        -0.005146848781592663,
+        -5.723896619210578,
+        -6.317646619210578,
+        -11.848897096047736,
+        -9.802022096047736
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.005146848781592663,
+        -5.723896619210578,
+        -6.317646619210578,
+        -11.848897096047736,
+        -9.802022096047736
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have collected the waybread and descended to the cliff ledge, where you found a rope and a locked chest. The rope is secured from above and cannot be removed, but it might be useful for climbing or pulling something down. The chest is closed and locked, so opening it is a key next step. You also have a lamp, which is currently on.\",\n    \"next_objective\": \"Open the large chest or find a way to descend further to the bottom of the cliff.\",\n    \"reasoning1\": \"Opening the chest could provide a key, tool, or other valuable item that will help progress in the game.\",\n    \"option1\": \"take chest\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"The chest is locked, so it likely requires a key or other means to open. Taking it may allow you to inspect it more closely or interact with it in a future location.\",\n    \"option2\": \"open chest\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"The rope is secured and could be used to descend further or to pull something down from above. Scrambling down may be a viable option.\",\n    \"option3\": \"down\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"The lamp is currently on, which is useful for visibility. Turning it off may conserve power or trigger a hidden response.\",\n    \"option4\": \"turn off lamp\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"If the chest cannot be opened yet, the lamp or waybread might be used to interact with it in a different way, such as lighting something or offering an item.\",\n    \"option5\": \"put down lamp\",\n    \"confidence5\": 15,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Taken.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "down",
+        "put down all",
+        "put down lamp",
+        "put down waybread",
+        "take chest",
+        "throw lamp at long",
+        "throw lamp off ledge",
+        "throw waybread off ledge",
+        "turn off lamp"
+      ]
+    },
+    {
+      "index": 12,
+      "observation": "Taken.",
+      "action": "down",
+      "next_observation": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+      "inventory": "You are carrying:\n  A chest\n  A piece of waybread\n  A lamp",
+      "location": "Cliff Ledge\nThis is a rock-strewn ledge near the base of a tall cliff. The bottom of the cliff is another fifteen feet below. You have little hope of climbing up the cliff face, but you might be able to scramble down from here (though it's doubtful you could return).\nA long piece of rope is dangling down from the top of the cliff and is within your reach.",
+      "reward": 0,
+      "score": 1,
+      "state_key": "Cliff Ledge #c87",
+      "candidates": [
+        "down",
+        "throw lamp at long",
+        "put down all",
+        "open chest",
+        "turn off lamp"
+      ],
+      "log_p": [
+        -0.7014555498273112,
+        -4.607705609431956,
+        -3.7952056094319557,
+        -0.7639555498273112,
+        -5.138955609431956
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.7014555498273112,
+        -4.607705609431956,
+        -3.7952056094319557,
+        -0.7639555498273112,
+        -5.138955609431956
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have reached the Cliff Ledge, near the base of a tall cliff with a rope dangling from the top. You are carrying a chest, a piece of waybread, and a lamp. The rope appears to be securely fastened from above, so climbing up is not an option. Your next move must involve either using the rope, exploring the ledge, or preparing to descend further.\",\n    \"next_objective\": \"Determine the purpose of the rope or explore the ledge for possible paths or items.\",\n    \"reasoning1\": \"Descending the cliff could lead to a new area or reveal further clues about the rope's origin and utility.\",\n    \"option1\": \"down\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"Investigating the rope more closely might reveal if it can be used for something other than climbing, such as tying items or triggering a mechanism.\",\n    \"option2\": \"throw lamp at long\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"Putting down some items might make movement easier or free up space for a puzzle involving the rope.\",\n    \"option3\": \"put down all\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"The chest may contain something useful or be a key item; opening it could reveal a new tool or clue.\",\n    \"option4\": \"open chest\",\n    \"confidence4\": 25,\n    \"reasoning5\": \"The lamp might have a special use in this location, such as lighting a path or interacting with a hidden mechanism.\",\n    \"option5\": \"turn off lamp\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "down",
+        "put down all",
+        "put down chest",
+        "put down lamp",
+        "put down waybread",
+        "throw chest off ledge",
+        "throw lamp at long",
+        "throw lamp off ledge",
+        "throw waybread off ledge",
+        "turn off lamp"
+      ]
+    },
+    {
+      "index": 13,
+      "observation": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+      "action": "northeast",
+      "next_observation": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+      "inventory": "You are carrying:\n  A chest\n  A piece of waybread\n  A lamp",
+      "location": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+      "reward": 0,
+      "score": 1,
+      "state_key": "Cliff Base #ad4",
+      "candidates": [
+        "northeast",
+        "south",
+        "throw lamp at ledge",
+        "take rope",
+        "put down chest"
+      ],
+      "log_p": [
+        -0.02151364669020087,
+        -4.802763547970008,
+        -4.396513547970008,
+        -7.834013547970008,
+        -7.927763547970008
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.02151364669020087,
+        -4.802763547970008,
+        -4.396513547970008,
+        -7.834013547970008,
+        -7.927763547970008
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You've navigated through various areas of the dungeon, including a barren area, a shadowy land, and a cliff. You've collected a chest, a piece of waybread, and a lamp. Currently, you are at the base of a cliff with a steep climbing path to the northeast and a sandy area to the south. The next challenge involves exploring these adjacent areas for potential puzzles or points.\",\n    \"next_objective\": \"Explore the steep climbing path to the northeast and the sandy area to the south for potential discoveries or puzzles.\",\n    \"reasoning1\": \"The steep climbing path to the northeast could lead to a new area with points or puzzles to solve.\",\n    \"option1\": \"northeast\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"The sandy area to the south might contain hidden objects or clues for future puzzles.\",\n    \"option2\": \"south\",\n    \"confidence2\": 30,\n    \"reasoning3\": \"Throwing the lamp at the ledge could reveal hidden details or provide light for further exploration.\",\n    \"option3\": \"throw lamp at ledge\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"The rope is secured from above and might be useful for climbing or crossing gaps later in the game.\",\n    \"option4\": \"take rope\",\n    \"confidence4\": 10,\n    \"reasoning5\": \"Putting the chest down might be necessary to access another object or move freely in the current area.\",\n    \"option5\": \"put down chest\",\n    \"confidence5\": 5,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "northeast",
+        "put down all",
+        "put down chest",
+        "put down lamp",
+        "put down waybread",
+        "south",
+        "throw lamp at ledge",
+        "turn off lamp"
+      ]
+    },
+    {
+      "index": 14,
+      "observation": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+      "action": "southeast",
+      "next_observation": "Barren Area",
+      "inventory": "You are carrying:\n  A chest\n  A piece of waybread\n  A lamp",
+      "location": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+      "reward": 0,
+      "score": 1,
+      "state_key": "HairpLoop #c14",
+      "candidates": [
+        "southeast",
+        "southwest",
+        "examine rope",
+        "put down chest",
+        "put down waybread"
+      ],
+      "log_p": [
+        -0.0005685587795883529,
+        -8.40681850150325,
+        -8.28181850150325,
+        -11.67244350150325,
+        -9.39119350150325
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.0005685587795883529,
+        -8.40681850150325,
+        -8.28181850150325,
+        -11.67244350150325,
+        -9.39119350150325
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"So far, you've navigated from a barren area through a shadowy land to a cliff overlooking the ocean, where you collected a piece of waybread, a rope, and a chest. You now find yourself at the Hairpin Loop on a steep and rocky path. The next challenge is to determine which direction to proceed, as the path leads either to a desolate plain or back to the base of the cliff.\",\n    \"next_objective\": \"Explore the desolate plain to the southeast, which may contain new locations or puzzles to solve.\",\n    \"reasoning1\": \"Moving southeast will allow you to explore the desolate plain, which could lead to new areas and potentially more points.\",\n    \"option1\": \"southeast\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"Returning southwest may provide additional insight into the base of the cliff and any potential interactions with the rope or other objects.\",\n    \"option2\": \"southwest\",\n    \"confidence2\": 30,\n    \"reasoning3\": \"Examining the rope further may reveal new possibilities, such as whether it can be used to climb or assist in exploration.\",\n    \"option3\": \"examine rope\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Putting down the chest might be necessary if you need to carry fewer items to interact with objects or solve a puzzle.\",\n    \"option4\": \"put down chest\",\n    \"confidence4\": 5,\n    \"reasoning5\": \"Putting down the waybread might also be part of solving a puzzle or making space for another object.\",\n    \"option5\": \"put down waybread\",\n    \"confidence5\": 5,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Barren Area",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "down",
+        "put down all",
+        "put down chest",
+        "put down lamp",
+        "put down waybread",
+        "throw lamp at path",
+        "turn off lamp",
+        "up"
+      ]
+    },
+    {
+      "index": 15,
+      "observation": "Barren Area",
+      "action": "throw mist at lamp",
+      "next_observation": "The lamp has smashed into the floor, and the light has gone out.",
+      "inventory": "You are carrying:\n  A chest\n  A piece of waybread\n  A lamp",
+      "location": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "reward": 0,
+      "score": 1,
+      "state_key": "Barren Area #875",
+      "candidates": [
+        "throw mist at lamp",
+        "northwest",
+        "west",
+        "southeast",
+        "southwest"
+      ],
+      "log_p": [
+        -0.15544355810094027,
+        -3.9054435282986177,
+        -2.9054435282986177,
+        -6.905443766717197,
+        -2.6866935282986177
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.15544355810094027,
+        -3.9054435282986177,
+        -2.9054435282986177,
+        -6.905443766717197,
+        -2.6866935282986177
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You've collected a chest, waybread, and a lamp, and navigated through the Land of Shadow and the cliff areas. The Barren Area appears to be a transitional area between different regions of the dungeon. The presence of a thin mist and a trail to the northwest suggests possible points of interest or puzzles.\",\n    \"next_objective\": \"Investigate the thin mist and the trail to the northwest to find a new area or solve a puzzle.\",\n    \"reasoning1\": \"The thin mist could be an object or element that interacts with the lamp or another item, possibly revealing a hidden path or clue.\",\n    \"option1\": \"throw mist at lamp\",\n    \"confidence1\": 25,\n    \"reasoning2\": \"The trail to the northwest appears promising and may lead to a new area or important object that can contribute to the game's progression.\",\n    \"option2\": \"northwest\",\n    \"confidence2\": 30,\n    \"reasoning3\": \"Exploring westward toward the vegetated area might lead to a different environment or a puzzle involving the waybread or lamp.\",\n    \"option3\": \"west\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"Climbing back up the path southeast might lead to a higher vantage point or a new area not yet explored.\",\n    \"option4\": \"southeast\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"Inspecting the crumbling wall and mist source might reveal a hidden passage or object to collect.\",\n    \"option5\": \"southwest\",\n    \"confidence5\": 15,\n    \"best_action\": 2\n}",
+      "env_n": null,
+      "delta": "The lamp has smashed into the floor, and the light has gone out.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "northwest",
+        "put down all",
+        "put down chest",
+        "put down lamp",
+        "put down waybread",
+        "southwest",
+        "throw mist at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 16,
+      "observation": "The lamp has smashed into the floor, and the light has gone out.",
+      "action": "take lantern",
+      "next_observation": "Taken.",
+      "inventory": "You are carrying:\n  A chest\n  A piece of waybread",
+      "location": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.\nThere is a broken brass lantern here.",
+      "reward": 0,
+      "score": 1,
+      "state_key": "Barren Area #875",
+      "candidates": [
+        "take lantern",
+        "northwest",
+        "southwest",
+        "open chest",
+        "west"
+      ],
+      "log_p": [
+        -0.077882842972335,
+        -4.765382850422916,
+        -2.8591328504229154,
+        -5.734132850422916,
+        -5.140382850422916
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.077882842972335,
+        -4.765382850422916,
+        -2.8591328504229154,
+        -5.734132850422916,
+        -5.140382850422916
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have descended from the cliff area and explored the surrounding terrain, collecting a chest and waybread. The lamp was accidentally destroyed, removing a potential light source. You are now in a Barren Area, with a trail leading to rocky terrain and a misty opening in a stone wall. The next challenge is to find a new light source or continue exploring the area to uncover new paths and items.\",\n    \"next_objective\": \"Find a new light source or explore new accessible paths.\",\n    \"reasoning1\": \"The broken lantern may be useful or repairable, and picking it up will help assess its condition or provide a new tool for exploration.\",\n    \"option1\": \"take lantern\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"The trail to the northwest could lead to a more promising area with items or a new light source.\",\n    \"option2\": \"northwest\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"The opening to the southwest is seeping mist, which might lead to a hidden or dangerous area with valuable items or clues.\",\n    \"option3\": \"southwest\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"The chest in your inventory might contain a light source or useful item that could help in the dark areas you've encountered.\",\n    \"option4\": \"open chest\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"Exploring west could lead to the vegetated area mentioned, which might provide new resources or a light source.\",\n    \"option5\": \"west\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Taken.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "northwest",
+        "put down all",
+        "put down chest",
+        "put down waybread",
+        "southwest",
+        "take lantern",
+        "west"
+      ]
+    },
+    {
+      "index": 17,
+      "observation": "Taken.",
+      "action": "southwest",
+      "next_observation": "It is pitch black. You are likely to be eaten by a grue.\nYou can hear quiet footsteps nearby.",
+      "inventory": "You are carrying:\n  A broken brass lantern\n  A chest\n  A piece of waybread",
+      "location": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "reward": 0,
+      "score": 1,
+      "state_key": "Barren Area #875",
+      "candidates": [
+        "southwest",
+        "northwest",
+        "put down chest",
+        "put down waybread",
+        "put down lantern"
+      ],
+      "log_p": [
+        -0.010603839496718498,
+        -5.229353924247072,
+        -5.510603924247072,
+        -7.479353924247072,
+        -7.448103924247072
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.010603839496718498,
+        -5.229353924247072,
+        -5.510603924247072,
+        -7.479353924247072,
+        -7.448103924247072
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have moved through the cliff area and descended to the base, collecting a chest, waybread, and a broken brass lantern. The Barren Area is now your location, and you have access to the southwest opening where mist seeps through and a trail to the northwest. The lamp was broken earlier, and the lantern is now in your inventory.\",\n    \"next_objective\": \"Explore the southwest opening or the trail to the northwest to discover new areas or hidden features.\",\n    \"reasoning1\": \"The southwest opening is a unique location where mist seeps through, suggesting potential puzzles or hidden passages.\",\n    \"option1\": \"southwest\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"The trail to the northwest may lead to a safer or more resource-rich area for exploration.\",\n    \"option2\": \"northwest\",\n    \"confidence2\": 30,\n    \"reasoning3\": \"Putting down the chest could lighten your inventory and prevent carrying issues in future moves.\",\n    \"option3\": \"put down chest\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"Putting down the waybread may free up inventory space for more useful items you might encounter.\",\n    \"option4\": \"put down waybread\",\n    \"confidence4\": 10,\n    \"reasoning5\": \"Putting down the broken lantern could help avoid accidentally using it again if it has no further utility.\",\n    \"option5\": \"put down lantern\",\n    \"confidence5\": 5,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "It is pitch black. You are likely to be eaten by a grue.\nYou can hear quiet footsteps nearby.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": true,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "northwest",
+        "put down all",
+        "put down chest",
+        "put down lantern",
+        "put down waybread",
+        "southwest",
+        "west"
+      ]
+    },
+    {
+      "index": 18,
+      "observation": "It is pitch black. You are likely to be eaten by a grue.\nYou can hear quiet footsteps nearby.",
+      "action": "south",
+      "next_observation": "Oh, no! A lurking grue slithered into the room and devoured you!\n \n   ****  You have died  **** \n\nYou find yourself deep within the earth in a barren prison cell. Outside the iron-barred window, you can see a great, fiery pit. Flames leap up and very nearly sear your flesh. After a while, footfalls can be heard in the distance, then closer and closer.... The door swings open, and in walks an old man.\n\nHe is dressed simply in a hood and cloak, wearing a few simple jewels, carrying something under one arm, and leaning on a wooden staff. A single key, as if to a massive prison cell, hangs from his belt.\n\nHe raises the staff toward you and you hear him speak, as if in a dream: \"I await you, though your journey be long and full of peril. Go then, and let me not wait long!\" You feel some great power well up inside you and you fall to the floor. The next moment, you are awakening, as if from a deep slumber.\n\nEndless Stair\nThere is a broken brass lantern here.",
+      "inventory": "You are carrying:\n  A broken brass lantern\n  A chest\n  A piece of waybread\nYou can hear quiet footsteps nearby.",
+      "location": "It is pitch black. You are likely to be eaten by a grue.\nYou can hear quiet footsteps nearby.",
+      "reward": 0,
+      "score": 1,
+      "state_key": "LShadow #5f7",
+      "candidates": [
+        "put down all",
+        "west",
+        "south",
+        "north",
+        "southwest"
+      ],
+      "log_p": [
+        -1.497020331834845,
+        -1.278270331834845,
+        -1.184520331834845,
+        -3.153270331834845,
+        -1.903270331834845
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -1.497020331834845,
+        -1.278270331834845,
+        -1.184520331834845,
+        -3.153270331834845,
+        -1.903270331834845
+      ],
+      "chosen": 2,
+      "base_choice": 2,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You've navigated down the cliff and collected several items, including a broken brass lantern, a chest, and a piece of waybread. However, you are now in total darkness and potentially in danger of being eaten by a grue. The quiet footsteps suggest you are not alone.\",\n    \"next_objective\": \"Find a light source to navigate the dark and avoid the grue.\",\n    \"reasoning1\": \"Putting down items may lighten your load and allow you to move more freely or trigger an event.\",\n    \"option1\": \"put down all\",\n    \"confidence1\": 20,\n    \"reasoning2\": \"The footsteps suggest movement or a presence nearby; moving west may lead you away from the threat or toward a light source.\",\n    \"option2\": \"west\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"South may lead to a different area where a light source or exit can be found, possibly safer or more accessible.\",\n    \"option3\": \"south\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Upward movement may be possible if a light source is above or if the footsteps are leading you toward a path out of the darkness.\",\n    \"option4\": \"north\",\n    \"confidence4\": 20,\n    \"reasoning5\": \"Moving southwest might lead to a familiar area or a resource to solve the darkness problem, like a light source.\",\n    \"option5\": \"southwest\",\n    \"confidence5\": 20,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Oh, no! A lurking grue slithered into the room and devoured you!\n \n   ****  You have died  **** \n\nYou find yourself deep within the earth in a barren prison cell. Outside the iron-barred window, you can see a great, fiery pit. Flames leap up and very nearly sear your flesh. After a while, footfalls can be heard in the distance, then closer and closer.... The door swings open, and in walks an old man.\n\nHe is dressed simply in a hood and cloak, wearing a few simple jewels, carrying something under one arm, and leaning on a wooden staff. A single key, as if to a massive prison cell, hangs from his belt.\n\nHe raises the staff toward you and you hear him speak, as if in a dream: \"I await you, though your journey be long and full of peril. Go then, and let me not wait long!\" You feel some great power well up inside you and you fall to the floor. The next moment, you are awakening, as if from a deep slumber.\n\nEndless Stair\nThere is a broken brass lantern here.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": false,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "down",
+        "east",
+        "north",
+        "put down all",
+        "put down chest",
+        "put down lantern",
+        "put down waybread",
+        "south",
+        "southwest",
+        "west"
+      ]
+    }
+  ],
+  "ended": true,
+  "score": 1,
+  "raw_score": 1,
+  "max_score": 7,
+  "norm_score": 0.142857,
+  "success": false,
+  "outcome": 0.0,
+  "counters": {
+    "n_steps_with_retrieval": 0,
+    "n_advantage_overrides": 0,
+    "n_memory_actions_injected": 0,
+    "n_json_parse_failures": 0,
+    "n_action_repairs": 0,
+    "n_conf_degenerate": 0,
+    "n_logit_fallbacks": 0,
+    "n_label_floor": 0,
+    "n_teacher_changed": 0,
+    "n_scoring_failures": 0,
+    "n_steps_with_skill": 0,
+    "n_mask_events": 0,
+    "n_repeat_steps": 1,
+    "n_no_change": 0,
+    "n_teacher_calls": 0,
+    "n_score_calls": 0,
+    "n_env_calls": 0,
+    "n_env_hit": 0,
+    "n_env_match": 0,
+    "n_first_dropped": 0,
+    "n_offlist_candidates": 14,
+    "n_injected": 0,
+    "n_injected_chosen": 0,
+    "n_world_change": 15,
+    "n_score_injected": 0,
+    "n_score_injected_chosen": 0,
+    "f_noprop": 1
+  },
+  "n_new_records": 19,
+  "new_records": [
+    {
+      "id": 1,
+      "trial": 1,
+      "key": "Endless Stair #0f7",
+      "action": "take brass",
+      "delta": "Taken.",
+      "follow": [
+        {
+          "action": "turn on lamp",
+          "delta": "The lamp is now on.",
+          "known": false,
+          "key": "Endless Stair #0f7",
+          "after": "Endless Stair #0f7"
+        },
+        {
+          "action": "south",
+          "delta": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+          "known": false,
+          "key": "Endless Stair #0f7",
+          "after": "Junction #4c6"
+        }
+      ],
+      "step": 0,
+      "after": "Endless Stair #0f7"
+    },
+    {
+      "id": 2,
+      "trial": 1,
+      "key": "Endless Stair #0f7",
+      "action": "turn on lamp",
+      "delta": "The lamp is now on.",
+      "follow": [
+        {
+          "action": "south",
+          "delta": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+          "known": false,
+          "key": "Endless Stair #0f7",
+          "after": "Junction #4c6"
+        },
+        {
+          "action": "take sword",
+          "delta": "The sword is deeply imbedded within the rock. You can't even begin to budge it.",
+          "known": false,
+          "key": "Junction #4c6",
+          "after": "Junction #4c6"
+        }
+      ],
+      "step": 1,
+      "after": "Endless Stair #0f7"
+    },
+    {
+      "id": 3,
+      "trial": 1,
+      "key": "Endless Stair #0f7",
+      "action": "south",
+      "delta": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+      "follow": [
+        {
+          "action": "take sword",
+          "delta": "The sword is deeply imbedded within the rock. You can't even begin to budge it.",
+          "known": false,
+          "key": "Junction #4c6",
+          "after": "Junction #4c6"
+        },
+        {
+          "action": "west",
+          "delta": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+          "known": false,
+          "key": "Junction #4c6",
+          "after": "Barren Area #875"
+        }
+      ],
+      "step": 2,
+      "after": "Junction #4c6"
+    },
+    {
+      "id": 4,
+      "trial": 1,
+      "key": "Junction #4c6",
+      "action": "take sword",
+      "delta": "The sword is deeply imbedded within the rock. You can't even begin to budge it.",
+      "follow": [
+        {
+          "action": "west",
+          "delta": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+          "known": false,
+          "key": "Junction #4c6",
+          "after": "Barren Area #875"
+        },
+        {
+          "action": "southwest",
+          "delta": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "LShadow #85b"
+        }
+      ],
+      "step": 3,
+      "after": "Junction #4c6"
+    },
+    {
+      "id": 5,
+      "trial": 1,
+      "key": "Junction #4c6",
+      "action": "west",
+      "delta": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "follow": [
+        {
+          "action": "southwest",
+          "delta": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "LShadow #85b"
+        },
+        {
+          "action": "west",
+          "delta": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.",
+          "known": false,
+          "key": "LShadow #85b",
+          "after": "LShadow #53e"
+        }
+      ],
+      "step": 4,
+      "after": "Barren Area #875"
+    },
+    {
+      "id": 6,
+      "trial": 1,
+      "key": "Barren Area #875",
+      "action": "southwest",
+      "delta": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+      "follow": [
+        {
+          "action": "west",
+          "delta": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.",
+          "known": false,
+          "key": "LShadow #85b",
+          "after": "LShadow #53e"
+        },
+        {
+          "action": "north",
+          "delta": "Cliff\nThis is a remarkable spot in the dungeon. Perhaps two hundred feet above you is a gaping hole in the earth's surface through which pours bright sunshine! A few seedlings from the world above, nurtured by the sunlight and occasional rains, have grown into giant trees, making this a virtual oasis in the desert of the Underground Empire. To the west is a sheer precipice, dropping nearly fifty feet to jagged rocks below. The way south is barred by a forbidding stone wall, crumbling from age. There is a jagged opening in the wall to the southwest, through which leaks a fine mist. The land to the east looks lifeless and barren.\nA rope is tied to one of the large trees here and is dangling over the side of the cliff, reaching down to the shelf below.\nIt seems as if somebody has been here recently, as there is some fresh bread lying beneath one of the other trees.",
+          "known": false,
+          "key": "LShadow #53e",
+          "after": "Cliff #76e"
+        }
+      ],
+      "step": 5,
+      "after": "LShadow #85b"
+    },
+    {
+      "id": 7,
+      "trial": 1,
+      "key": "LShadow #85b",
+      "action": "west",
+      "delta": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.",
+      "follow": [
+        {
+          "action": "north",
+          "delta": "Cliff\nThis is a remarkable spot in the dungeon. Perhaps two hundred feet above you is a gaping hole in the earth's surface through which pours bright sunshine! A few seedlings from the world above, nurtured by the sunlight and occasional rains, have grown into giant trees, making this a virtual oasis in the desert of the Underground Empire. To the west is a sheer precipice, dropping nearly fifty feet to jagged rocks below. The way south is barred by a forbidding stone wall, crumbling from age. There is a jagged opening in the wall to the southwest, through which leaks a fine mist. The land to the east looks lifeless and barren.\nA rope is tied to one of the large trees here and is dangling over the side of the cliff, reaching down to the shelf below.\nIt seems as if somebody has been here recently, as there is some fresh bread lying beneath one of the other trees.",
+          "known": false,
+          "key": "LShadow #53e",
+          "after": "Cliff #76e"
+        },
+        {
+          "action": "take waybread",
+          "delta": "Taken.",
+          "known": false,
+          "key": "Cliff #76e",
+          "after": "Cliff #76e"
+        }
+      ],
+      "step": 6,
+      "after": "LShadow #53e"
+    },
+    {
+      "id": 8,
+      "trial": 1,
+      "key": "LShadow #53e",
+      "action": "north",
+      "delta": "Cliff\nThis is a remarkable spot in the dungeon. Perhaps two hundred feet above you is a gaping hole in the earth's surface through which pours bright sunshine! A few seedlings from the world above, nurtured by the sunlight and occasional rains, have grown into giant trees, making this a virtual oasis in the desert of the Underground Empire. To the west is a sheer precipice, dropping nearly fifty feet to jagged rocks below. The way south is barred by a forbidding stone wall, crumbling from age. There is a jagged opening in the wall to the southwest, through which leaks a fine mist. The land to the east looks lifeless and barren.\nA rope is tied to one of the large trees here and is dangling over the side of the cliff, reaching down to the shelf below.\nIt seems as if somebody has been here recently, as there is some fresh bread lying beneath one of the other trees.",
+      "follow": [
+        {
+          "action": "take waybread",
+          "delta": "Taken.",
+          "known": false,
+          "key": "Cliff #76e",
+          "after": "Cliff #76e"
+        },
+        {
+          "action": "down",
+          "delta": "Cliff Ledge\nThis is a rock-strewn ledge near the base of a tall cliff. The bottom of the cliff is another fifteen feet below. You have little hope of climbing up the cliff face, but you might be able to scramble down from here (though it's doubtful you could return).\nA long piece of rope is dangling down from the top of the cliff and is within your reach.\nA large chest, closed and locked, is lying among the boulders.",
+          "known": false,
+          "key": "Cliff #76e",
+          "after": "Cliff Ledge #c87"
+        }
+      ],
+      "step": 7,
+      "after": "Cliff #76e"
+    },
+    {
+      "id": 9,
+      "trial": 1,
+      "key": "Cliff #76e",
+      "action": "take waybread",
+      "delta": "Taken.",
+      "follow": [
+        {
+          "action": "down",
+          "delta": "Cliff Ledge\nThis is a rock-strewn ledge near the base of a tall cliff. The bottom of the cliff is another fifteen feet below. You have little hope of climbing up the cliff face, but you might be able to scramble down from here (though it's doubtful you could return).\nA long piece of rope is dangling down from the top of the cliff and is within your reach.\nA large chest, closed and locked, is lying among the boulders.",
+          "known": false,
+          "key": "Cliff #76e",
+          "after": "Cliff Ledge #c87"
+        },
+        {
+          "action": "take rope",
+          "delta": "A short tug on the rope convinces you that it is securely fastened from above.",
+          "known": false,
+          "key": "Cliff Ledge #c87",
+          "after": "Cliff Ledge #c87"
+        }
+      ],
+      "step": 8,
+      "after": "Cliff #76e"
+    },
+    {
+      "id": 10,
+      "trial": 1,
+      "key": "Cliff #76e",
+      "action": "down",
+      "delta": "Cliff Ledge\nThis is a rock-strewn ledge near the base of a tall cliff. The bottom of the cliff is another fifteen feet below. You have little hope of climbing up the cliff face, but you might be able to scramble down from here (though it's doubtful you could return).\nA long piece of rope is dangling down from the top of the cliff and is within your reach.\nA large chest, closed and locked, is lying among the boulders.",
+      "follow": [
+        {
+          "action": "take rope",
+          "delta": "A short tug on the rope convinces you that it is securely fastened from above.",
+          "known": false,
+          "key": "Cliff Ledge #c87",
+          "after": "Cliff Ledge #c87"
+        },
+        {
+          "action": "take chest",
+          "delta": "Taken.",
+          "known": false,
+          "key": "Cliff Ledge #c87",
+          "after": "Cliff Ledge #c87"
+        }
+      ],
+      "step": 9,
+      "after": "Cliff Ledge #c87"
+    },
+    {
+      "id": 11,
+      "trial": 1,
+      "key": "Cliff Ledge #c87",
+      "action": "take rope",
+      "delta": "A short tug on the rope convinces you that it is securely fastened from above.",
+      "follow": [
+        {
+          "action": "take chest",
+          "delta": "Taken.",
+          "known": false,
+          "key": "Cliff Ledge #c87",
+          "after": "Cliff Ledge #c87"
+        },
+        {
+          "action": "down",
+          "delta": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+          "known": false,
+          "key": "Cliff Ledge #c87",
+          "after": "Cliff Base #ad4"
+        }
+      ],
+      "step": 10,
+      "after": "Cliff Ledge #c87"
+    },
+    {
+      "id": 12,
+      "trial": 1,
+      "key": "Cliff Ledge #c87",
+      "action": "take chest",
+      "delta": "Taken.",
+      "follow": [
+        {
+          "action": "down",
+          "delta": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+          "known": false,
+          "key": "Cliff Ledge #c87",
+          "after": "Cliff Base #ad4"
+        },
+        {
+          "action": "northeast",
+          "delta": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+          "known": false,
+          "key": "Cliff Base #ad4",
+          "after": "HairpLoop #c14"
+        }
+      ],
+      "step": 11,
+      "after": "Cliff Ledge #c87"
+    },
+    {
+      "id": 13,
+      "trial": 1,
+      "key": "Cliff Ledge #c87",
+      "action": "down",
+      "delta": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+      "follow": [
+        {
+          "action": "northeast",
+          "delta": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+          "known": false,
+          "key": "Cliff Base #ad4",
+          "after": "HairpLoop #c14"
+        },
+        {
+          "action": "southeast",
+          "delta": "Barren Area",
+          "known": false,
+          "key": "HairpLoop #c14",
+          "after": "Barren Area #875"
+        }
+      ],
+      "step": 12,
+      "after": "Cliff Base #ad4"
+    },
+    {
+      "id": 14,
+      "trial": 1,
+      "key": "Cliff Base #ad4",
+      "action": "northeast",
+      "delta": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+      "follow": [
+        {
+          "action": "southeast",
+          "delta": "Barren Area",
+          "known": false,
+          "key": "HairpLoop #c14",
+          "after": "Barren Area #875"
+        },
+        {
+          "action": "throw mist at lamp",
+          "delta": "The lamp has smashed into the floor, and the light has gone out.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "Barren Area #875"
+        }
+      ],
+      "step": 13,
+      "after": "HairpLoop #c14"
+    },
+    {
+      "id": 15,
+      "trial": 1,
+      "key": "HairpLoop #c14",
+      "action": "southeast",
+      "delta": "Barren Area",
+      "follow": [
+        {
+          "action": "throw mist at lamp",
+          "delta": "The lamp has smashed into the floor, and the light has gone out.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "Barren Area #875"
+        },
+        {
+          "action": "take lantern",
+          "delta": "Taken.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "Barren Area #875"
+        }
+      ],
+      "step": 14,
+      "after": "Barren Area #875"
+    },
+    {
+      "id": 16,
+      "trial": 1,
+      "key": "Barren Area #875",
+      "action": "throw mist at lamp",
+      "delta": "The lamp has smashed into the floor, and the light has gone out.",
+      "follow": [
+        {
+          "action": "take lantern",
+          "delta": "Taken.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "Barren Area #875"
+        },
+        {
+          "action": "southwest",
+          "delta": "It is pitch black. You are likely to be eaten by a grue.\nYou can hear quiet footsteps nearby.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "LShadow #5f7"
+        }
+      ],
+      "step": 15,
+      "after": "Barren Area #875"
+    },
+    {
+      "id": 17,
+      "trial": 1,
+      "key": "Barren Area #875",
+      "action": "take lantern",
+      "delta": "Taken.",
+      "follow": [
+        {
+          "action": "southwest",
+          "delta": "It is pitch black. You are likely to be eaten by a grue.\nYou can hear quiet footsteps nearby.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "LShadow #5f7"
+        },
+        {
+          "action": "south",
+          "delta": "Oh, no! A lurking grue slithered into the room and devoured you!\n \n   ****  You have died  **** \n\nYou find yourself deep within the earth in a barren prison cell. Outside the iron-barred window, you can see a great, fiery pit. Flames leap up and very nearly sear your flesh. After a while, footfalls can be heard in the distance, then closer and closer.... The door swings open, and in walks an old man.\n\nHe is dressed simply in a hood and cloak, wearing a few simple jewels, carrying something under one arm, and leaning on a wooden staff. A single key, as if to a massive prison cell, hangs from his belt.\n\nHe raises the staff toward you and you hear him speak, as if in a dream: \"I await you, though your journey be long and full of peril. Go then, and let me not wait long!\" You feel some great power well up inside you and you fall to the floor. The next moment, you are awakening, as if from a deep slumber.\n\nEndless Stair\nThere is a broken brass lantern here.",
+          "known": false,
+          "key": "LShadow #5f7",
+          "after": "Endless Stair"
+        }
+      ],
+      "step": 16,
+      "after": "Barren Area #875"
+    },
+    {
+      "id": 18,
+      "trial": 1,
+      "key": "Barren Area #875",
+      "action": "southwest",
+      "delta": "It is pitch black. You are likely to be eaten by a grue.\nYou can hear quiet footsteps nearby.",
+      "follow": [
+        {
+          "action": "south",
+          "delta": "Oh, no! A lurking grue slithered into the room and devoured you!\n \n   ****  You have died  **** \n\nYou find yourself deep within the earth in a barren prison cell. Outside the iron-barred window, you can see a great, fiery pit. Flames leap up and very nearly sear your flesh. After a while, footfalls can be heard in the distance, then closer and closer.... The door swings open, and in walks an old man.\n\nHe is dressed simply in a hood and cloak, wearing a few simple jewels, carrying something under one arm, and leaning on a wooden staff. A single key, as if to a massive prison cell, hangs from his belt.\n\nHe raises the staff toward you and you hear him speak, as if in a dream: \"I await you, though your journey be long and full of peril. Go then, and let me not wait long!\" You feel some great power well up inside you and you fall to the floor. The next moment, you are awakening, as if from a deep slumber.\n\nEndless Stair\nThere is a broken brass lantern here.",
+          "known": false,
+          "key": "LShadow #5f7",
+          "after": "Endless Stair"
+        }
+      ],
+      "step": 17,
+      "after": "LShadow #5f7"
+    },
+    {
+      "id": 19,
+      "trial": 1,
+      "key": "LShadow #5f7",
+      "action": "south",
+      "delta": "Oh, no! A lurking grue slithered into the room and devoured you!\n \n   ****  You have died  **** \n\nYou find yourself deep within the earth in a barren prison cell. Outside the iron-barred window, you can see a great, fiery pit. Flames leap up and very nearly sear your flesh. After a while, footfalls can be heard in the distance, then closer and closer.... The door swings open, and in walks an old man.\n\nHe is dressed simply in a hood and cloak, wearing a few simple jewels, carrying something under one arm, and leaning on a wooden staff. A single key, as if to a massive prison cell, hangs from his belt.\n\nHe raises the staff toward you and you hear him speak, as if in a dream: \"I await you, though your journey be long and full of peril. Go then, and let me not wait long!\" You feel some great power well up inside you and you fall to the floor. The next moment, you are awakening, as if from a deep slumber.\n\nEndless Stair\nThere is a broken brass lantern here.",
+      "follow": [],
+      "step": 18,
+      "after": "Endless Stair"
+    }
+  ],
+  "skills": [],
+  "n_skills_by_type": {
+    "present": 0,
+    "no_effect": 0,
+    "sequence": 0
+  },
+  "n_dropped": 0,
+  "writer": {
+    "dropped": []
+  },
+  "inject": 0,
+  "procedure": false,
+  "k_after": null,
+  "score_in_skills": false,
+  "score_block": false,
+  "inject_score": 0,
+  "score_events": [
+    {
+      "step": 9,
+      "s": "Cliff #76e",
+      "room": "Cliff",
+      "a": "down",
+      "r": 1,
+      "total": 1,
+      "pre": [
+        "take waybread"
+      ],
+      "end": false
+    }
+  ],
+  "teacher_weights": {},
+  "rule_noeffect": false,
+  "rule": "self_teacher",
+  "penalty_c": 0.0,
+  "score_text": "as_is",
+  "record_limit": null,
+  "facts": "records",
+  "inject_records": 0,
+  "skeleton": [
+    {
+      "s": "Endless Stair #0f7",
+      "a": "take brass",
+      "d": "Taken",
+      "to": "Endless Stair #0f7"
+    },
+    {
+      "s": "Endless Stair #0f7",
+      "a": "south",
+      "d": "Junction You are at the junction of a north-south passage and an east-west passa",
+      "to": "Junction #4c6"
+    },
+    {
+      "s": "Junction #4c6",
+      "a": "west",
+      "d": "Barren Area You are west of the junction, where the rock-bound passage widens ou",
+      "to": "Barren Area #875"
+    },
+    {
+      "s": "Barren Area #875",
+      "a": "southwest",
+      "d": "Land of Shadow You are in a shadowy land of low, rolling hills stretching out to",
+      "to": "LShadow #85b"
+    },
+    {
+      "s": "LShadow #85b",
+      "a": "west",
+      "d": "Land of Shadow You are standing atop a steep cliff, looking west over a vast oce",
+      "to": "LShadow #53e"
+    },
+    {
+      "s": "LShadow #53e",
+      "a": "north",
+      "d": "Cliff This is a remarkable spot in the dungeon. Perhaps two hundred feet above y",
+      "to": "Cliff #76e"
+    },
+    {
+      "s": "Cliff #76e",
+      "a": "take waybread",
+      "d": "Taken",
+      "to": "Cliff #76e"
+    },
+    {
+      "s": "Cliff #76e",
+      "a": "down",
+      "d": "Cliff Ledge This is a rock-strewn ledge near the base of a tall cliff. The botto",
+      "to": "Cliff Ledge #c87"
+    },
+    {
+      "s": "Cliff Ledge #c87",
+      "a": "take chest",
+      "d": "Taken",
+      "to": "Cliff Ledge #c87"
+    },
+    {
+      "s": "Cliff Ledge #c87",
+      "a": "down",
+      "d": "Cliff Base You are at the base of a steep cliff. Directly above you is a wide le",
+      "to": "Cliff Base #ad4"
+    },
+    {
+      "s": "Cliff Base #ad4",
+      "a": "northeast",
+      "d": "Hairpin Loop You are at a sharp turn on a narrow and steeply sloping path, strew",
+      "to": "HairpLoop #c14"
+    },
+    {
+      "s": "HairpLoop #c14",
+      "a": "southeast",
+      "d": "Barren Area",
+      "to": "Barren Area #875"
+    },
+    {
+      "s": "Barren Area #875",
+      "a": "throw mist at lamp",
+      "d": "The lamp has smashed into the floor, and the light has gone out",
+      "to": "Barren Area #875"
+    },
+    {
+      "s": "Barren Area #875",
+      "a": "take lantern",
+      "d": "Taken",
+      "to": "Barren Area #875"
+    }
+  ],
+  "actor_endpoint": "http://localhost:8000/v1",
+  "server": null,
+  "elapsed_seconds": 376.917,
+  "completed_utc": "2026-12-31T12:28:56.186832+00:00"
+}
