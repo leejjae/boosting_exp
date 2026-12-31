@@ -591,24 +591,6 @@
           "stream": 5,
           "game": "zork1",
           "port": 8000
-        },
-        {
-          "arm": "cp1",
-          "stream": 8,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cpsc0",
-          "stream": 8,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cp1e",
-          "stream": 8,
-          "game": "zork1",
-          "port": 8000
         }
       ]
     },
@@ -653,24 +635,6 @@
         {
           "arm": "cp1e",
           "stream": 4,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cp1",
-          "stream": 9,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cpsc0",
-          "stream": 9,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cp1e",
-          "stream": 9,
           "game": "zork1",
           "port": 8000
         }
