@@ -1,0 +1,97 @@
+{
+  "set": "ctz50",
+  "setting": "Zork3 on seeds 2 and 3 carried on to 50 episodes: beta 1.0 for pi_1's 5 alone (mean, EMA) and the self-teacher baseline: Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Set ctz50 (01/01 04:37 KST). The six runs cb1 / cb1e / cpsc0 x seeds 2, 3 of set ctbz (Zork3, 10 episodes, r4090) carried on to 50 episodes, arms unchanged. Why: the user asked on 12/31 for JitRL discount 0.5 on Zork3 (set e50z on a3090, 50 episodes, then 0.95 = e50y); our side has only 10 episodes on Zork3, so nothing could be set next to those runs. Episodes 2-10 over three seeds (points of 7, nobody above 3): mean beta 1.0 2.52, EMA beta 1.0 2.48, mean beta 1.5 1.93, EMA beta 1.5 1.85, the self-teacher baseline 2.15, pi_1 alone 2.5. The beta 1.5 arms (cp1, cp1e) are left at 10 episodes; seed 1 is on s5090 (set ctbs) and is carried on there when that server has room. Zork3 is NOT in the paper table (user, 12/27); the user put it back on 12/31 for the beta test only. My own follow-up (s5090 session), not asked for by the user; stoppable, nothing is deleted.",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_from": "ctbz",
+  "carry_n": 10,
+  "task_id": {
+    "library": 3,
+    "zork1": 7,
+    "zork3": 8
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cb1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 1",
+      "what": "cp1 (pi_1's 5 alone, f = recp, plain mean over the self-teachers) with beta 1 in place of 1.5"
+    },
+    "cb1e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0 --beta 1",
+      "what": "cp1e (EMA, lambda 0.5) with beta 1 in place of 1.5"
+    },
+    "cpsc0": {
+      "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline (concatenation + FIFO) of cp1: f = recp, candidates = pi_1's 5 proposals alone (added 12/28 evening: the user asked for the FIFO score under each candidate construction)"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "cb1",
+          "stream": 2,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 2,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc0",
+          "stream": 2,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cb1",
+          "stream": 3,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 3,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc0",
+          "stream": 3,
+          "game": "zork3",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}

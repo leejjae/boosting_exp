@@ -1,0 +1,79 @@
+{
+  "set": "ctl",
+  "setting": "Library on seeds 4 and 5: EMA with beta 1.0 for pi_1's 5 alone against the self-teacher baseline: Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Set ctl (01/01 04:37 KST). Same protocol as sets ct / ctb: every run of a game starts from the ONE saved first episode of assign/ct_first, 50 steps, seeds as in ct (seed 4 = seed_add 50000, seed 5 = 150000). Arms copied unchanged: cb1e from set ctb (pi_1's 5 alone, f = recp, EMA lambda 0.5, beta 1.0), cpsc0 from set ct50 (the self-teacher baseline: one reader of all attempts, concatenation + FIFO, argmax log q, the same candidates). Why: over episodes 2-10 of Library, cb1e is above cpsc0 on each of the three seeds played so far (12.6 / 12.6 / 13.8 = 13.0 against 9.1 / 10.8 / 11.7 = 10.5; pi_1 alone 10.5, JitRL discount 0.5 9.7). It is the only cell of any game in which the proposed method leads its baseline in the early range, and the difference (+2.5) is 1.6 standard errors with three seeds. Two more seeds say whether it is real; the runs go on to 50 episodes so that the later ranges (11-25, 26-50) get five seeds as well (seeds 1-3: set ctb50, r4090 seed 1, s5090 seeds 2 and 3). Read at 10/50, 25/50, 50/50. My own follow-up (s5090 session), not asked for by the user; stoppable, nothing is deleted.",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "library": 3,
+    "zork1": 7,
+    "zork3": 8
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cb1e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0 --beta 1",
+      "what": "cp1e (EMA, lambda 0.5) with beta 1 in place of 1.5"
+    },
+    "cpsc0": {
+      "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline (concatenation + FIFO) of cp1: f = recp, candidates = pi_1's 5 proposals alone (added 12/28 evening: the user asked for the FIFO score under each candidate construction)"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "cb1e",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc0",
+          "stream": 4,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 5,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc0",
+          "stream": 5,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}
