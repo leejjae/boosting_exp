@@ -1,0 +1,200 @@
+{
+  "set": "ctbs",
+  "setting": "beta above 1.5 (2 and 3) for pi_1's 5 alone (mean, EMA), with Zork3 and its reference rows: Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Set ctbs (12/31 21:23 KST). The user, 12/31 21:19 KST: \"beta를 더 키워서도 돌려봐. 일단은 Zork1, Library, Zork3에서 돌려\". The method runs with beta 1.5 (cp1, cp1e); set ctb checks beta 1.0 (cb1, cb1e, r4090). This set adds beta 2 and 3 (the values are s5090's choice) for pi_1's 5 alone with the plain mean (cb2, cb3) and the EMA (cb2e, cb3e): run 0 (seed 1), 10 episodes x 50 steps, every run of a game starts from the ONE saved first episode of assign/ct_first. Between cb* and cp1 / cp1e nothing but --beta differs. Zork3 (task 8) had no run with f = recp: its shared first episode is episode 1 of a cp1 run played on 12/31 with these settings (assign/ct_first/zork3), and its reference rows run in this set too: cp1, cp1e (beta 1.5), cb1, cb1e (beta 1.0), cpsc0 (the self-teacher baseline that scores pi_1's 5). s5090: Zork1 (4 runs) and Zork3 (9 runs). r4090: Library (4 runs). References for Zork1 and Library: cp1, cp1e, cpsc0 of set ct (s5090), cb1, cb1e of set ctb (r4090).",
+  "episodes": 10,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "library": 3,
+    "zork1": 7,
+    "zork3": 8
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cp1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "candidates = pi_1's 5 proposals alone"
+    },
+    "cp1e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "cp1 with the method's EMA (lambda 0.5) in place of the plain mean: candidates = pi_1's 5 proposals alone (added 12/29: the user asked for EMA with the current f)"
+    },
+    "cpsc0": {
+      "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline (concatenation + FIFO) of cp1: f = recp, candidates = pi_1's 5 proposals alone (added 12/28 evening: the user asked for the FIFO score under each candidate construction)"
+    },
+    "cb1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 1",
+      "what": "cp1 (pi_1's 5 alone, f = recp, plain mean over the self-teachers) with beta 1 in place of 1.5"
+    },
+    "cb1e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0 --beta 1",
+      "what": "cp1e (EMA, lambda 0.5) with beta 1 in place of 1.5"
+    },
+    "cb2": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 2",
+      "what": "cp1 (pi_1's 5 alone, f = recp, plain mean over the self-teachers) with beta 2 in place of 1.5"
+    },
+    "cb2e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0 --beta 2",
+      "what": "cp1e (EMA, lambda 0.5) with beta 2 in place of 1.5"
+    },
+    "cb3": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 3",
+      "what": "cp1 (pi_1's 5 alone, f = recp, plain mean over the self-teachers) with beta 3 in place of 1.5"
+    },
+    "cb3e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0 --beta 3",
+      "what": "cp1e (EMA, lambda 0.5) with beta 3 in place of 1.5"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "cb2",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb2e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb3",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cb3e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cp1",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cp1e",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cb1",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cb2",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cb2e",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cb3",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cb3e",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cpsc0",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "cb2",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb2e",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb3",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb3e",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}
