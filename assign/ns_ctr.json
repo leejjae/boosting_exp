@@ -1,0 +1,90 @@
+{
+  "set": "ctr",
+  "setting": "Library, does an arm repeat a discovery: eight saved attempts (the eighth took the biography), then six more episodes; candidates = pi_1's 5 + the records: Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Set ctr (01/01 04:52 KST), s5090 only, a first look on ONE saved prefix. Every run starts from the SAME eight saved Library attempts, assign/lib_disc8 (= episodes 1-8 of cp1_s3 in set ct50; episode 1 is the shared first episode of assign/ct_first), and plays episodes 9-14. Why: read from the saved runs on 1/1, JitRL discount 0.5 on Library takes the biography in the Rare Books Room (+5) for the first time at episode 11 / 10 / 3 (seeds 0, 1, 2) and then in 60-100% of its episodes (26-50: 92 / 100 / 96%); its score is about 16 with it and 8-11 without, and that is all of its lead over us after episode 10 (14.4 / 15.7 against 9-11). Our 50-episode arms (cp1, cp1e, cpsc0; 147 episodes each) unlock and open that door in 43-63% of their episodes and then get into the room in 1-2%: the game's text never says where the door leads, the working commands ('south', 'enter') are among pi_1's 5 at 12-19% of those steps with log pi_1 about -7.5, and JitRL reads 'south' off the game's list of valid actions. Five of our nine runs got in once or twice (cp1_s3 at episode 8) and none repeated it in the next ten episodes: a memory-less pi_1 does not propose the command again, and where it is a candidate, the one self-teacher whose attempt went through gives it +7.5 (the others +0.4 to +0.9), which the mean over n self-teachers divides by n. This set asks which construction repeats the discovery of attempt 8: cq1 (pi_1's 5 + the records, rule rec3, plain mean, beta 1.5), cq1e (the same with EMA, newest weight 0.5), cq1r (EMA, newest weight 0.8), cqS (the self-teacher baseline with the same candidates). The control is the saved continuation of cp1_s3 itself (pi_1's 5 alone, mean): it never got back in. Read: in how many of episodes 9-14 the biography is taken. Stream 3 = the seed of the prefix. My own first look (s5090 session), not asked for by the user; stoppable, nothing is deleted.",
+  "episodes": 14,
+  "max_steps": 50,
+  "carry_n": 8,
+  "carry_dir": "assign/lib_disc8",
+  "task_id": {
+    "library": 3,
+    "zork1": 7
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cq1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=rec3",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "cr1 of set ct with the record rule in its third form (JR_PROP=rec3): rec2 with three more conditions - a 'here' action changed something the last time it was executed at this place; a first move of a way already made here without leaving the place is not added again; a first move is added only once what an earlier attempt did here before that move is done. Mean over the self-teachers, beta 1.5"
+    },
+    "cq1e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=rec3",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0",
+      "what": "cq1 with the EMA (lambda 0.5) in place of the plain mean"
+    },
+    "cqS": {
+      "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1 JR_PROP=rec3",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline (concatenation + FIFO) of cq1: one reader of all attempts, argmax log q, the same candidates (rec3)"
+    },
+    "cq1r": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=rec3",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.8 --eps 0",
+      "what": "cq1e with the newest self-teacher weighed 0.8 in place of 0.5 (R_k = 0.2 R_{k-1} + 0.8 r_k)"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "cq1r",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cq1",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cq1e",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cqS",
+          "stream": 3,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": []
+    }
+  }
+}
