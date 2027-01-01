@@ -140,3 +140,34 @@ bash tools/ns.sh <server> check | carry | run | status | stop | formula | pack
 - arm: `nf46m`(제안: recall, 평균), `nf46st`(같은 f의 한 블록 self-teacher), `nmc19`(π_1만).
 - `pilot/f_build.py`의 `recall8`, `recallA`, `recallE`, `recallE8`은 offline gate용으로 더한 종류다. 실행 arm에는 쓰지 않는다
   (기존 네 종류의 블록은 글자 단위로 그대로다).
+
+## 7. baseline: Reflexion, AWM, ReasoningBank, EvoTest (`assign/ns_bl50.json`, 01/01)
+
+같은 실행기(`pilot/jr_rel.py`)에 스위치 하나(`JR_BASE=<방법>`, 코드는 `pilot/jr_base.py`)를 더해 돈다. 결과는 `runs/ns_bl50/<server>/`.
+
+```bash
+export NS=assign/ns_bl50.json
+bash tools/ns.sh <server> check | carry | run | status | stop | formula | pack
+```
+
+- **행동을 고르는 쪽은 π_1 그대로다.** 제안 arm `cp1`의 플래그에 `JR_BASE`만 더했다. 매 시도는 첫 시도처럼 이전 시도의 기록 없이
+  시작하고(self-teacher 호출 0), 방법이 쓴 글(guide)이 actor의 system prompt 끝에 `# Guide`로 붙는다. 후보 5개를 내는 호출과
+  확률을 매기는 호출이 둘 다 그 글을 읽고, 실행하는 행동은 argmax log p다.
+- **시도 k 직전에** 방법이 시도 k-1의 저장된 스텝을 읽어 배우고 guide를 쓴다. 그때의 상태가 시도 k의 결과 파일에
+  `method_state`, `guide_used`, `guide_log`, `method_log`로 남는다. 그래서 멈춘 실행은 마지막 저장 시도부터 이어 가고,
+  복사해 온 첫 시도(`assign/ct_first`, guide 없음 = 모든 arm이 공유하는 첫 에피소드)에서 시작할 수 있다.
+- **게임 점수, 종료 신호, 환경의 성공 여부는 어느 역할에도 가지 않는다.** 방법이 성공 여부나 점수를 필요로 하면 같은 LLM이
+  transcript를 읽고 YES/NO 한 토큰으로 답한다(`prompts/baselines/judge_jericho.txt`: "이 시도가 의미 있는 진전에 닿았는가").
+- arm (`JR_BASE`의 값):
+  - `breflexion` (`reflexion`): 매 시도 뒤에 공식 ALFWorld 반성 질의(예시 2개)로 새 plan을 쓴다. guide = 최근 plan 3개. 공식 코드는
+    "과제를 끝내지 못한 시도" 뒤에 반성하는데, 50스텝 시도는 게임을 끝내지 못하므로 매번 반성하고 판정은 묻지 않는다.
+    (`reflexion_judged`: 12/16판. milestone 판정이 NO일 때만 반성한다. Zork1은 첫 시도부터 YES라 한 번도 반성하지 않는다.)
+  - `bawm` (`awm`): 판정이 YES인 시도 뒤에 그 trajectory로 workflow 묶음을 다시 만든다(online AWM). guide = workflow 묶음.
+  - `brbank` (`reasoningbank`): 매 시도 뒤 판정에 따라 공식 성공 / 실패 지시문(T 1.0)으로 memory item을 최대 3개 뽑는다.
+    guide = 공식 머리말 + 가장 가까운 항목 1개의 item. 공식 코드는 query 임베딩의 유사도로 고르는데, 한 게임의 시도는 query가
+    모두 같아 유사도가 같으므로 가장 최근 항목을 쓴다(`JR_RB_TOP`, 기본 1 = 공식의 n).
+  - `bevotest` (`evotest`): guiding prompt의 tree. 매 시도 전에 UCB(C 1.0, D 0.8)로 부모를 고르고 Evolver(T 0.7)가 부모의 prompt를
+    그 부모가 쓰인 시도의 transcript로 다시 쓴다. node의 점수는 게임 점수가 아니라 판정의 p(YES)다. 점수에 기대는 부분(state
+    extractor 코드, 점수가 오른 (상태, 행동) 메모리, 점수 50점 하락 시 최고 node 재사용)은 뺐다. root prompt는 비어 있다.
+- `formula`는 그대로 통과해야 한다(아무도 말하지 않으므로 실행한 행동 = argmax log p).
+- 오프라인 검사: `.venv_tg/bin/python experiments/textgame_skill_sd/pilot/test_base.py` (게임·LLM 없음).

@@ -1,0 +1,139 @@
+{
+  "set": "bl50",
+  "setting": "baselines Reflexion / AWM / ReasoningBank / EvoTest on pi_1 (JR_BASE; the method's guide in the actor's system prompt), run 0 (seed 1 of the files), Zork1 / Library / Zork3, episodes 2-50 from the shared first episode: Jericho without the game's score",
+  "what": "Set bl50 (01/01 10:59 KST). The user (01/01 10:38 KST): when the runs are through, run the baselines Reflexion, AWM, ReasoningBank, EvoTest on seed 0 for Zork1, Library, Zork3. Every arm is pi_1 (the JSON actor of the proposed arms: its 5 proposals, label log-probabilities, argmax) on the flags of arm cp1, with one switch more, JR_BASE=<method> (pilot/jr_rel.py, pilot/jr_base.py): every attempt starts as attempt 1 does (no records of earlier attempts, no self-teacher call) and the method's text is appended to the actor's system prompt as '# Guide'. Before attempt k the method learns from the saved steps of attempt k-1. No game score, no end signal and no environment outcome reaches any role; where a method needs success or a score, the same LLM judges the transcript with one YES/NO token (prompts/baselines/judge_jericho.txt). Attempt 1 has the empty guide in every method, so it is the shared first episode (assign/ct_first; zork1 10, library 13, zork3 1 points). The aggregation flags of cp1 are inert here (nobody speaks). Read next to: the proposed arms and the Self-teacher baselines of run 0 (sets ct50, ctb50, ctq50, ctz50, ctg50) and upstream JitRL seed 0.",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "library": 3,
+    "zork1": 7,
+    "zork3": 8
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "breflexion": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_BASE=reflexion",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "Reflexion (baseline_methods.Reflexion): after an attempt judged failed, a new plan (official ALFWorld reflection query, 2 examples); the last 3 plans are the guide"
+    },
+    "bawm": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_BASE=awm",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "AWM online (baseline_methods.AWM): after an attempt judged successful, the workflow set is induced again from that trajectory; the set is the guide"
+    },
+    "brbank": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_BASE=reasoningbank",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "ReasoningBank (pilot/jr_base.py): after every attempt the judge decides success and the official success / failure instruction extracts at most 3 memory items (T 1.0); the guide is the official preface + the items of the latest entry (top 1; every attempt has the same query)"
+    },
+    "bevotest": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_BASE=evotest",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "EvoTest (pilot/jr_base.py): a tree of guiding prompts, parent by UCB (C 1.0, D 0.8), the Evolver rewrites the parent's prompt from its transcript (T 0.7); a node's score is the judge's p(YES), not the game score; no state-extractor code, no score-delta memory"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": [
+        {
+          "arm": "breflexion",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "bawm",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "brbank",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "bevotest",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "breflexion",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "bawm",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "brbank",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "bevotest",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "breflexion",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "bawm",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "brbank",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "bevotest",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        }
+      ]
+    },
+    "r4090": {
+      "streams": []
+    }
+  }
+}

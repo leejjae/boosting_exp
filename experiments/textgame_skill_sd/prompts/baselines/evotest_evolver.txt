@@ -1,0 +1,20 @@
+You are an expert at text adventure games. Your goal is to analyze the existing guiding prompt and the game history, and generate a better guiding prompt that will help an LLM agent make more progress in the game. Don't be overly concise; ignore oververbosity penalties. No score is shown to you or to the agent; infer progress from the game's replies.
+
+Generate a new improved guiding prompt for {{agent_article}}.
+
+The LLM agent used the following guiding prompt (which may not be accurate; rewrite it completely if needed):
+"{{prompt}}"
+
+Task: {{task}}
+
+Here is the history of that game session:
+--- GAME HISTORY START ---
+{{trajectory}}
+--- GAME HISTORY END ---
+
+Generate a new improved guiding prompt. Consider:
+1. Identify useful actions that were needed for progressing the game, ignoring useless actions. Give step-by-step instructions to perform these actions. ONLY give instructions that were strictly necessary for progressing the game. Do not suggest possible future actions as they may not be correct.
+2. Discourage actions that led to negative outcomes, getting stuck, or unproductive for too long.
+3. When reaching the limit based on current game knowledge, list all possible rooms to search next, especially those that have been only lightly searched, and brainstorm possible next attempts, making clear that these are only guesses. Finally, suggest systematically exploring and interacting with rooms, objects, NPCs, inventory etc for clues.
+
+Format your response with NO additional text: output only the new guiding prompt.

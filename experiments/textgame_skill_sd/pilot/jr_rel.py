@@ -225,6 +225,7 @@ ENDCAP = int(os.environ.get('JR_ENDCAP') or 0)  # 1: the last 3 steps of an atte
 NOSCORE = bool(os.environ.get('JR_NOSCORE'))   # nothing of the game's score reaches the agent (see below)
 NOMEM = bool(os.environ.get('JR_NOMEM'))       # every attempt is run without any memory (control)
 SEED_ADD = int(os.environ.get('JR_SEED_ADD') or 0)   # replicate streams: every LLM seed of the stream is shifted by this
+BASEM = os.environ.get('JR_BASE') or ''        # a baseline method steers pi_1 through one text in its system prompt (jr_base.py)
 assert not VISIT or DROP2 or (NOSCORE and VISIT == 1 and DROP), 'JR_VISIT needs JR_DROP=2 (without score facts: JR_VISIT=1 with JR_DROP=1)'
 assert not NTH or DROP2, 'JR_NTH refines JR_DROP=2'
 assert not LOCAL or os.environ.get('JR_INF') == '1', 'JR_LOCAL is a rule of the evidence gate (JR_INF=1)'
@@ -489,6 +490,17 @@ if RENV:
     print('JR_RENV: r_j = log q_j - log q_j°; q_j° reads the same actions without anything the environment returned (f_build.text_ref)', flush=True)
 if STCAT:
     print(f'JR_STCAT: the one block is the attempts\' own blocks one after another, not merged (the latest first, up to {STCAT_CHARS} characters)', flush=True)
+# JR_BASE=<method> (1/1; jr_base.py: reflexion, awm, reasoningbank, evotest): a baseline on the flags of a proposed arm.  pi_1 is the
+# actor (its 5 proposals, argmax log p); the method's text, the guide, is appended to the actor's system prompt as "# Guide", so
+# the proposal call and the scoring call read it.  Every attempt starts as attempt 1 does - no records and no ways of earlier
+# attempts, so no self-teacher is called - and the guide is the only memory.  Before attempt k the method learns from the saved
+# steps of attempt k-1 and writes the guide; what it was written from is saved with the attempt (method_state, guide_used,
+# guide_log, method_log), so a run resumes from its last saved attempt and may start from a copied attempt 1.
+BASE_RUN = None
+if BASEM:
+    assert FKIND and NOSCORE and '--tag' in extra and not (NOMEM or STALL or BUNDLE or RENV or PROP not in ('', '0')), \
+        'JR_BASE runs on the flags of a proposed arm with pi_1\'s 5 alone (JR_F, JR_NOSCORE, JR_PROP=0, --tag), not with JR_NOMEM / JR_STALL / JR_BUNDLE / JR_RENV'
+    print(f'JR_BASE={BASEM}: pi_1 with the guide of this method in its system prompt; every attempt starts without records (no self-teacher)', flush=True)
 sys.argv = ['run_text.py', '--bench', 'jericho', '--task_ids', ids, '--port', port, '--out', out, *BASE, *extra]
 import run_text  # noqa: E402
 from agent_skill import centered  # noqa: E402
@@ -825,7 +837,19 @@ class RelAgent(TextSkillAgent):
             assert len(a) == 2 and set(k) <= {'seed', 'skeletons', 'events', 'scores', 'rec_trials'}, (len(a), sorted(k))
             a, k = (a[0], {}), dict(k, skeletons={}, events={}, scores={}, **({'rec_trials': {}} if 'rec_trials' in k else {}))
             REC.clear()
+        if BASEM:    # as JR_NOMEM, but the records stay in the call: run_text's --facts records checks that they are complete
+            assert len(a) == 2 and set(k) <= {'seed', 'skeletons', 'events', 'scores', 'rec_trials'}, (len(a), sorted(k))
+            a, k = (a[0], {}), dict(k, skeletons={}, events={}, scores={})
+            REC.clear()
         super().start_trial(*a, **k)
+        if BASEM:
+            global BASE_RUN
+            self.rec_trials, self.rec_ended = {}, run_text.record_teacher.ended_actions([])
+            if BASE_RUN is None:
+                import jr_base as _jb  # noqa: E402
+                BASE_RUN = _jb.Runner(BASEM, _jb.SafeRoles(self.args.llm_base_url, self.args.llm_model),
+                                      _jb.file_reader(out, extra[extra.index('--tag') + 1], ids))
+            self._guide = BASE_RUN.before_trial(a[0], k.get('seed'))
         if KAFTER:
             self.args.top_actions = KAFTER if (a[0] if a else k['trial']) > 1 else self.k_first
         assert not NOMEM or (not self.skills and not self.skeletons)
@@ -928,7 +952,7 @@ class RelAgent(TextSkillAgent):
                     self.term[j] = dict(key=t[0], type='end', source='end', act=norm(t[1]), text=f'{t[1]} here gives game over.', trial=j)
             print('JR_END facts: ' + '; '.join(f"{j}: [{x['key']}] {x['text']}" for j, x in self.term.items()), flush=True)
         self.frecs, self.fended, self.fall, self.fdone = {}, set(), [], set()
-        if FKIND and not NOMEM:     # the records of the earlier attempts of this task: the last (trial - 1) entries
+        if FKIND and not NOMEM and not BASEM:     # the records of the earlier attempts of this task: the last (trial - 1) entries
             trial = a[0] if a else k['trial']
             assert len(F_LOG) >= trial - 1, (len(F_LOG), trial)
             self.frecs = {j: fb.records_of(st_, en_, trial=j, valid=valid_lists(st_), loc=loc_of)
@@ -1378,6 +1402,8 @@ class RelAgent(TextSkillAgent):
     def get_prompts(self, state_node, info=None):
         self._node = state_node
         sys_p, user, extra = super().get_prompts(state_node, info=info)
+        if BASEM and getattr(self, '_guide', ''):     # JR_BASE: the method's text (baseline_agents.GuideJSONAgent)
+            sys_p += f'\n\n# Guide\n{self._guide}'
         if 'P' in VLIST:        # JR_VLIST=..P: the proposal prompt reads the same header of the engine's list as the scoring prompt
             assert VHEAD_OLD in user, 'JR_VLIST: the header of the valid-action list was not found in the prompt'
             user = user.replace(VHEAD_OLD, VHEAD_NEW)
@@ -1965,4 +1991,13 @@ if GATE:
                              refused=not (changed or moved or done) and refuses(reply, c), reply=fb.one_line(reply)[:160]))
         return out_
     print(f"JR_GATE: replaying {GATE} ({len(GATE_EP['steps'])} steps); block kinds {GATE_KINDS}; every {GATE_EVERY} step(s) -> {GATE_OUT}", flush=True)
+if BASEM:
+    _atomic_b = run_text.atomic
+
+    def atomic_base(path, value):
+        if isinstance(value, dict) and value.get('status') == 'complete' and 'steps' in value:
+            assert BASE_RUN is not None and BASE_RUN.saved.get('baseline') == BASEM
+            value = dict(value, **BASE_RUN.saved)
+        return _atomic_b(path, value)
+    run_text.atomic = atomic_base
 run_text.main()

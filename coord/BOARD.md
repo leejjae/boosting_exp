@@ -2886,6 +2886,23 @@ Zork1:
 - **실수 하나.** 10:22:45에 올린 r4090 큐(af452d7)는 끝에 옛 R40 / R41이 한 번 더 붙어 있었다(파일 끝을 자를 때 쓴 문장이 파일에 세 번 있었다). 10:23:18에 고쳐 올렸다(dafa77c). r4090의 status는 그 사이에 바뀌지 않았다(마지막 10:04). 다음 status에서 R40 셋째 판대로 됐는지 확인한다.
 - 사용자가 정할 것: seed 2, 3을 아예 빼는지, 실행 0이 끝난 뒤 이어서 돌리는지.
 
+### 사용자: "일단 빼고 seed 0만 돌려 / Zork3도 돌려야되는거 아님?" (10:33), 그리고 baseline 네 개를 실행 0으로 (10:38) (01/01 11:10 KST)
+
+- **seed.** seed 2, 3(그리고 4, 5)은 세 서버 모두 일시 정지했다(저장된 에피소드는 그대로, 삭제 없음, 사용자가 말하기 전에는 다시 돌리지 않는다). 실행 0(파일의 seed 1, JitRL seed 0)만 돈다.
+  - s5090: Library `cq1_s1`, `cqS_s1`, `cqb1e_s1`, `cpscg_s1` + **Zork3 실행 0 다섯(세트 `ctz50`: `cb1`, `cb1e`, `cp1`, `cp1e`, `cpsc0`, 세트 `ctbs`의 10 에피소드에서 이어 50까지, 10:36 시작, 10:48에 11 ~ 12/50, FORMULA OK)**.
+  - r4090 (R40 셋째 판, 10:35 완료): `cq1e_s1_library`, `cb1_s1_zork1`, `cb1e_s1_zork1`. R36, R39, R41은 취소, 다음은 R42(`cq1e_s1_zork1`).
+  - a3090 (A40, 10:41 완료): `cpscg` seed 2, 3 일시 정지. JitRL Zork3 discount 0.5 세 실행은 계속, A35(discount 0.95 Zork3)는 seed 0 하나.
+- **baseline.** 사용자(10:38): "다돌아가면 seed 0의 Zork1, Library, Zork3에 대해서 baselines을 돌려 / Reflexion, AWM, Reasoning Bank, EvoTest / 코드가 없으면 이 논문들 github에서 가지고와", (10:45) "baselines /workspace에 없나?".
+  - 이미 있던 코드: `/workspace/boosting/baselines/methods.py`(ALFWorld·WebArena: Reflexion, EvoTest, AWM, ACE, ReasoningBank), `/workspace/jitrl-release/experiments/alfworld_baselines/`(Reflexion, EvoTest, AWM), 이 저장소 `experiments/textgame_skill_sd/baseline_methods.py`(Jericho·ScienceWorld: Reflexion, AWM, ACE). Jericho용 EvoTest와 ReasoningBank는 없었다.
+  - 새로 더한 것: 스위치 `JR_BASE`(`pilot/jr_rel.py`), `pilot/jr_base.py`(EvoTest, ReasoningBank의 Jericho판. Reflexion, AWM은 기존 클래스), 지시문 3개(`prompts/baselines/evotest_evolver.txt`, `rb_success.txt`, `rb_failure.txt`), 오프라인 검사 `pilot/test_base.py`, 배정 `assign/ns_bl50.json`, `GUIDE_NS.md` 7절. 공식 저장소 네 개는 대조용으로 `/workspace/baselines_src/`에 익명으로 받아 두었다(yf-he/EvoTest, google-research/reasoning-bank, zorazrw/agent-workflow-memory, noahshinn/reflexion).
+  - 조건(s5090이 정한 기본값, 사용자 확인 전): actor는 π_1 그대로(12/16의 actor 결정), 방법의 글은 system prompt의 `# Guide`; 게임 점수·종료 신호·성공 여부 없음, 필요한 판정은 같은 LLM의 YES/NO 한 토큰; 첫 에피소드는 공유 에피소드; 50 에피소드 × 50 스텝; 실행 0.
+    - Reflexion: 매 시도 뒤 반성(판정 없음). 12/16판(판정이 NO일 때만)은 Zork1 첫 에피소드가 YES(p 0.999)라 한 번도 반성하지 않으므로 `reflexion_judged`로만 남겼다.
+    - AWM: 판정 YES인 시도 뒤에만 workflow를 다시 만든다(12/16 그대로).
+    - ReasoningBank: 공식 성공 / 실패 지시문(T 1.0, item 최대 3개, "고유 이름을 넣지 말라"는 줄 유지), top 1. 한 게임의 시도는 query가 같아 가장 최근 항목을 쓴다.
+    - EvoTest: prompt tree + UCB + Evolver(T 0.7). node 점수 = 판정의 p(YES). 점수에 기대는 부분(state extractor 코드, 점수 오른 (상태, 행동) 메모리, 50점 하락 규칙)은 뺐다.
+  - 검사: `test_base.py` ALL OK, `test_pilot.py`와 `test_baselines_text.py` 통과. 실제 서버 시험(s5090, 스크래치): 네 방법 × 세 게임 12개 모두 exit 0, Traceback 0, self-teacher 호출 0, `check_formula` FORMULA OK. guide 없이 돈 첫 시도는 공유 첫 에피소드와 6스텝 모두 같은 행동(후보 5개는 6스텝 중 5스텝이 같음). 멈췄다 이어 돌린 것(Zork1, 3 → 4 에피소드)도 통과.
+  - 실행: a3090 큐 A41(12 실행, 지금 시작). s5090과 r4090은 실행 0이 끝날 때까지 넣지 않는다.
+
 ## 7. 일정 (KST)
 
 | 서버 | 12/25 밤 | 12/26 |
