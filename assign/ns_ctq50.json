@@ -1,7 +1,7 @@
 {
   "set": "ctq50",
   "setting": "candidates = pi_1's 5 + the records (rule rec3), Library, the 10-episode runs of sets cte / cth carried on to 50 episodes: Jericho without the game's score, no silence rule (f = recp)",
-  "what": "Set ctq50 (01/01 07:28 KST). Why: set ctr (1/1, one saved Library prefix whose eighth attempt took the biography, episodes 9-14) gave cq1 (pi_1's 5 + the records, mean) 25 21 16 15 23 15 = 19.2, cq1e (EMA) 11 20 19 24 18 18 = 18.3, the self-teacher baseline with the same candidates cqS 14 16 16 14 11 9 = 13.3, EMA with newest weight 0.8 9.2, and the control with pi_1's 5 alone (cp1_s3 itself) 6 5 6 21 12 5 = 9.2. The gain is not the biography alone: cq1 never re-entered the room and scores by repeating six to nine other scoring steps per episode (control: one to seven, 2.7 on average). The record rule had only been played for 10 episodes (sets cte, cth: episodes 2-10 Library cq1e 11.4 against cqS 11.6 on three seeds), where little is recorded yet; whether it leads after episode 10 from an ordinary start is what this set asks. Runs: cq1 (mean, beta 1.5) seed 1 on s5090 (its 10 episodes of set cte); cq1e (EMA, newest weight 0.5, beta 1.5) seeds 1, 2, 3 on r4090 (10 episodes each of sets cte / cth); cqS (the self-teacher baseline with the same candidates) seeds 2, 3 on r4090 (set cth) and seed 1 on s5090. The first 10 episodes are copied, never rerun (per stream: \"from\"). cqS seed 1 was played on a3090 (set cte); a3090 runs an episode in 36-40 minutes now, so its ten saved episodes, the files inside results/ns_cte_jer__a3090.tar.gz, were copied on s5090 to runs/ns_cte_a3090/s5090/ (\"from\": cte_a3090) and s5090 plays episodes 11-50. cq1 seeds 2, 3 have no saved episodes: they start from the shared first episode in set ctq50n. The arms are those of set cte, unchanged. References on the same seeds: cp1, cp1e, cpsc0 (set ct50), cb1, cb1e (sets ctb / ctb50), cpscg (sets ctg / ctg50), JitRL discount 0.5 seeds 0-2. Read by range (2-10, 11-25, 26-50) and by seed. My own follow-up (s5090 session), not asked for by the user; stoppable, nothing is deleted.",
+  "what": "Set ctq50 (01/01 07:28 KST). Why: set ctr (1/1, one saved Library prefix whose eighth attempt took the biography, episodes 9-14) gave cq1 (pi_1's 5 + the records, mean) 25 21 16 15 23 15 = 19.2, cq1e (EMA) 11 20 19 24 18 18 = 18.3, the self-teacher baseline with the same candidates cqS 14 16 16 14 11 9 = 13.3, EMA with newest weight 0.8 9.2, and the control with pi_1's 5 alone (cp1_s3 itself) 6 5 6 21 12 5 = 9.2. The gain is not the biography alone: cq1 never re-entered the room and scores by repeating six to nine other scoring steps per episode (control: one to seven, 2.7 on average). The record rule had only been played for 10 episodes (sets cte, cth: episodes 2-10 Library cq1e 11.4 against cqS 11.6 on three seeds), where little is recorded yet; whether it leads after episode 10 from an ordinary start is what this set asks. Runs: cq1 (mean, beta 1.5) seed 1 on s5090 (its 10 episodes of set cte); cq1e (EMA, newest weight 0.5, beta 1.5) seeds 1, 2, 3 on r4090 (10 episodes each of sets cte / cth); cqS (the self-teacher baseline with the same candidates) seeds 2, 3 on r4090 (set cth) and seed 1 on s5090. The first 10 episodes are copied, never rerun (per stream: \"from\"). cqS seed 1 was played on a3090 (set cte); a3090 runs an episode in 36-40 minutes now, so its ten saved episodes, the files inside results/ns_cte_jer__a3090.tar.gz, were copied on s5090 to runs/ns_cte_a3090/s5090/ (\"from\": cte_a3090) and s5090 plays episodes 11-50. cq1 seeds 2, 3 have no saved episodes: they start from the shared first episode in set ctq50n. The arms are those of set cte, unchanged. References on the same seeds: cp1, cp1e, cpsc0 (set ct50), cb1, cb1e (sets ctb / ctb50), cpscg (sets ctg / ctg50), JitRL discount 0.5 seeds 0-2. Read by range (2-10, 11-25, 26-50) and by seed. My own follow-up (s5090 session), not asked for by the user; stoppable, nothing is deleted. CHANGED 01/01 10:22 KST: the user asked to compare on seed 0 alone (run 0 = seed 1 of the files), so run 0 goes first. The r4090 streams of seeds 2 and 3 (cq1e_s2_library, cqS_s2_library, cq1e_s3_library, cqS_s3_library) are taken off the list and stopped by `prune` at 12-13 of 50; their saved episodes stay and the entries (each with \"from\": \"cth\") come back when they are to go on.",
   "episodes": 50,
   "max_steps": 50,
   "carry_n": 10,
@@ -74,34 +74,6 @@
           "game": "library",
           "port": 8000,
           "from": "cte"
-        },
-        {
-          "arm": "cq1e",
-          "stream": 2,
-          "game": "library",
-          "port": 8000,
-          "from": "cth"
-        },
-        {
-          "arm": "cqS",
-          "stream": 2,
-          "game": "library",
-          "port": 8000,
-          "from": "cth"
-        },
-        {
-          "arm": "cq1e",
-          "stream": 3,
-          "game": "library",
-          "port": 8000,
-          "from": "cth"
-        },
-        {
-          "arm": "cqS",
-          "stream": 3,
-          "game": "library",
-          "port": 8000,
-          "from": "cth"
         }
       ]
     }
