@@ -1,0 +1,85 @@
+{
+  "set": "ctqh",
+  "setting": "candidates = pi_1's 5 + the records (rule rec3), beta 0.5, plain mean and EMA, run 0, Library and Zork1, from the shared first episode to 50 episodes; Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Written 01/02 08:57 KST by s5090. The beta 0.5 runs of set ctb550 use pi_1's 5 alone; this set gives the record rule the same beta, so the run-0 sweep beta 0.5 / 1.0 / 1.5 exists for both candidate sets. Seed 0 only (stream 1). Filler chosen by s5090 for r4090, whose Library runs ended.",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "library": 3,
+    "zork1": 7,
+    "zork3": 8
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cqb5": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=rec3",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 0.5",
+      "what": "cq1 (pi_1's 5 + the records, mean) with beta 0.5"
+    },
+    "cqb5e": {
+      "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=rec3",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0 --beta 0.5",
+      "what": "cq1e (pi_1's 5 + the records, EMA with lambda 0.5) with beta 0.5"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": []
+    },
+    "b3090": {
+      "streams": []
+    },
+    "c3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "cqb5e",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cqb5e",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cqb5",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cqb5",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}
