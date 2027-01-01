@@ -7,8 +7,9 @@
   "carry_n": 1,
   "carry_dir": "assign/ct_first",
   "task_id": {
+    "library": 3,
     "zork1": 7,
-    "library": 3
+    "zork3": 8
   },
   "seed_add": {
     "1": 0,
