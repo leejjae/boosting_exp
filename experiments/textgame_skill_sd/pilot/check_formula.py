@@ -25,6 +25,8 @@ A stream of jr_rel.py JR_BUNDLE=w (one self-teacher per w consecutive attempts) 
 under the number of the bundle's first attempt and A-D are checked on them as on any r_j; the line says so.
 A stream of jr_rel.py JR_KAPPA=k (the count-aware mean) carries counters['f_kappa'] = k in every episode that called a self-teacher;
 check C then recomputes R as the sum of r_j divided by (the number of self-teachers called + k), and the line says so.
+A stream of jr_rel.py JR_MIX=1 (the self-teachers' probabilities averaged before the log ratio) carries counters['f_mix'] in every
+episode that called a self-teacher; check C then recomputes R as log mean_j exp(r_j) over the self-teachers called, and the line says so.
 A stream of jr_rel.py JR_ORDER=M (specification_order_average.md: M self-teachers, each reads every earlier attempt in its own
 order) carries counters['f_order'] = M; its r_m are saved under the self-teacher's number 1..M and A-D are checked on them as on
 any r_j.  Also checked (counted under C): a step with r_m has `orders` for exactly those m, at most M of them, and where no
@@ -78,6 +80,7 @@ def check(root, tag, game):
     order = 0       # JR_ORDER: the number of self-teachers, each reading every earlier attempt in its own order (0: not such a stream)
     bundle = 0      # JR_BUNDLE: the number of consecutive attempts one self-teacher reads (0: one attempt, the attempt's own block)
     kappa = 0.0     # JR_KAPPA: the count-aware mean, R = sum_j r_j / (number of self-teachers called + kappa) (0: the plain mean)
+    mix = 0         # JR_MIX: episodes whose R is the log of the mean of exp(r_j) (the self-teachers' probabilities averaged)
     bad = []
     rule = beta = eps = None
     for f in files:
@@ -90,6 +93,8 @@ def check(root, tag, game):
         bundle = max(bundle, int((d.get('counters') or {}).get('f_bundle') or 0))
         k_file = float((d.get('counters') or {}).get('f_kappa') or 0)
         kappa = max(kappa, k_file)
+        is_mix = bool((d.get('counters') or {}).get('f_mix'))
+        mix += is_mix
         cent += is_cent
         is_order = int((d.get('counters') or {}).get('f_order') or 0)
         order = max(order, is_order)
@@ -143,6 +148,8 @@ def check(root, tag, game):
                     bad.append(('D weight', f[-11:], i, {j: w.get(j) for j in r}))
                 den = sum(w.get(j, 0.0) for j in r)
                 R = [sum(w.get(j, 0.0) * r[j][a] for j in r) / (den + k_file) if den else 0.0 for a in range(n)]
+                if is_mix and r:    # log mean_j exp(r_j[a]) over the self-teachers called
+                    R = [lse([r[j][a] for j in r]) - math.log(len(r)) for a in range(n)]
             else:
                 R = aggregate(rule, [r[j] for j in sorted(r, key=int)], eps, n, d.get('lam', 0.5))
             sc = [p + beta * x for p, x in zip(lp, R)]
@@ -165,6 +172,7 @@ def check(root, tag, game):
           + (f" | SETTING: silence as odds, r_j = log q_j - log p - c_j on what block j names (JR_CENT; {cent} of {c['episodes']} episodes)" if cent else '')
           + (f" | SETTING: one self-teacher per {bundle} consecutive attempts, their blocks one after another (JR_BUNDLE)" if bundle else '')
           + (f" | SETTING: JR_KAPPA={kappa:g}: R = the sum of r_j divided by (the number of self-teachers called + {kappa:g})" if kappa else '')
+          + (f" | SETTING: JR_MIX: R = log of the mean of exp(r_j) over the self-teachers called ({mix} of {c['episodes']} episodes)" if mix else '')
           + (f" | SETTING: JR_ORDER={order}: every self-teacher reads every earlier attempt, each in its own order of the attempts" if order else ''))
     for b in bad[:6]:
         print('   ', b)

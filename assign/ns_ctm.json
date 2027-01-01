@@ -1,0 +1,55 @@
+{
+  "set": "ctm",
+  "setting": "pi_1's 5, probabilities of the self-teachers averaged (JR_MIX=1), beta 1.5, run 0 of Library and Zork1 from the first 25 episodes of cp1 (set ct50): Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Set ctm (01/01 18:04 KST). Why: on Library a find that few attempts made (the Rare Books Room, the biography) is averaged away by the mean of r_j over all self-teachers (an attempt that never did the action votes with pi_1). JR_MIX=1 averages the self-teachers' probabilities first: R = log((1/n) sum_j q_j) - log p = log mean_j exp(r_j). One-step replay of saved steps (logs/tune/agg1.py): 'south' after the door was opened picked at 12 of 30 steps against 4, scoring choices kept 100 of 129 (Library), 96 of 125 (Zork1): the net effect needs a run. The user asked for it on seed 0 (run 0), Library and Zork1. Arm cm1 = cp1 + JR_MIX=1; it goes on from the first 25 saved episodes of cp1_s1 (copied to logs/tune/prefix_ctm, s5090 only), so the two differ only in the aggregation from episode 26 on, where 25 self-teachers vote. Control: cp1_s1's own episodes 26-50 (set ct50). JR_THREADS=8 so that the newest request is read first.",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_n": 25,
+  "carry_dir": "logs/tune/prefix_ctm",
+  "task_id": {
+    "zork1": 7,
+    "library": 3
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4",
+    "T8": "JR_THREADS=8"
+  },
+  "arms": {
+    "cm1": {
+      "env": "NC19 T8 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_MIX=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "cp1 (pi_1's 5, mean over the self-teachers, beta 1.5) with the self-teachers' probabilities averaged before the log ratio"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": [
+        {
+          "arm": "cm1",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cm1",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}

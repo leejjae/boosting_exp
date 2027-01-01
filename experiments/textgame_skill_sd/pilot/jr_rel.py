@@ -290,6 +290,12 @@ WUNI = bool(os.environ.get('JR_WUNI'))
 # many have.  r_j = log q_j - log p and the choice argmax log p + beta R are unchanged; k = 0 (unset) is the plain mean.
 # counters['f_kappa'] = k in every episode (check_formula.py recomputes R with it).
 KAPPA = float(os.environ.get('JR_KAPPA') or 0)
+# JR_MIX=1 (1/1, with JR_WUNI=1 and --accum score_w; one self-teacher per attempt): the self-teachers' probabilities are averaged
+# before the log ratio is taken.  With the n self-teachers that have a block at this step, R[a] = log((1/n) sum_j q_j(a)) - log p(a)
+# = log mean_j exp(r_j[a]) in place of mean_j r_j[a].  Equal to the plain mean when the self-teachers agree, never below it; a
+# candidate that few self-teachers rate high keeps that vote.  r_j = log q_j - log p and the choice argmax log p + beta R are
+# unchanged.  counters['f_mix'] = 1 in every episode (check_formula.py recomputes R with it).
+MIX = bool(os.environ.get('JR_MIX'))
 # JR_STCAT=1 (12/26, with JR_STALL=1): the one block is not the merged table (the latest record of each (place, action)) but the
 # blocks of the attempts one after another, each as its own self-teacher reads it ("all f_j in one context", read literally).
 # The latest attempts first until JR_STCAT_CHARS characters are used, written oldest first.  The self-teacher's own two
@@ -524,6 +530,24 @@ if KAPPA:
         return [x * m / (m + KAPPA) for x in R], cases, same
     _ask.accumulate = accumulate_kappa
     print(f'JR_KAPPA={KAPPA:g}: R = the sum of r_j over the self-teachers that have a block here, divided by (their number + {KAPPA:g})', flush=True)
+if MIX:
+    assert WUNI and not KAPPA and not ORDER and not BUNDLE and not STALL and not FRONT and not CENT, \
+        'JR_MIX is for JR_WUNI=1 (--accum score_w), one self-teacher per attempt (not JR_KAPPA, JR_ORDER, JR_BUNDLE, JR_STALL, JR_FRONT, JR_CENT)'
+    import agent_skill as _askm  # noqa: E402
+    _acc_mean = _askm.accumulate
+
+    def accumulate_mix(ratios, rule, lam, eps, n, weights=None):
+        _, cases, same = _acc_mean(ratios, rule, lam, eps, n, weights=weights)
+        rs = [r for _, r in ratios if r is not None]        # the self-teachers that have a block here
+        if not rs:
+            return [0.0] * n, cases, same
+        R = []
+        for a in range(n):
+            m = max(r[a] for r in rs)
+            R.append(m + math.log(sum(math.exp(r[a] - m) for r in rs) / len(rs)))
+        return R, cases, same
+    _askm.accumulate = accumulate_mix
+    print('JR_MIX: R = log of the mean of exp(r_j) over the self-teachers that have a block here (their probabilities averaged, then the log ratio)', flush=True)
 from agent_text import TextSkillAgent, clean  # noqa: E402
 from evidence import norm  # noqa: E402
 from src.openai_helpers import chat_completion_with_retries, extract_json_from_response, response_text  # noqa: E402
@@ -1075,6 +1099,8 @@ class RelAgent(TextSkillAgent):
             self.counters['f_cent'] = 1         # the setting of the stream, readable from its saved episodes (check_formula.py)
         if KAPPA:
             self.counters['f_kappa'] = KAPPA    # the setting of the stream, as f_cent
+        if MIX:
+            self.counters['f_mix'] = 1          # the setting of the stream, as f_cent
         if BUNDLE:
             self.counters['f_bundle'] = BUNDLE  # the setting of the stream, as f_cent
             self.counters.setdefault('n_bundle_left_out', 0)

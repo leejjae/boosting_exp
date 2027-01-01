@@ -2924,6 +2924,16 @@ Zork1:
 - s5090의 실행은 12개에서 18개가 됐다. 처리량은 실행 수와 무관하게 거의 같으므로 실행 하나의 속도는 약 2/3로 느려진다.
 - 에피소드 2~10 (평균 / EMA): Zork1 23.9 / 26.1, Library 10.1 / 12.6, Zork3 2.4 / 2.4.
 
+### 확률 평균 집계 확인 (s5090, 01/01 18:28 KST)
+
+- 사용자 요청(01/01): self-teacher들의 확률을 먼저 평균한 뒤 log ratio를 한 번 계산하는 집계를 seed 0의 Library, Zork1에서 확인.
+- 식: 지금 R(a) = (1/n) Σ_j [log q_j(a) − log π_1(a)], 바꾼 것 R(a) = log[(1/n) Σ_j q_j(a)] − log π_1(a) = log mean_j exp(r_j). r_j와 선택 argmax [log π_1 + βR]은 그대로.
+- 코드: `pilot/jr_rel.py`에 `JR_MIX=1` (JR_WUNI=1, --accum score_w 전용), `pilot/check_formula.py`가 같은 식으로 R을 다시 계산(counters `f_mix`). 기존 arm은 바뀌지 않음.
+- 세트 `ctm`: arm `cm1` = cp1 + JR_MIX=1, Library·Zork1, cp1_s1(세트 ct50)의 처음 25 에피소드를 이어받아 26부터. 비교 대상은 cp1_s1의 기존 26~50.
+- 세트 `ctmq`: arm `cqm1` = cq1 + JR_MIX=1, Library, cq1_s1(세트 ctq50)의 처음 34 에피소드를 이어받아 35부터. 비교 대상은 cq1_s1의 35~50(진행 중).
+- 이어받는 기록은 s5090의 `logs/tune/prefix_ctm`, `logs/tune/prefix_ctmq`에 복사(이 서버 전용). 새 실행은 JR_THREADS=8.
+- 근거(저장된 step 재계산, `logs/tune/agg1.py`): Library 5 + 기록에서 문을 연 뒤 `south`를 고르는 step 30 중 4 → 12, 점수가 나던 선택 유지 129 중 100; Zork1 125 중 96. 순효과는 이 실행으로 확인.
+
 ## 7. 일정 (KST)
 
 | 서버 | 12/25 밤 | 12/26 |
