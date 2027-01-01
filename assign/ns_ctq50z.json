@@ -1,7 +1,7 @@
 {
   "set": "ctq50z",
   "setting": "candidates = pi_1's 5 + the records (rule rec3), Zork1, the 10-episode runs of sets cte / cth carried on to 50 episodes: Jericho without the game's score, no silence rule (f = recp)",
-  "what": "Set ctq50z (01/01 07:28 KST): the Zork1 counterpart of set ctq50, to start on r4090 when its four beta 1.0 seed-1 runs (set ctb50) are 50/50 (queue R38), not before. Episodes 2-10 on three seeds (sets cte / cth): cq1e 29.1 / 33.9 / 27.0 = 30.0, cqS 34.2 / 37.8 / 26.3 = 32.8 (self-teacher baseline with pi_1's 5 alone: 32.6). Whether the record rule changes the later ranges on Zork1 has not been played. r4090: cq1e seeds 1, 2, 3 and cqS seeds 2, 3 (10 episodes each, copied, never rerun). The s5090 runs (cq1, cqS seed 1) are not listed yet. The arms are those of set cte, unchanged. My own follow-up (s5090 session), not asked for by the user; stoppable, nothing is deleted. CHANGED 01/01 10:26 KST: run 0 first (the user asked to compare on seed 0 alone). r4090 keeps cq1e_s1_zork1 only; the streams of seeds 2 and 3 (cq1e_s2_zork1, cqS_s2_zork1, cq1e_s3_zork1, cqS_s3_zork1) are taken off the list before they were started and come back if the other seeds are to be played.",
+  "what": "(01/01 12:28 KST: s5090 runs cqS_s1_zork1, the Self-teacher twin of run 0, from the ten episodes a3090 played in set cte (copied to runs/ns_cte_a3090/s5090), started by logs/tune/chain_r0.sh when two of the five Zork3 runs of set ctz50 are 50/50; r4090 keeps cq1e_s1_zork1, queue R42.) Set ctq50z (01/01 07:28 KST): the Zork1 counterpart of set ctq50, to start on r4090 when its four beta 1.0 seed-1 runs (set ctb50) are 50/50 (queue R38), not before. Episodes 2-10 on three seeds (sets cte / cth): cq1e 29.1 / 33.9 / 27.0 = 30.0, cqS 34.2 / 37.8 / 26.3 = 32.8 (self-teacher baseline with pi_1's 5 alone: 32.6). Whether the record rule changes the later ranges on Zork1 has not been played. r4090: cq1e seeds 1, 2, 3 and cqS seeds 2, 3 (10 episodes each, copied, never rerun). The s5090 runs (cq1, cqS seed 1) are not listed yet. The arms are those of set cte, unchanged. My own follow-up (s5090 session), not asked for by the user; stoppable, nothing is deleted. CHANGED 01/01 10:26 KST: run 0 first (the user asked to compare on seed 0 alone). r4090 keeps cq1e_s1_zork1 only; the streams of seeds 2 and 3 (cq1e_s2_zork1, cqS_s2_zork1, cq1e_s3_zork1, cqS_s3_zork1) are taken off the list before they were started and come back if the other seeds are to be played.",
   "episodes": 50,
   "max_steps": 50,
   "carry_n": 10,
@@ -40,7 +40,15 @@
   },
   "servers": {
     "s5090": {
-      "streams": []
+      "streams": [
+        {
+          "arm": "cqS",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000,
+          "from": "cte_a3090"
+        }
+      ]
     },
     "a3090": {
       "streams": []

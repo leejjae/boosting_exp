@@ -1,7 +1,7 @@
 {
   "set": "ctq50b",
   "setting": "candidates = pi_1's 5 + the records (rule rec3), EMA (lambda 0.5), beta 1.0, Library seeds 1-3 from the shared first episode to 50 episodes: Jericho without the game's score, no silence rule (f = recp)",
-  "what": "Set ctq50b (01/01 10:06 KST), s5090 only: one new arm, cqb1e = cq1e of sets cte / ctq50 (pi_1's 5 + the records, rule rec3, EMA with lambda 0.5) with beta 1 in place of 1.5, on Library seeds 1, 2, 3, episodes 2-50 from the shared first Library episode (assign/ct_first, 13 points). Why: two separate findings are each half of what the user asks for (the proposed method above the Self-teacher in every range on one game). (1) With pi_1's 5 alone, EMA with beta 1.0 leads on Library in episodes 2-10 (cb1e 12.6 / 12.6 / 13.8 = 13.0 against the Self-teacher baseline 9.1 / 10.8 / 11.7 = 10.5, above on every seed) but not in episodes 11-25 (11.6 / 10.2 / 10.4 = 10.7 against 11.9 / 11.1 / 11.1 = 11.4, below on every seed; read 01/01 09:58 KST). (2) With the records as candidates and beta 1.5 the proposed arms repeat what an earlier attempt found (set ctr, one saved prefix, episodes 9-14: cq1 19.2, cq1e 18.3, twin cqS 13.3, control 9.2), but in episodes 2-10 they are not above their twin (cq1e 11.4 against cqS 11.6). No arm has both the records and beta 1.0; this set plays it. It is read against cqS (same candidates), cpsc0, cpscg, cb1e and cq1e on the same seeds and episodes, range by range (2-10, 11-25, 26-50). Episodes 2-10 come first and are the cheap part. My own follow-up (s5090 session), not asked for by the user; stoppable, nothing is deleted. To make room the four Library beta 1.0 runs of set ctb50 on s5090 (cb1 / cb1e, seeds 2, 3, at 25-26 of 50) are paused after their next saved episode; they start again with the Zork1 runs of that set.",
+  "what": "(01/01 12:28 KST: the s5090 list is run 0 alone - cqb1e_s1_library, running, and new cqb1e_s1_zork1 from the shared first Zork1 episode (assign/ct_first, 10 points), started by logs/tune/chain_r0.sh when two of the five Zork3 runs of set ctz50 are 50/50; streams 2, 3: see 'paused'.) Set ctq50b (01/01 10:06 KST), s5090 only: one new arm, cqb1e = cq1e of sets cte / ctq50 (pi_1's 5 + the records, rule rec3, EMA with lambda 0.5) with beta 1 in place of 1.5, on Library seeds 1, 2, 3, episodes 2-50 from the shared first Library episode (assign/ct_first, 13 points). Why: two separate findings are each half of what the user asks for (the proposed method above the Self-teacher in every range on one game). (1) With pi_1's 5 alone, EMA with beta 1.0 leads on Library in episodes 2-10 (cb1e 12.6 / 12.6 / 13.8 = 13.0 against the Self-teacher baseline 9.1 / 10.8 / 11.7 = 10.5, above on every seed) but not in episodes 11-25 (11.6 / 10.2 / 10.4 = 10.7 against 11.9 / 11.1 / 11.1 = 11.4, below on every seed; read 01/01 09:58 KST). (2) With the records as candidates and beta 1.5 the proposed arms repeat what an earlier attempt found (set ctr, one saved prefix, episodes 9-14: cq1 19.2, cq1e 18.3, twin cqS 13.3, control 9.2), but in episodes 2-10 they are not above their twin (cq1e 11.4 against cqS 11.6). No arm has both the records and beta 1.0; this set plays it. It is read against cqS (same candidates), cpsc0, cpscg, cb1e and cq1e on the same seeds and episodes, range by range (2-10, 11-25, 26-50). Episodes 2-10 come first and are the cheap part. My own follow-up (s5090 session), not asked for by the user; stoppable, nothing is deleted. To make room the four Library beta 1.0 runs of set ctb50 on s5090 (cb1 / cb1e, seeds 2, 3, at 25-26 of 50) are paused after their next saved episode; they start again with the Zork1 runs of that set.",
   "episodes": 50,
   "max_steps": 50,
   "carry_n": 1,
@@ -44,14 +44,8 @@
         },
         {
           "arm": "cqb1e",
-          "stream": 2,
-          "game": "library",
-          "port": 8000
-        },
-        {
-          "arm": "cqb1e",
-          "stream": 3,
-          "game": "library",
+          "stream": 1,
+          "game": "zork1",
           "port": 8000
         }
       ]
@@ -62,5 +56,12 @@
     "r4090": {
       "streams": []
     }
+  },
+  "paused": {
+    "note": "the user said on 01/01 10:33 KST to run seed 0 alone (our run 0 = stream 1); the runs of streams 2 and 3 are paused, their saved episodes are kept, and they come back into the list only when the user asks",
+    "s5090": [
+      "cqb1e_s2_library",
+      "cqb1e_s3_library"
+    ]
   }
 }

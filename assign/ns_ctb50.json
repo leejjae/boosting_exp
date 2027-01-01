@@ -1,7 +1,7 @@
 {
   "set": "ctb50",
   "setting": "beta 1.0 for pi_1's 5 alone (mean, EMA), the runs of set ctb carried on to 50 episodes: Jericho without the game's score, no silence rule (f = recp)",
-  "what": "Set ctb50 (12/31 22:55 KST). Set ctb stops at 10 episodes. With beta 1.5 (sets ct / ct50, 7 Zork1 runs) the proposed method is below the self-teacher baseline only in episodes 2-10 (mean 26.3, EMA 29.5, baseline 32.0) and above it afterwards (11-25: 30.5 / 31.2 against 28.1; 26-50: 31.6 / 29.5 against 27.2). With beta 1.0, run 0, episodes 2-10: Zork1 32.3 (mean) / 29.0 (EMA), Library 10.3 / 12.6, Zork3 2.9 / 2.0. Whether beta 1.0 keeps the later ranges is not known: this set carries the same runs on to 50 episodes (the first 10 are copied from set ctb, never rerun, as ct50 did from ct). The arms are unchanged. r4090: seed 1, both games (4 runs). s5090: seeds 2 and 3, both games (8 runs), once their 10 episodes of set ctb are saved. References on the same seeds: cp1, cp1e, cpsc0 of set ct50. Changed 12/31 23:23 KST: the eight s5090 runs (seeds 2, 3) are taken off the list before they started. The one-step proxy on the saved steps of set ct50 (see set ctk) puts beta 1.0 below beta 1.5 after episode 10 (Zork1 proxy 28.5 / 25.1 against 34.9 / 31.9 for episodes 11-25 / 26-50), so s5090 plays the count-aware mean (set ctk) instead; r4090's four seed-1 runs stay as the check of that prediction. Changed 01/01 03:02 KST (1/1): the eight s5090 runs (seeds 2, 3) are back on the list and start as each reaches 10/10 in set ctb. Why: the one-step proxy that took them off was found unreliable for comparing rules (it gave pi_1 alone 30.7 on Zork1 where real pi_1-alone runs score 11.6), and the closed-loop episodes 2-10 on seeds 2, 3 so far do not put beta 1.0 behind: Zork1 mean 29.5 / 31.0 and EMA 25.0 / 33.3 (beta 1.5: mean 26.9, EMA 30.8, self-teacher baseline 32.6 over seeds 1-3); Library EMA 13.2 / 12.2 on the first six of those episodes, 12.6 on seed 1 (beta 1.5: 9.3; self-teacher baseline 10.5; pi_1 alone 10.5). Whether beta 1.0 holds after episode 10 needs three seeds, not r4090's one. The arms are unchanged. CHANGED 01/01 10:26 KST: the user asked to compare on seed 0 alone (run 0 = seed 1 of the files), and on r4090 the run that matters most for that is cq1e_s1_library of set ctq50. To give it the server, the two Library streams of this set on r4090 (cb1_s1_library, cb1e_s1_library, both at 25 of 50) are taken off the list and stopped by `prune`; their saved episodes stay and the entries come back later. The two Zork1 streams of seed 1 keep running. The s5090 streams (seeds 2, 3) are paused at 25-26 of 50 and stay listed.",
+  "what": "(01/01 12:28 KST: r4090's list is the four run-0 runs again - cb1_s1_library and cb1e_s1_library, paused at 26/50 on 01/01 10:35, come back when queue R44 says so; the s5090 list is empty, see 'paused'.) Set ctb50 (12/31 22:55 KST). Set ctb stops at 10 episodes. With beta 1.5 (sets ct / ct50, 7 Zork1 runs) the proposed method is below the self-teacher baseline only in episodes 2-10 (mean 26.3, EMA 29.5, baseline 32.0) and above it afterwards (11-25: 30.5 / 31.2 against 28.1; 26-50: 31.6 / 29.5 against 27.2). With beta 1.0, run 0, episodes 2-10: Zork1 32.3 (mean) / 29.0 (EMA), Library 10.3 / 12.6, Zork3 2.9 / 2.0. Whether beta 1.0 keeps the later ranges is not known: this set carries the same runs on to 50 episodes (the first 10 are copied from set ctb, never rerun, as ct50 did from ct). The arms are unchanged. r4090: seed 1, both games (4 runs). s5090: seeds 2 and 3, both games (8 runs), once their 10 episodes of set ctb are saved. References on the same seeds: cp1, cp1e, cpsc0 of set ct50. Changed 12/31 23:23 KST: the eight s5090 runs (seeds 2, 3) are taken off the list before they started. The one-step proxy on the saved steps of set ct50 (see set ctk) puts beta 1.0 below beta 1.5 after episode 10 (Zork1 proxy 28.5 / 25.1 against 34.9 / 31.9 for episodes 11-25 / 26-50), so s5090 plays the count-aware mean (set ctk) instead; r4090's four seed-1 runs stay as the check of that prediction. Changed 01/01 03:02 KST (1/1): the eight s5090 runs (seeds 2, 3) are back on the list and start as each reaches 10/10 in set ctb. Why: the one-step proxy that took them off was found unreliable for comparing rules (it gave pi_1 alone 30.7 on Zork1 where real pi_1-alone runs score 11.6), and the closed-loop episodes 2-10 on seeds 2, 3 so far do not put beta 1.0 behind: Zork1 mean 29.5 / 31.0 and EMA 25.0 / 33.3 (beta 1.5: mean 26.9, EMA 30.8, self-teacher baseline 32.6 over seeds 1-3); Library EMA 13.2 / 12.2 on the first six of those episodes, 12.6 on seed 1 (beta 1.5: 9.3; self-teacher baseline 10.5; pi_1 alone 10.5). Whether beta 1.0 holds after episode 10 needs three seeds, not r4090's one. The arms are unchanged. CHANGED 01/01 10:26 KST: the user asked to compare on seed 0 alone (run 0 = seed 1 of the files), and on r4090 the run that matters most for that is cq1e_s1_library of set ctq50. To give it the server, the two Library streams of this set on r4090 (cb1_s1_library, cb1e_s1_library, both at 25 of 50) are taken off the list and stopped by `prune`; their saved episodes stay and the entries come back later. The two Zork1 streams of seed 1 keep running. The s5090 streams (seeds 2, 3) are paused at 25-26 of 50 and stay listed.",
   "episodes": 50,
   "max_steps": 50,
   "carry_from": "ctb",
@@ -41,56 +41,7 @@
   },
   "servers": {
     "s5090": {
-      "streams": [
-        {
-          "arm": "cb1",
-          "stream": 2,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cb1e",
-          "stream": 2,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cb1",
-          "stream": 3,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cb1e",
-          "stream": 3,
-          "game": "zork1",
-          "port": 8000
-        },
-        {
-          "arm": "cb1",
-          "stream": 2,
-          "game": "library",
-          "port": 8000
-        },
-        {
-          "arm": "cb1e",
-          "stream": 2,
-          "game": "library",
-          "port": 8000
-        },
-        {
-          "arm": "cb1",
-          "stream": 3,
-          "game": "library",
-          "port": 8000
-        },
-        {
-          "arm": "cb1e",
-          "stream": 3,
-          "game": "library",
-          "port": 8000
-        }
-      ]
+      "streams": []
     },
     "a3090": {
       "streams": []
@@ -108,8 +59,33 @@
           "stream": 1,
           "game": "zork1",
           "port": 8000
+        },
+        {
+          "arm": "cb1",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cb1e",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
         }
       ]
     }
+  },
+  "paused": {
+    "note": "the user said on 01/01 10:33 KST to run seed 0 alone (our run 0 = stream 1); the runs of streams 2 and 3 are paused, their saved episodes are kept, and they come back into the list only when the user asks",
+    "s5090": [
+      "cb1_s2_zork1",
+      "cb1e_s2_zork1",
+      "cb1_s3_zork1",
+      "cb1e_s3_zork1",
+      "cb1_s2_library",
+      "cb1e_s2_library",
+      "cb1_s3_library",
+      "cb1e_s3_library"
+    ]
   }
 }
