@@ -2941,6 +2941,12 @@ Zork1:
 - `coord/queue/b3090.md`: B2 환경 준비(vLLM 0.9.2 고정 환경, `tg.sh setup`, `start_vllm.sh`) → B3 세트 `ctr3`(Zork3 실행 0의 5 + 기록 / Self-teacher 네 실행; s5090에서 대기하던 것을 옮김, s5090의 chain 대기 작업은 멈춤) → B4 세트 `ctms`(확률 평균 집계 `cm1` Library·Zork1, `cqm1` Library를 공통 첫 에피소드부터 50까지; T4).
 - `ctms`는 s5090의 선택이다(빈 GPU를 두지 않는 규칙). 사용자가 승인한 것은 "seed 0으로 Library랑 Zork1"이고, s5090의 `ctm` / `ctmq`는 빠른 확인을 위해 26(35)번째 에피소드부터 돈다.
 
+### c3090 합류, 확률 평균 집계를 Zork1 5 + 기록과 Zork3로 (01/01 22:08 KST)
+
+- 사용자가 c3090의 deploy key를 등록했다. 22:07에 c3090의 첫 status push로 확인(GPU 3090 × 3 비어 있음, 모델·환경 없음, 디스크 여유 254GB).
+- 사용자 질문(22:1x): "왜 Zork1 5 + 기록에는 바꾼 집계가 안 돌아가? Zork3은?" 18:00 요청이 Library와 Zork1이어서 그 둘만 돌렸다. 빠진 칸을 세트 `ctmz`(c3090)로 채운다: `cqm1` Zork1, `cm1` Zork3, `cqm1` Zork3, 공통 첫 에피소드부터 50까지.
+- `tools/tg.sh`의 서버 표에 c3090을 더했다(포트 8000). `coord/queue/c3090.md`: C2 환경 준비(vLLM 0.9.2, GPU 0, 1에 하나) → C3 세트 `ctmz`.
+
 ## 7. 일정 (KST)
 
 | 서버 | 12/25 밤 | 12/26 |

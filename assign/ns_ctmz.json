@@ -1,0 +1,79 @@
+{
+  "set": "ctmz",
+  "setting": "Probability-average aggregation from the shared first episode to 50 episodes, run 0, the cells sets ctm / ctmq / ctms do not hold: Zork1 with pi_1's 5 + the records, Zork3 with pi_1's 5 and with pi_1's 5 + the records; Jericho without the game's score, no silence rule (f = recp), beta 1.5",
+  "what": "Set ctmz (01/01 22:08 KST), c3090 only, run 0 (stream 1) only. The user asked on 01/01 22:1x KST why the changed aggregation (JR_MIX: R = log of the mean of the self-teachers' probabilities over pi_1) does not run on Zork1 with pi_1's 5 + the records, and about Zork3. The 18:00 request named Library and Zork1, so sets ctm / ctmq / ctms hold cm1 (pi_1's 5) on Library and Zork1 and cqm1 (5 + the records) on Library only. This set adds cqm1 on Zork1 and cm1 / cqm1 on Zork3, all from the shared first episode (assign/ct_first). Controls on run 0: cq1 / cq1e / cqS on Zork1 (sets cte, ctq50z), cp1 / cpsc0 on Zork3 (set ctz50), cq1e / cqS on Zork3 (set ctr3, b3090). c3090 joined with three free GPUs (one vLLM server on GPU 0, 1).",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "zork1": 7,
+    "library": 3
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4",
+    "T8": "JR_THREADS=8"
+  },
+  "arms": {
+    "cm1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_MIX=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "cp1 (pi_1's 5, mean over the self-teachers, beta 1.5) with the self-teachers' probabilities averaged before the log ratio"
+    },
+    "cqm1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=rec3 JR_MIX=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "cq1 (pi_1's 5 + the records, mean, beta 1.5) with the self-teachers' probabilities averaged before the log ratio"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": []
+    },
+    "b3090": {
+      "streams": []
+    },
+    "c3090": {
+      "streams": [
+        {
+          "arm": "cqm1",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cm1",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        },
+        {
+          "arm": "cqm1",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}
