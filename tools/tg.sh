@@ -25,8 +25,8 @@ COMMON=(--mode proposed --no_state_retrieval --k 5 --seed_llm)
 LOGS=logs/tg; mkdir -p "$LOGS"
 case "$SERVER" in
   s5090|r4090) PORTS=8000 ;;
-  a3090) PORTS=8000,8002 ;;
-  *) echo "unknown server $SERVER (text-game runs: s5090, a3090, r4090)" >&2; exit 2 ;;
+  a3090|b3090) PORTS=8000,8002 ;;
+  *) echo "unknown server $SERVER (text-game runs: s5090, a3090, b3090, r4090)" >&2; exit 2 ;;
 esac
 export TG_SERVER=$SERVER
 say() { echo "[$(date -u -d '+9 hours' '+%F %T') KST] $*"; }

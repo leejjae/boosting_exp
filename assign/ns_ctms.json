@@ -1,0 +1,76 @@
+{
+  "set": "ctms",
+  "setting": "Probability-average aggregation from the shared first episode to 50 episodes, run 0: Jericho without the game's score, no silence rule (f = recp), beta 1.5",
+  "what": "Set ctms (01/01 21:48 KST), b3090 only, run 0 (stream 1) only. The user asked on 01/01 18:00 KST to run the probability-average aggregation (JR_MIX: R = log of the mean of the self-teachers' probabilities over pi_1) on seed 0 for Library and Zork1. Sets ctm / ctmq on s5090 carry the plain-mean runs' first 25 / 34 episodes for a fast look at the later episodes. This set runs the same three arms from the shared first episode (assign/ct_first), so the changed aggregation has a whole learning curve next to cp1 / cq1 (mean), cpsc0 / cqS (Self-teacher) and JitRL on run 0. Arms as in ctm / ctmq with JR_THREADS=4. Started on b3090's free GPUs; s5090's choice (the no-idle rule), stoppable, deletes nothing.",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "zork1": 7,
+    "library": 3
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4",
+    "T8": "JR_THREADS=8"
+  },
+  "arms": {
+    "cm1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_MIX=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "cp1 (pi_1's 5, mean over the self-teachers, beta 1.5) with the self-teachers' probabilities averaged before the log ratio"
+    },
+    "cqm1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=rec3 JR_MIX=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "cq1 (pi_1's 5 + the records, mean, beta 1.5) with the self-teachers' probabilities averaged before the log ratio"
+    }
+  },
+  "servers": {
+    "s5090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": []
+    },
+    "b3090": {
+      "streams": [
+        {
+          "arm": "cm1",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cm1",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        },
+        {
+          "arm": "cqm1",
+          "stream": 1,
+          "game": "library",
+          "port": 8002
+        }
+      ]
+    }
+  }
+}

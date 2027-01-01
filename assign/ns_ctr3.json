@@ -1,7 +1,7 @@
 {
   "set": "ctr3",
   "setting": "Zork3, run 0, from the shared first episode to 50 episodes: pi_1's 5 + the records (rule rec3; EMA with beta 1.5 and 1.0), its Self-teacher twin, and the Self-teacher that proposes its own 5: Jericho without the game's score, no silence rule (f = recp)",
-  "what": "Set ctr3 (01/01 12:28 KST), s5090 only, run 0 (stream 1) only. The user said on 01/01 10:33 KST to run seed 0 alone and to run Zork3 too. Set ctz50 holds the five arms with pi_1's 5 alone on Zork3 (mean / EMA, beta 1.0 / 1.5, and their Self-teacher). This set adds the cells Zork3 still lacks for the run-0 table, where every game shows the proposed arms next to every Self-teacher form: cq1e and cqb1e (pi_1's 5 + the records, EMA, beta 1.5 / 1.0), cqS (their Self-teacher twin, the same candidates) and cpscg (the Self-teacher that proposes its own 5). All four start from the shared first Zork3 episode (assign/ct_first, 1 point). Started by logs/tune/chain_r0.sh when the five Zork3 runs of set ctz50 are 50/50 (their places on the GPU), not before. The mean form of the record rule (cq1) is left out: on Library run 0 it is below its twin (episodes 11-24: 11.3 against 15.1).",
+  "what": "Set ctr3 (01/01 12:28 KST), s5090 only, run 0 (stream 1) only. The user said on 01/01 10:33 KST to run seed 0 alone and to run Zork3 too. Set ctz50 holds the five arms with pi_1's 5 alone on Zork3 (mean / EMA, beta 1.0 / 1.5, and their Self-teacher). This set adds the cells Zork3 still lacks for the run-0 table, where every game shows the proposed arms next to every Self-teacher form: cq1e and cqb1e (pi_1's 5 + the records, EMA, beta 1.5 / 1.0), cqS (their Self-teacher twin, the same candidates) and cpscg (the Self-teacher that proposes its own 5). All four start from the shared first Zork3 episode (assign/ct_first, 1 point). Started by logs/tune/chain_r0.sh when the five Zork3 runs of set ctz50 are 50/50 (their places on the GPU), not before. The mean form of the record rule (cq1) is left out: on Library run 0 it is below its twin (episodes 11-24: 11.3 against 15.1). 01/01 21:48 KST: moved to b3090 before it started (b3090 joined with four free GPUs; the s5090 chain waiter was stopped), so the runs do not wait for the Zork3 runs of set ctz50.",
   "episodes": 50,
   "max_steps": 50,
   "carry_n": 1,
@@ -54,6 +54,15 @@
   },
   "servers": {
     "s5090": {
+      "streams": []
+    },
+    "a3090": {
+      "streams": []
+    },
+    "r4090": {
+      "streams": []
+    },
+    "b3090": {
       "streams": [
         {
           "arm": "cq1e",
@@ -71,21 +80,15 @@
           "arm": "cqS",
           "stream": 1,
           "game": "zork3",
-          "port": 8000
+          "port": 8002
         },
         {
           "arm": "cpscg",
           "stream": 1,
           "game": "zork3",
-          "port": 8000
+          "port": 8002
         }
       ]
-    },
-    "a3090": {
-      "streams": []
-    },
-    "r4090": {
-      "streams": []
     }
   }
 }

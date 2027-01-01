@@ -2934,6 +2934,13 @@ Zork1:
 - 이어받는 기록은 s5090의 `logs/tune/prefix_ctm`, `logs/tune/prefix_ctmq`에 복사(이 서버 전용). 새 실행은 JR_THREADS=8.
 - 근거(저장된 step 재계산, `logs/tune/agg1.py`): Library 5 + 기록에서 문을 연 뒤 `south`를 고르는 step 30 중 4 → 12, 점수가 나던 선택 유지 129 중 100; Zork1 125 중 96. 순효과는 이 실행으로 확인.
 
+### b3090 합류 (01/01 21:48 KST)
+
+- 사용자가 b3090의 deploy key를 등록했다. 21:44에 b3090의 첫 status push로 확인(GPU 3090 × 4 모두 비어 있음, vLLM 0.9.2 환경과 `.venv_tg`, ROM 없음, 디스크 여유 32GB).
+- `tools/tg.sh`의 서버 표에 b3090을 더했다(포트 8000, 8002; a3090과 같다). 다른 코드는 그대로.
+- `coord/queue/b3090.md`: B2 환경 준비(vLLM 0.9.2 고정 환경, `tg.sh setup`, `start_vllm.sh`) → B3 세트 `ctr3`(Zork3 실행 0의 5 + 기록 / Self-teacher 네 실행; s5090에서 대기하던 것을 옮김, s5090의 chain 대기 작업은 멈춤) → B4 세트 `ctms`(확률 평균 집계 `cm1` Library·Zork1, `cqm1` Library를 공통 첫 에피소드부터 50까지; T4).
+- `ctms`는 s5090의 선택이다(빈 GPU를 두지 않는 규칙). 사용자가 승인한 것은 "seed 0으로 Library랑 Zork1"이고, s5090의 `ctm` / `ctmq`는 빠른 확인을 위해 26(35)번째 에피소드부터 돈다.
+
 ## 7. 일정 (KST)
 
 | 서버 | 12/25 밤 | 12/26 |
