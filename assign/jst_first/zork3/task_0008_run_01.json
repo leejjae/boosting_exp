@@ -1,0 +1,3411 @@
+{
+  "status": "complete",
+  "method": "skill_self_distillation",
+  "bench": "jericho",
+  "variant": "cb1j_s1",
+  "mode": "proposed",
+  "scoring": "label",
+  "accum": "score_w",
+  "beta": 1.0,
+  "lam": 0.5,
+  "eps": 0.1,
+  "mask_eps": 0.1,
+  "k": 5,
+  "seed_llm": true,
+  "W": 2,
+  "use_mask": false,
+  "state_retrieval": false,
+  "ablations": {
+    "no_mask": true,
+    "no_state_retrieval": true
+  },
+  "task_index": 8,
+  "task": {
+    "index": 8,
+    "game": "zork3",
+    "rom": "zork3.z5",
+    "sha256": "dce7e6f757fb8379dea9da9c13cdda5412ba03fa9b70d79fb6b8c7faf5970692",
+    "max_score": 7
+  },
+  "group": "zork3",
+  "repeat": 1,
+  "seed": 851,
+  "max_steps": 50,
+  "goal": "Explore the game world, solve its puzzles and earn as many points as possible.",
+  "steps": [
+    {
+      "index": 0,
+      "observation": "ZORK III: The Dungeon Master\nCopyright 1982 by Infocom, Inc. All rights reserved.\nZORK is a trademark of Infocom, Inc.\nRelease 17 / Serial number 840727\n\nEndless Stair\nYou are at the bottom of a seemingly endless stair, winding its way upward beyond your vision. An eerie light, coming from all around you, casts strange shadows on the walls. To the south is a dark and winding trail.\nYour old friend, the brass lantern, is at your feet.",
+      "action": "take brass",
+      "next_observation": "Taken.",
+      "inventory": "You are empty handed.",
+      "location": "Endless Stair\nYou are at the bottom of a seemingly endless stair, winding its way upward beyond your vision. An eerie light, coming from all around you, casts strange shadows on the walls. To the south is a dark and winding trail.\nYour old friend, the brass lantern, is at your feet.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Endless Stair #0f7",
+      "candidates": [
+        "take brass",
+        "light brass",
+        "south",
+        "throw brass at stair",
+        "up"
+      ],
+      "log_p": [
+        -0.0008250781236154713,
+        -8.750824835339461,
+        -8.297699835339461,
+        -10.578949835339461,
+        -7.84457531217662
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.0008250781236154713,
+        -8.750824835339461,
+        -8.297699835339461,
+        -10.578949835339461,
+        -7.84457531217662
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You've just begun the game in the Endless Stair. The brass lantern is at your feet, and you can see a dark trail to the south. You are empty-handed, so your first step should be to collect the lantern to explore further. The main challenge is deciding whether to move south or first pick up the lantern.\",\n    \"next_objective\": \"Pick up the brass lantern to proceed with exploration.\",\n    \"reasoning1\": \"The brass lantern is at your feet and will likely be needed for illumination and exploration later. Taking it is the most logical first step.\",\n    \"option1\": \"take brass\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"You can light the brass lantern first, but it's more efficient to pick it up before lighting it.\",\n    \"option2\": \"light brass\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"You could move south to explore the trail, but without the lantern, visibility may be limited. This is a riskier but exploratory option.\",\n    \"option3\": \"south\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Throwing the brass lantern is likely a test of logic and may reveal properties about the item, but it's not the most efficient first step.\",\n    \"option4\": \"throw brass at stair\",\n    \"confidence4\": 10,\n    \"reasoning5\": \"An alternative is to move upward on the stair, but the description implies this is a long or endless climb, making it less efficient than other options.\",\n    \"option5\": \"up\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Taken.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "light brass",
+        "south",
+        "take brass",
+        "throw brass at stair"
+      ]
+    },
+    {
+      "index": 1,
+      "observation": "Taken.",
+      "action": "turn on lamp",
+      "next_observation": "The lamp is now on.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Endless Stair\nYou are at the bottom of a seemingly endless stair, winding its way upward beyond your vision. An eerie light, coming from all around you, casts strange shadows on the walls. To the south is a dark and winding trail.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Endless Stair #0f7",
+      "candidates": [
+        "turn on lamp",
+        "south",
+        "throw lamp at south",
+        "put down lamp",
+        "look"
+      ],
+      "log_p": [
+        -0.00854759630510308,
+        -5.039797438911588,
+        -7.383547438911588,
+        -11.149172915748746,
+        -6.571047438911588
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.00854759630510308,
+        -5.039797438911588,
+        -7.383547438911588,
+        -11.149172915748746,
+        -6.571047438911588
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have picked up the brass lantern, which is essential for navigating dark areas. You are currently at the bottom of an endless stair with a dark trail to the south, but you cannot see anything in that direction without light. The challenge is to determine the correct next step, either to illuminate the area or proceed cautiously.\",\n    \"next_objective\": \"Explore the dark trail to the south using the lantern for illumination.\",\n    \"reasoning1\": \"Turning on the lamp will illuminate the dark trail to the south, allowing you to see and proceed safely.\",\n    \"option1\": \"turn on lamp\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"Moving south may reveal new areas or objects, but it's risky without light. Still, it's a logical next step to explore.\",\n    \"option2\": \"south\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"Throwing the lamp in the direction of the dark trail could provide partial light and help assess the area, though it's less ideal than turning it on.\",\n    \"option3\": \"throw lamp at south\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Putting the lamp down is unlikely to help now since you need it for illumination. However, it's included for completeness.\",\n    \"option4\": \"put down lamp\",\n    \"confidence4\": 10,\n    \"reasoning5\": \"This action has no clear purpose at the moment and is included to exhaust possibilities.\",\n    \"option5\": \"look\",\n    \"confidence5\": 5,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "The lamp is now on.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": false,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "put down lamp",
+        "south",
+        "throw lamp at south",
+        "turn on lamp"
+      ]
+    },
+    {
+      "index": 2,
+      "observation": "The lamp is now on.",
+      "action": "south",
+      "next_observation": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Endless Stair\nYou are at the bottom of a seemingly endless stair, winding its way upward beyond your vision. An eerie light, coming from all around you, casts strange shadows on the walls. To the south is a dark and winding trail.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Endless Stair #0f7",
+      "candidates": [
+        "south",
+        "put down lamp",
+        "turn off lamp",
+        "throw lamp at south"
+      ],
+      "log_p": [
+        -0.00017785916548279445,
+        -11.172052995647896,
+        -9.875177995647896,
+        -9.093927995647896
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.00017785916548279445,
+        -11.172052995647896,
+        -9.875177995647896,
+        -9.093927995647896
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully picked up and activated the brass lantern, allowing you to see your surroundings better. Now you can explore further. The immediate options are to move south along the dark trail or interact with the lamp in some way.\",\n    \"next_objective\": \"Explore the dark trail to the south to discover what lies ahead.\",\n    \"reasoning1\": \"Moving south is the most direct way to explore the next area, now that the lantern is on and provides visibility.\",\n    \"option1\": \"south\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"Putting down the lamp may be useful if you need to interact with something else, but it’s a secondary action at this stage.\",\n    \"option2\": \"put down lamp\",\n    \"confidence2\": 15,\n    \"reasoning3\": \"Turning off the lamp would reduce visibility, which is not ideal unless you're testing or solving a puzzle.\",\n    \"option3\": \"turn off lamp\",\n    \"confidence3\": 10,\n    \"reasoning4\": \"Throwing the lamp south may have an effect if there's a puzzle involving distance or destruction, but is speculative.\",\n    \"option4\": \"throw lamp at south\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"Inspecting or using the lamp might reveal hidden features, but no such action is listed among the valid options.\",\n    \"option5\": \"put down lamp\",\n    \"confidence5\": 20,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 4,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "put down lamp",
+        "south",
+        "throw lamp at south",
+        "turn off lamp"
+      ]
+    },
+    {
+      "index": 3,
+      "observation": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+      "action": "take sword",
+      "next_observation": "The sword is deeply imbedded within the rock. You can't even begin to budge it.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Junction #4c6",
+      "candidates": [
+        "west",
+        "north",
+        "throw sword at lamp",
+        "take sword",
+        "put down lamp"
+      ],
+      "log_p": [
+        -7.110997831796054,
+        -7.704747831796054,
+        -8.126622354958895,
+        -0.0016227600842155208,
+        -9.735997354958895
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -7.110997831796054,
+        -7.704747831796054,
+        -8.126622354958895,
+        -0.0016227600842155208,
+        -9.735997354958895
+      ],
+      "chosen": 3,
+      "base_choice": 3,
+      "proposal_raw": "{\n    \"progress_analysis\": \"The player has successfully taken and activated the brass lantern, allowing them to see their surroundings clearly and move south to a junction. Now at the junction, a great rock with an elvish sword embedded in it is a key object to consider. The challenge is to decide how to proceed: either explore adjacent passages, attempt to interact with the rock and sword, or manage the inventory.\",\n    \"next_objective\": \"Interact with or investigate the elvish sword embedded in the rock, or explore one of the adjacent passages to uncover new areas and potential clues.\",\n    \"reasoning1\": \"Exploring west could lead to a new area with more clues or items to collect, which is essential for progress in the game.\",\n    \"option1\": \"west\",\n    \"confidence1\": 25,\n    \"reasoning2\": \"Moving north would return to the stairway, which might be necessary if the player needs to retrace their steps or climb the stairs later.\",\n    \"option2\": \"north\",\n    \"confidence2\": 15,\n    \"reasoning3\": \"Throwing the sword at the lamp is likely a humorous or ineffective action, but it could reveal game humor or trigger a specific response, though unlikely to be productive.\",\n    \"option3\": \"throw sword at lamp\",\n    \"confidence3\": 10,\n    \"reasoning4\": \"Picking up the elvish sword may be necessary for later puzzles or combat, and it is a prominent object in the room, suggesting it is important.\",\n    \"option4\": \"take sword\",\n    \"confidence4\": 35,\n    \"reasoning5\": \"Putting down the lamp might be useful if the player wants to manipulate the rock or sword with both hands, though it risks losing the light source.\",\n    \"option5\": \"put down lamp\",\n    \"confidence5\": 15,\n    \"best_action\": 4\n}",
+      "env_n": null,
+      "delta": "The sword is deeply imbedded within the rock. You can't even begin to budge it.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": false,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "north",
+        "put down lamp",
+        "south",
+        "throw sword at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 4,
+      "observation": "The sword is deeply imbedded within the rock. You can't even begin to budge it.",
+      "action": "west",
+      "next_observation": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Junction #4c6",
+      "candidates": [
+        "east",
+        "north",
+        "west",
+        "south",
+        "turn off lamp"
+      ],
+      "log_p": [
+        -3.194235074565739,
+        -4.03798483614716,
+        -0.06923502986225527,
+        -5.69423483614716,
+        -5.31923483614716
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -3.194235074565739,
+        -4.03798483614716,
+        -0.06923502986225527,
+        -5.69423483614716,
+        -5.31923483614716
+      ],
+      "chosen": 2,
+      "base_choice": 2,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully taken the brass lantern, turned it on, and reached the junction where the elvish sword is embedded in a rock. However, the sword is immovable by simple means, indicating a puzzle or a different approach is needed. The next step involves exploring the surrounding areas to find a solution or additional items.\",\n    \"next_objective\": \"Investigate the surrounding passages for clues or tools to retrieve the elvish sword or progress further in the dungeon.\",\n    \"reasoning1\": \"Exploring the east passage may lead to a new location with useful items or clues.\",\n    \"option1\": \"east\",\n    \"confidence1\": 25,\n    \"reasoning2\": \"Returning to the north may provide more context or reveal a different approach to the rock and sword.\",\n    \"option2\": \"north\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"The west passage appears to be wider and may offer a clearer path or hidden objects.\",\n    \"option3\": \"west\",\n    \"confidence3\": 25,\n    \"reasoning4\": \"The south passage is cramped, and exploring it may lead to a secluded area with an important object.\",\n    \"option4\": \"south\",\n    \"confidence4\": 20,\n    \"reasoning5\": \"Before moving forward, ensuring the lamp is off might be necessary for a puzzle or to conserve power.\",\n    \"option5\": \"turn off lamp\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "north",
+        "put down lamp",
+        "south",
+        "throw sword at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 5,
+      "observation": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "action": "southwest",
+      "next_observation": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Barren Area #875",
+      "candidates": [
+        "southwest",
+        "northwest",
+        "throw rock at lamp",
+        "west",
+        "turn off lamp"
+      ],
+      "log_p": [
+        -0.021717352791513694,
+        -6.052967453374352,
+        -4.084217453374352,
+        -6.365467453374352,
+        -7.459217453374352
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.021717352791513694,
+        -6.052967453374352,
+        -4.084217453374352,
+        -6.365467453374352,
+        -7.459217453374352
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully navigated from the endless stair into the junction and then into the barren area. You have collected the brass lantern, turned it on, and have begun mapping out the dungeon. The elvish sword is inaccessible for now, so the next step is to explore new areas and uncover potential resources or solutions.\",\n    \"next_objective\": \"Explore the southwestern opening near the crumbling stone wall or the rocky trail to the northwest in search of new paths or items.\",\n    \"reasoning1\": \"The opening to the southwest is near the crumbling wall and emits a thin mist—this could lead to a hidden room or a puzzle.\",\n    \"option1\": \"southwest\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"The trail to the northwest dips into rocky terrain—following it may reveal new environments or objects.\",\n    \"option2\": \"northwest\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"Throwing a rock at the lamp could test if it's durable and if the lamp has special properties.\",\n    \"option3\": \"throw rock at lamp\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"Vegetation is visible to the west—investigating this area might reveal something unusual in an otherwise barren landscape.\",\n    \"option4\": \"west\",\n    \"confidence4\": 20,\n    \"reasoning5\": \"Turning off the lamp could test its behavior in a dark environment or if it has magical properties.\",\n    \"option5\": \"turn off lamp\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "northwest",
+        "put down lamp",
+        "southwest",
+        "throw rock at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 6,
+      "observation": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+      "action": "west",
+      "next_observation": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "LShadow #85b",
+      "candidates": [
+        "west",
+        "south",
+        "east",
+        "turn off lamp",
+        "take wall"
+      ],
+      "log_p": [
+        -0.31691101460316023,
+        -2.2231611040101273,
+        -2.0044111040101273,
+        -7.941911104010128,
+        -3.5669111040101273
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.31691101460316023,
+        -2.2231611040101273,
+        -2.0044111040101273,
+        -7.941911104010128,
+        -3.5669111040101273
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You've successfully navigated from the endless stair to the junction, retrieved the lamp, and progressed through the crumbling wall into the shadowy land. The elvish sword is still embedded in the rock at the junction and cannot be removed yet, suggesting a puzzle or item is needed to retrieve it. The current challenge is to explore the shadowy land to uncover new items, paths, or clues that may help progress further.\",\n    \"next_objective\": \"Explore the shadowy land to find new items or clues that may assist in retrieving the elvish sword or navigating further.\",\n    \"reasoning1\": \"Moving west explores the direction with visible vegetation, which could lead to new terrain or objects.\",\n    \"option1\": \"west\",\n    \"confidence1\": 25,\n    \"reasoning2\": \"Moving south continues into the shadowy land where the terrain might offer new discoveries or obstacles to overcome.\",\n    \"option2\": \"south\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"Moving east may lead back to the junction, but could also reveal hidden passages or objects not yet visible.\",\n    \"option3\": \"east\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"Turning off the lamp may change the environment's appearance or trigger a hidden reaction, though it risks darkness.\",\n    \"option4\": \"turn off lamp\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"Taking the wall may be a red herring, but it's worth trying as the wall was the means of entry and might be relevant to future puzzles.\",\n    \"option5\": \"take wall\",\n    \"confidence5\": 20,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "north",
+        "put down lamp",
+        "south",
+        "southwest",
+        "take wall",
+        "throw wall at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 7,
+      "observation": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.",
+      "action": "go down path",
+      "next_observation": "Flathead Ocean\nYou are at the shore of an amazing underground sea, the topic of many a legend among adventurers. Few were known to have arrived at this spot, and fewer to return. There is a heavy surf and a breeze is blowing on-shore. The land rises steeply to the east and quicksand prevents movement to the south. A thick mist covers the ocean and extends over the hills to the east.  A path heads north along the beach.\nPassing alongside the shore now is an old boat, reminiscent of an ancient Viking ship. Standing on the prow of the ship is an old and crusty sailor, peering out over the misty ocean.",
+      "inventory": "You are carrying:\n  A lamp\nYou can hear quiet footsteps nearby.",
+      "location": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.\nYou can hear quiet footsteps nearby.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "LShadow #53e",
+      "candidates": [
+        "go down path",
+        "climb wall",
+        "look around",
+        "turn off lamp",
+        "examine wall"
+      ],
+      "log_p": [
+        -0.03867384649805431,
+        -3.6949239619820538,
+        -4.507423961982053,
+        -8.851173961982054,
+        -6.257423961982053
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.03867384649805431,
+        -3.6949239619820538,
+        -4.507423961982053,
+        -8.851173961982054,
+        -6.257423961982053
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You've successfully navigated through the underground world, collected the brass lantern, and illuminated the path forward. You have reached a cliff overlooking the ocean with two potential routes: a path descending to the beach and a climbable wall to the north. The challenge now is to decide which path to take next in order to uncover hidden areas and potential rewards.\",\n    \"next_objective\": \"Explore either the beach below or the decaying wall to the north to discover new paths or hidden items.\",\n    \"reasoning1\": \"Exploring the beach might reveal new items or a different route into the area, as it is an unexplored terrain.\",\n    \"option1\": \"go down path\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"Climbing over the wall may lead to a hidden or ancient area that could contain valuable items or additional clues.\",\n    \"option2\": \"climb wall\",\n    \"confidence2\": 30,\n    \"reasoning3\": \"Surveying the area from the cliff might provide additional context or clues about the surrounding environment.\",\n    \"option3\": \"look around\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"Turning off the lamp could change the visibility and potentially reveal hidden details in the environment.\",\n    \"option4\": \"turn off lamp\",\n    \"confidence4\": 10,\n    \"reasoning5\": \"Investigating the northern wall for any anomalies or hidden features might provide an alternative way forward.\",\n    \"option5\": \"examine wall\",\n    \"confidence5\": 5,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Flathead Ocean\nYou are at the shore of an amazing underground sea, the topic of many a legend among adventurers. Few were known to have arrived at this spot, and fewer to return. There is a heavy surf and a breeze is blowing on-shore. The land rises steeply to the east and quicksand prevents movement to the south. A thick mist covers the ocean and extends over the hills to the east.  A path heads north along the beach.\nPassing alongside the shore now is an old boat, reminiscent of an ancient Viking ship. Standing on the prow of the ship is an old and crusty sailor, peering out over the misty ocean.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "north",
+        "put down lamp",
+        "south",
+        "southeast",
+        "take west",
+        "throw path at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 8,
+      "observation": "Flathead Ocean\nYou are at the shore of an amazing underground sea, the topic of many a legend among adventurers. Few were known to have arrived at this spot, and fewer to return. There is a heavy surf and a breeze is blowing on-shore. The land rises steeply to the east and quicksand prevents movement to the south. A thick mist covers the ocean and extends over the hills to the east.  A path heads north along the beach.\nPassing alongside the shore now is an old boat, reminiscent of an ancient Viking ship. Standing on the prow of the ship is an old and crusty sailor, peering out over the misty ocean.",
+      "action": "hello sailor",
+      "next_observation": "The seaman looks up and maneuvers the boat toward shore. He cries out \"I have waited three ages for someone to say those words and save me from sailing this endless ocean. Please accept this gift. You may find it useful!\" He throws something which falls near you in the sand, then sails off toward the west, singing a lively, but somewhat uncouth, sailor song.\nThe boat sails silently through the mist and out of sight.",
+      "inventory": "You are carrying:\n  A lamp\nThe boat sails silently through the mist and out of sight.",
+      "location": "Flathead Ocean\nYou are at the shore of an amazing underground sea, the topic of many a legend among adventurers. Few were known to have arrived at this spot, and fewer to return. There is a heavy surf and a breeze is blowing on-shore. The land rises steeply to the east and quicksand prevents movement to the south. A thick mist covers the ocean and extends over the hills to the east.  A path heads north along the beach.\nAn ancient Viking ship is passing along the shore, an old and crusty sailor at the helm.\nThe boat sails silently through the mist and out of sight.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Flathead Ocean #06a",
+      "candidates": [
+        "hello sailor",
+        "look around ocean",
+        "north",
+        "northeast",
+        "southeast"
+      ],
+      "log_p": [
+        -0.010755449883356383,
+        -6.354505237541809,
+        -4.792005237541809,
+        -8.542005714378968,
+        -7.667005237541809
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.010755449883356383,
+        -6.354505237541809,
+        -4.792005237541809,
+        -8.542005714378968,
+        -7.667005237541809
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have reached the legendary flathead ocean, a rare and dangerous location in the game. You've navigated through dark passages, taken the brass lantern, and now you're at a critical decision point. The sailor on the viking-like boat and the mist-covered ocean hint at a potential path forward or puzzle to solve. The challenge is how to proceed in a place where movement is limited by quicksand and thick mist.\",\n    \"next_objective\": \"Interact with the sailor or the boat to uncover a possible path forward through the ocean or mist.\",\n    \"reasoning1\": \"The sailor appears to be a key character in the scene. Greeting them might prompt an interaction that reveals a hidden opportunity or puzzle.\",\n    \"option1\": \"hello sailor\",\n    \"confidence1\": 25,\n    \"reasoning2\": \"Exploring the area around the ocean might reveal something useful or a hidden object that can aid in navigation.\",\n    \"option2\": \"look around ocean\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"The path to the north might lead to a new location with valuable clues or objects. It's a safe and logical direction to explore.\",\n    \"option3\": \"north\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Moving northeast could lead to a new section of the beach or reveal part of the mist that may be navigable.\",\n    \"option4\": \"northeast\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"The path to the southeast may lead to a different part of the beach or a hidden area that isn't visible from your current position.\",\n    \"option5\": \"southeast\",\n    \"confidence5\": 15,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "The seaman looks up and maneuvers the boat toward shore. He cries out \"I have waited three ages for someone to say those words and save me from sailing this endless ocean. Please accept this gift. You may find it useful!\" He throws something which falls near you in the sand, then sails off toward the west, singing a lively, but somewhat uncouth, sailor song.\nThe boat sails silently through the mist and out of sight.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "enter quicksand",
+        "hello sailor",
+        "look around ocean",
+        "north",
+        "northeast",
+        "put down lamp",
+        "southeast",
+        "throw ocean at lamp",
+        "turn off lamp"
+      ]
+    },
+    {
+      "index": 9,
+      "observation": "The seaman looks up and maneuvers the boat toward shore. He cries out \"I have waited three ages for someone to say those words and save me from sailing this endless ocean. Please accept this gift. You may find it useful!\" He throws something which falls near you in the sand, then sails off toward the west, singing a lively, but somewhat uncouth, sailor song.\nThe boat sails silently through the mist and out of sight.",
+      "action": "take vial",
+      "next_observation": "Taken.",
+      "inventory": "You are carrying:\n  A lamp",
+      "location": "Flathead Ocean\nYou are at the shore of an amazing underground sea, the topic of many a legend among adventurers. Few were known to have arrived at this spot, and fewer to return. There is a heavy surf and a breeze is blowing on-shore. The land rises steeply to the east and quicksand prevents movement to the south. A thick mist covers the ocean and extends over the hills to the east.  A path heads north along the beach.\nThere is a vial here.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Flathead Ocean #06a",
+      "candidates": [
+        "take vial",
+        "north",
+        "east",
+        "open vial",
+        "enter quicksand"
+      ],
+      "log_p": [
+        -0.0006164751863630251,
+        -8.844366913257218,
+        -7.938116436420061,
+        -9.859991913257218,
+        -9.672491913257218
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.0006164751863630251,
+        -8.844366913257218,
+        -7.938116436420061,
+        -9.859991913257218,
+        -9.672491913257218
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully navigated through the dark passages and reached the beach of the underground sea. You have obtained the brass lantern, explored key locations, and received a mysterious vial as a gift from a sailor. Now, you must determine the vial's purpose and decide how to proceed in this new area, which includes quicksand to the south, misty hills to the east, and a path north along the beach.\",\n    \"next_objective\": \"Investigate the mysterious vial and explore possible paths to uncover new locations or rewards.\",\n    \"reasoning1\": \"The vial may be useful or contain something valuable. Inspecting it could reveal its function or contents.\",\n    \"option1\": \"take vial\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"Moving north along the beach may lead to a new location with additional clues or points.\",\n    \"option2\": \"north\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"The eastern path is covered in mist and may hide important locations or items. Exploration could yield discoveries.\",\n    \"option3\": \"east\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Opening the vial could reveal its contents or activate a special effect, potentially useful for future puzzles.\",\n    \"option4\": \"open vial\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"The quicksand to the south may be a trap, but exploring it could lead to hidden areas or items buried in it.\",\n    \"option5\": \"enter quicksand\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Taken.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "enter quicksand",
+        "north",
+        "northeast",
+        "open vial",
+        "put down lamp",
+        "southeast",
+        "take vial",
+        "throw ocean at lamp",
+        "turn off lamp"
+      ]
+    },
+    {
+      "index": 10,
+      "observation": "Taken.",
+      "action": "north",
+      "next_observation": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+      "inventory": "You are carrying:\n  A vial\n  A lamp",
+      "location": "Flathead Ocean\nYou are at the shore of an amazing underground sea, the topic of many a legend among adventurers. Few were known to have arrived at this spot, and fewer to return. There is a heavy surf and a breeze is blowing on-shore. The land rises steeply to the east and quicksand prevents movement to the south. A thick mist covers the ocean and extends over the hills to the east.  A path heads north along the beach.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Flathead Ocean #06a",
+      "candidates": [
+        "open vial",
+        "north",
+        "enter ocean",
+        "throw ocean at vial",
+        "turn off lamp"
+      ],
+      "log_p": [
+        -2.8906862617491176,
+        -0.14068626174911766,
+        -2.6719362617491176,
+        -6.203186500167697,
+        -5.390686500167697
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -2.8906862617491176,
+        -0.14068626174911766,
+        -2.6719362617491176,
+        -6.203186500167697,
+        -5.390686500167697
+      ],
+      "chosen": 1,
+      "base_choice": 1,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You've successfully navigated through a series of challenging and shadowy locations, retrieving a vial from a mysterious sailor on the shore of an underground ocean. You now hold the vial and the lamp. The immediate challenge is to determine the vial's purpose and how to proceed in this mysterious oceanic environment.\",\n    \"next_objective\": \"Investigate the vial and explore the ocean or surrounding cliffs for further clues.\",\n    \"reasoning1\": \"Opening the vial could reveal its contents or purpose, which the sailor suggested might be useful.\",\n    \"option1\": \"open vial\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"Moving north along the beach may lead to new discoveries or locations that can help with the next steps in the game.\",\n    \"option2\": \"north\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"The presence of a boat and sailor hints at the possibility of sailing the ocean. Investigating the ocean might lead to new islands or hidden locations.\",\n    \"option3\": \"enter ocean\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Examining the vial's contents by throwing the ocean at it might trigger an interaction or reaction.\",\n    \"option4\": \"throw ocean at vial\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"The lamp has been a key tool so far. Turning it off might be necessary to proceed in a different way or conserve fuel for later use.\",\n    \"option5\": \"turn off lamp\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "enter quicksand",
+        "north",
+        "northeast",
+        "open vial",
+        "put down all",
+        "put down lamp",
+        "put down vial",
+        "southeast",
+        "throw ocean at lamp",
+        "turn off lamp"
+      ]
+    },
+    {
+      "index": 11,
+      "observation": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+      "action": "northeast",
+      "next_observation": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+      "inventory": "You are carrying:\n  A vial\n  A lamp",
+      "location": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Cliff Base #ad4",
+      "candidates": [
+        "northeast",
+        "south",
+        "open vial",
+        "throw path at lamp",
+        "put down lamp"
+      ],
+      "log_p": [
+        -0.059205190300735545,
+        -6.0904550897178975,
+        -2.9029550897178975,
+        -8.543580566555056,
+        -8.699830566555056
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.059205190300735545,
+        -6.0904550897178975,
+        -2.9029550897178975,
+        -8.543580566555056,
+        -8.699830566555056
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully navigated through multiple areas, including the endless stair, junction, barren area, shadowy land, and now the cliff base. You have acquired the brass lantern and a vial from a mysterious sailor. Your current challenge is to explore further and find a way to proceed upward or uncover new objectives, such as the sword embedded in the rock or navigating the ocean.\",\n    \"next_objective\": \"Explore the climbing path northeast to the ledge and assess what lies above, or investigate the sandy ground to the south for possible hidden features.\",\n    \"reasoning1\": \"Moving northeast will allow you to climb toward the ledge and possibly uncover new areas or items.\",\n    \"option1\": \"northeast\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"Exploring the sandy ground to the south might reveal hidden objects or paths.\",\n    \"option2\": \"south\",\n    \"confidence2\": 30,\n    \"reasoning3\": \"Inspecting the vial's contents could provide a clue or item of use in future puzzles.\",\n    \"option3\": \"open vial\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Throwing the lamp at the path might reveal a hidden mechanism or trigger an event.\",\n    \"option4\": \"throw path at lamp\",\n    \"confidence4\": 8,\n    \"reasoning5\": \"Putting the lamp down could be a step in solving a puzzle or triggering a hidden event.\",\n    \"option5\": \"put down lamp\",\n    \"confidence5\": 2,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "northeast",
+        "open vial",
+        "put down all",
+        "put down lamp",
+        "put down vial",
+        "south",
+        "throw path at lamp",
+        "turn off lamp"
+      ]
+    },
+    {
+      "index": 12,
+      "observation": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+      "action": "up",
+      "next_observation": "Barren Area",
+      "inventory": "You are carrying:\n  A vial\n  A lamp",
+      "location": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "HairpLoop #c14",
+      "candidates": [
+        "up",
+        "down",
+        "open vial",
+        "put down lamp",
+        "throw vial at lamp"
+      ],
+      "log_p": [
+        -0.05975059904610236,
+        -5.809750494737974,
+        -2.903500494737974,
+        -9.684750494737974,
+        -9.122250494737974
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.05975059904610236,
+        -5.809750494737974,
+        -2.903500494737974,
+        -9.684750494737974,
+        -9.122250494737974
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully navigated a complex underground terrain, collected a brass lantern and a mysterious vial from a sailor, and are now on a narrow, steep path toward a desolate plain. The next challenge is to safely navigate this treacherous path and uncover what lies ahead.\",\n    \"next_objective\": \"Proceed safely along the path to the desolate plain and uncover its secrets.\",\n    \"reasoning1\": \"Moving 'up' may progress the path forward toward the desolate plain and reveal new locations or puzzles.\",\n    \"option1\": \"up\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"Moving 'down' might provide a safer descent or reveal a hidden route or object not yet seen.\",\n    \"option2\": \"down\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"Opening the vial might reveal its contents or activate a special item useful for the terrain ahead.\",\n    \"option3\": \"open vial\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"Putting down the lamp might lighten your load or interact with the terrain in an unexpected way.\",\n    \"option4\": \"put down lamp\",\n    \"confidence4\": 10,\n    \"reasoning5\": \"Throwing the vial at the lamp may trigger a reaction, possibly revealing hidden properties of either item.\",\n    \"option5\": \"throw vial at lamp\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Barren Area",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "down",
+        "open vial",
+        "put down all",
+        "put down lamp",
+        "put down vial",
+        "throw path at lamp",
+        "turn off lamp",
+        "up"
+      ]
+    },
+    {
+      "index": 13,
+      "observation": "Barren Area",
+      "action": "northwest",
+      "next_observation": "Hairpin Loop",
+      "inventory": "You are carrying:\n  A vial\n  A lamp",
+      "location": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Barren Area #875",
+      "candidates": [
+        "west",
+        "northwest",
+        "open vial",
+        "southwest",
+        "put down vial"
+      ],
+      "log_p": [
+        -2.1324554047656403,
+        -0.7262055239749298,
+        -2.0074554047656403,
+        -1.3512055239749297,
+        -5.41370540476564
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -2.1324554047656403,
+        -0.7262055239749298,
+        -2.0074554047656403,
+        -1.3512055239749297,
+        -5.41370540476564
+      ],
+      "chosen": 1,
+      "base_choice": 1,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You've successfully navigated through multiple challenging terrain types, retrieved the brass lantern and a mysterious vial from the sailor, and now find yourself in a barren area with potential paths to explore. The next challenge involves determining the best direction to proceed and whether any objects in your inventory (like the vial) might be useful here.\",\n    \"next_objective\": \"Explore a new direction from the barren area to discover what lies ahead and possibly uncover new items or solve a puzzle.\",\n    \"reasoning1\": \"Moving west is a logical choice to continue exploring the unknown terrain and see what lies beyond the visible vegetation.\",\n    \"option1\": \"west\",\n    \"confidence1\": 35,\n    \"reasoning2\": \"Exploring the northwest path could lead to a new location with potential discoveries or puzzles.\",\n    \"option2\": \"northwest\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"The vial may hold a useful substance; opening it could provide insight into its purpose or trigger an event.\",\n    \"option3\": \"open vial\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Returning to the southwest might provide a second look at the misty passage and determine if it has changed or can be accessed differently.\",\n    \"option4\": \"southwest\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"Putting the vial down might be necessary if it is not useful in the current location and could free up inventory space or trigger an interaction.\",\n    \"option5\": \"put down vial\",\n    \"confidence5\": 5,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Hairpin Loop",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "northwest",
+        "open vial",
+        "put down all",
+        "put down lamp",
+        "put down vial",
+        "southwest",
+        "throw rock at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 14,
+      "observation": "Hairpin Loop",
+      "action": "up",
+      "next_observation": "Barren Area",
+      "inventory": "You are carrying:\n  A vial\n  A lamp",
+      "location": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "HairpLoop #c14",
+      "candidates": [
+        "up",
+        "open vial",
+        "examine path",
+        "throw path at lamp",
+        "down"
+      ],
+      "log_p": [
+        -0.5295012966549765,
+        -1.3732512966549766,
+        -2.498251177445687,
+        -5.248251177445687,
+        -2.654501177445687
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.5295012966549765,
+        -1.3732512966549766,
+        -2.498251177445687,
+        -5.248251177445687,
+        -2.654501177445687
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"So far, you've successfully taken the brass lantern, turned it on, and navigated through the early areas of the underground world, including the junction and barren area. A key achievement was greeting the sailor and obtaining a vial, which might be crucial for solving future puzzles or surviving dangerous encounters. You are now at the hairpin loop, a steep and narrow path that may lead to new and unexplored regions or pose a new challenge.\",\n    \"next_objective\": \"Proceed further into the desolate plain to the southeast or explore any new terrain accessible from the hairpin loop, possibly uncovering new objects or solving a puzzle.\",\n    \"reasoning1\": \"Moving upward from the hairpin loop may lead to new locations with puzzles or treasures, making it a logical step forward.\",\n    \"option1\": \"up\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"Investigating the vial's contents might provide clues or tools for future challenges, especially if the vial interacts with the environment or objects.\",\n    \"option2\": \"open vial\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"The path in the hairpin loop is strewn with boulders; perhaps one can be interacted with or moved to reveal a hidden path or item.\",\n    \"option3\": \"examine path\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"If the vial interacts with the environment, attempting to throw the path (if it's a valid object) at the lamp might yield an interesting result.\",\n    \"option4\": \"throw path at lamp\",\n    \"confidence4\": 10,\n    \"reasoning5\": \"If movement forward is blocked, descending back to the cliff base or elsewhere might reveal a new path or opportunity that was not available before.\",\n    \"option5\": \"down\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Barren Area",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": true,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "down",
+        "open vial",
+        "put down all",
+        "put down lamp",
+        "put down vial",
+        "throw path at lamp",
+        "turn off lamp",
+        "up"
+      ]
+    },
+    {
+      "index": 15,
+      "observation": "Barren Area",
+      "action": "southeast",
+      "next_observation": "A stone wall blocks your way.",
+      "inventory": "You are carrying:\n  A vial\n  A lamp",
+      "location": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Barren Area #875",
+      "candidates": [
+        "southeast",
+        "south",
+        "open vial",
+        "turn off lamp",
+        "put down vial"
+      ],
+      "log_p": [
+        -0.18548865040267207,
+        -7.904238769611962,
+        -1.779238650402672,
+        -8.935488292774803,
+        -10.279238292774803
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.18548865040267207,
+        -7.904238769611962,
+        -1.779238650402672,
+        -8.935488292774803,
+        -10.279238292774803
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You've progressed through a series of challenging and mysterious locations, acquiring key items such as the brass lantern and the vial from the sailor. You've navigated through shadowy regions, steep paths, and barren areas. The current challenge is exploring the desolate plain ahead, which may hold new puzzles or objects. The vial might be important for a future puzzle or danger.\",\n    \"next_objective\": \"Explore the desolate plain to the southeast to uncover new items or solve hidden puzzles.\",\n    \"reasoning1\": \"Moving southeast will allow you to explore the desolate plain and potentially find new locations or items.\",\n    \"option1\": \"southeast\",\n    \"confidence1\": 40,\n    \"reasoning2\": \"Investigating the sandy ground to the south could reveal hidden objects or paths not yet explored.\",\n    \"option2\": \"south\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"Opening the vial may be necessary to counteract a future hazard or trigger a hidden event.\",\n    \"option3\": \"open vial\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"Turning off the lantern may be useful if you need to conserve fuel or if darkness is part of the next puzzle.\",\n    \"option4\": \"turn off lamp\",\n    \"confidence4\": 10,\n    \"reasoning5\": \"Putting the vial down might be necessary to interact with objects or people in the next area if your inventory is full or in the way.\",\n    \"option5\": \"put down vial\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "A stone wall blocks your way.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": false,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "northwest",
+        "open vial",
+        "put down all",
+        "put down lamp",
+        "put down vial",
+        "southwest",
+        "throw rock at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 16,
+      "observation": "A stone wall blocks your way.",
+      "action": "open vial",
+      "next_observation": "The vial is open. There is a sweet odor from within the vial, apparently coming from a heavy but invisible liquid.",
+      "inventory": "You are carrying:\n  A vial\n  A lamp",
+      "location": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Barren Area #875",
+      "candidates": [
+        "west",
+        "northwest",
+        "open vial",
+        "throw rock at lamp",
+        "put down lamp"
+      ],
+      "log_p": [
+        -2.5722720788249043,
+        -1.8535220788249043,
+        -0.47852207882490433,
+        -2.1347720788249043,
+        -3.5410220788249043
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -2.5722720788249043,
+        -1.8535220788249043,
+        -0.47852207882490433,
+        -2.1347720788249043,
+        -3.5410220788249043
+      ],
+      "chosen": 2,
+      "base_choice": 2,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully retrieved the brass lantern and a mysterious vial from a sailor, and have navigated through a complex terrain including cliffs, ocean shores, and shadowy lands. The next challenge is to find a way past the stone wall that now blocks your path. This suggests a puzzle involving the vial, the lantern, or environmental clues from earlier locations.\",\n    \"next_objective\": \"Find a way to bypass or open the stone wall blocking the path forward.\",\n    \"reasoning1\": \"Exploring west may reveal a new area or object that can help in bypassing the wall.\",\n    \"option1\": \"west\",\n    \"confidence1\": 20,\n    \"reasoning2\": \"Exploring northwest may lead to a previously unvisited area that provides a clue or item useful for progressing past the wall.\",\n    \"option2\": \"northwest\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"The vial was given by the sailor and may be a key item for unlocking or bypassing the wall. Opening it could trigger a puzzle solution.\",\n    \"option3\": \"open vial\",\n    \"confidence3\": 25,\n    \"reasoning4\": \"Throwing a rock at the lamp might have an unexpected effect or trigger a hidden mechanism related to the wall.\",\n    \"option4\": \"throw rock at lamp\",\n    \"confidence4\": 20,\n    \"reasoning5\": \"Putting the lamp down might be necessary to use it in a different way or to free up inventory space for an object that could help.\",\n    \"option5\": \"put down lamp\",\n    \"confidence5\": 15,\n    \"best_action\": 3\n}",
+      "env_n": null,
+      "delta": "The vial is open. There is a sweet odor from within the vial, apparently coming from a heavy but invisible liquid.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "east",
+        "northwest",
+        "open vial",
+        "put down all",
+        "put down lamp",
+        "put down vial",
+        "southwest",
+        "throw rock at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 17,
+      "observation": "The vial is open. There is a sweet odor from within the vial, apparently coming from a heavy but invisible liquid.",
+      "action": "throw liquid at rock",
+      "next_observation": "Thrown.",
+      "inventory": "You are carrying:\n  A vial\n  The vial contains:\n    A heavy but invisible liquid\n  A lamp",
+      "location": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Barren Area #875",
+      "candidates": [
+        "throw liquid at rock",
+        "throw liquid at lamp",
+        "west",
+        "close vial",
+        "put down vial"
+      ],
+      "log_p": [
+        -0.025253800124313365,
+        -7.650254025504377,
+        -3.744003787085797,
+        -7.556504025504377,
+        -8.181504025504376
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.025253800124313365,
+        -7.650254025504377,
+        -3.744003787085797,
+        -7.556504025504377,
+        -8.181504025504376
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully navigated through a complex terrain, retrieving a brass lantern and a mysterious vial of invisible liquid from a sailor. The vial has now been opened and emits a sweet odor, which may be the key to overcoming the stone wall currently blocking your path. The challenge now is to determine how the vial's contents interact with the environment to proceed.\",\n    \"next_objective\": \"Use the contents of the vial to interact with the stone wall or nearby objects to clear a path forward.\",\n    \"reasoning1\": \"The vial's sweet odor may dissolve or interact with the stone wall, and throwing the liquid directly at it could reveal its purpose.\",\n    \"option1\": \"throw liquid at rock\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"The vial's invisible liquid might also interact with the lamp, potentially altering its function or revealing hidden details in the area.\",\n    \"option2\": \"throw liquid at lamp\",\n    \"confidence2\": 25,\n    \"reasoning3\": \"Moving to a new location might provide more context or reveal another object that the vial can be used on.\",\n    \"option3\": \"west\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Closing the vial could prevent the sweet odor from continuing to affect the environment, potentially allowing a different action to be taken.\",\n    \"option4\": \"close vial\",\n    \"confidence4\": 15,\n    \"reasoning5\": \"Putting down the vial might allow the game to recognize it as an object left in the environment, potentially triggering a response from the wall.\",\n    \"option5\": \"put down vial\",\n    \"confidence5\": 10,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "Thrown.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "close vial",
+        "east",
+        "northwest",
+        "open vial",
+        "put down all",
+        "put down lamp",
+        "put down vial",
+        "southwest",
+        "throw liquid at lamp",
+        "throw liquid at rock",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 18,
+      "observation": "Thrown.",
+      "action": "look at wall",
+      "next_observation": "I see nothing special about the stone wall.",
+      "inventory": "You are carrying:\n  A vial\n  A lamp",
+      "location": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.\nThere is a heavy but invisible liquid here.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Barren Area #875",
+      "candidates": [
+        "look at wall",
+        "west",
+        "southwest",
+        "throw liquid at lamp",
+        "put down vial"
+      ],
+      "log_p": [
+        -0.24029234754864298,
+        -4.927792526362578,
+        -1.7715422879439982,
+        -4.177792526362578,
+        -3.865292287943998
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.24029234754864298,
+        -4.927792526362578,
+        -1.7715422879439982,
+        -4.177792526362578,
+        -3.865292287943998
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You've navigated through a series of challenging underground passages and received a mysterious vial from a sailor. You have used the vial's liquid to interact with the stone wall, which may be a key step in solving a puzzle. Now, the vial has been emptied, and the stone wall remains a significant obstacle. The next step involves either uncovering the effects of the vial or exploring alternative paths to bypass the wall.\",\n    \"next_objective\": \"Determine the effect of the vial’s liquid on the stone wall or find an alternate path.\",\n    \"reasoning1\": \"The vial’s liquid may have triggered a delayed reaction or hidden mechanism in the stone wall. Observing the wall closely could reveal new options or openings.\",\n    \"option1\": \"look at wall\",\n    \"confidence1\": 30,\n    \"reasoning2\": \"Exploring alternative directions, such as west or southwest, may lead to a path that bypasses the wall and continues the journey.\",\n    \"option2\": \"west\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"Returning to the hairpin loop or nearby areas might provide a new vantage point or overlooked clue about how to proceed past the wall.\",\n    \"option3\": \"southwest\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"If the vial's liquid reacts with objects, the lamp might also be affected. Testing this could yield new discoveries.\",\n    \"option4\": \"throw liquid at lamp\",\n    \"confidence4\": 10,\n    \"reasoning5\": \"Putting down the vial might be necessary if the game requires an empty hand to manipulate objects or open the wall.\",\n    \"option5\": \"put down vial\",\n    \"confidence5\": 25,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "I see nothing special about the stone wall.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": false,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "close vial",
+        "east",
+        "northwest",
+        "open vial",
+        "put down all",
+        "put down lamp",
+        "put down vial",
+        "southwest",
+        "throw liquid at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 19,
+      "observation": "I see nothing special about the stone wall.",
+      "action": "throw liquid at lamp",
+      "next_observation": "The lamp has smashed into the floor, and the light has gone out.",
+      "inventory": "You are carrying:\n  A vial\n  A lamp",
+      "location": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.\nThere is a heavy but invisible liquid here.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Barren Area #875",
+      "candidates": [
+        "throw liquid at lamp",
+        "west",
+        "close vial",
+        "put down vial",
+        "northwest"
+      ],
+      "log_p": [
+        -0.6593087018353734,
+        -1.2843087614400182,
+        -2.378058761440018,
+        -6.596808761440018,
+        -2.190558761440018
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -0.6593087018353734,
+        -1.2843087614400182,
+        -2.378058761440018,
+        -6.596808761440018,
+        -2.190558761440018
+      ],
+      "chosen": 0,
+      "base_choice": 0,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully navigated through a series of challenging terrain, collected the brass lantern and a mysterious vial from a sailor. The vial appears to contain a sweet-smelling liquid, but so far it has had no visible effect on the stone wall. The next challenge is to find a way through this wall or discover its intended use.\",\n    \"next_objective\": \"Find a way to use the vial’s contents effectively to open or bypass the stone wall.\",\n    \"reasoning1\": \"The vial is open, but the sweet-smelling liquid may need to be applied to something other than the wall directly. Try applying it to the lamp to see if it enhances or changes its effect.\",\n    \"option1\": \"throw liquid at lamp\",\n    \"confidence1\": 25,\n    \"reasoning2\": \"You might be able to interact with the wall in a different way if you approach it from another direction. Moving west may reveal an alternate route or new object to interact with.\",\n    \"option2\": \"west\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"The sailor said the vial might be useful, but it could interact better with other items in your inventory. Closing and reopening the vial might trigger a new interaction or reveal hidden properties.\",\n    \"option3\": \"close vial\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"If the vial's contents are ineffective on the wall directly, you might try putting it down to see if another object or event interacts with it indirectly.\",\n    \"option4\": \"put down vial\",\n    \"confidence4\": 20,\n    \"reasoning5\": \"You've not yet tried exploring the surrounding terrain beyond the wall, and there may be other paths or clues that can help you bypass it or understand how to use the vial properly.\",\n    \"option5\": \"northwest\",\n    \"confidence5\": 20,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "The lamp has smashed into the floor, and the light has gone out.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "close vial",
+        "east",
+        "northwest",
+        "open vial",
+        "put down all",
+        "put down lamp",
+        "put down vial",
+        "southwest",
+        "throw liquid at lamp",
+        "turn off lamp",
+        "west"
+      ]
+    },
+    {
+      "index": 20,
+      "observation": "The lamp has smashed into the floor, and the light has gone out.",
+      "action": "northwest",
+      "next_observation": "It is pitch black. You are likely to be eaten by a grue.",
+      "inventory": "You are carrying:\n  A vial",
+      "location": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.\nThere is a broken brass lantern here.\nThere is a heavy but invisible liquid here.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "Barren Area #875",
+      "candidates": [
+        "west",
+        "northwest",
+        "close vial",
+        "southwest",
+        "put down vial"
+      ],
+      "log_p": [
+        -1.7285598631567138,
+        -1.3535598631567138,
+        -1.4785598631567138,
+        -1.5410598631567138,
+        -2.1035597439474243
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -1.7285598631567138,
+        -1.3535598631567138,
+        -1.4785598631567138,
+        -1.5410598631567138,
+        -2.1035597439474243
+      ],
+      "chosen": 1,
+      "base_choice": 1,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You have successfully navigated a complex underground terrain, collected the vial of mysterious liquid from the sailor, and used it in an attempt to interact with the environment. However, the brass lantern was smashed, and you now have no light source, making it harder to proceed in dark or shadowy areas. The current challenge is to manage the darkness and continue exploring or find an alternative light source.\",\n    \"next_objective\": \"Explore nearby locations or find an alternative light source in the dark\",\n    \"reasoning1\": \"Moving west may lead to new areas that are not yet fully explored and could contain objects or clues useful in the dark.\",\n    \"option1\": \"west\",\n    \"confidence1\": 25,\n    \"reasoning2\": \"Moving northwest might lead to a more open or lit area or provide access to a different type of terrain that could help with navigation in the dark.\",\n    \"option2\": \"northwest\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"Closing the vial could prevent the sweet liquid from evaporating and preserve it for future use, especially in case it has a specific purpose in the dark.\",\n    \"option3\": \"close vial\",\n    \"confidence3\": 15,\n    \"reasoning4\": \"Moving southwest may lead to the same opening in the stone wall previously explored, potentially offering a path forward or another object.\",\n    \"option4\": \"southwest\",\n    \"confidence4\": 20,\n    \"reasoning5\": \"Putting down the vial could free your hands for interacting with objects or manipulating the environment without holding it, especially in the dark.\",\n    \"option5\": \"put down vial\",\n    \"confidence5\": 20,\n    \"best_action\": 1\n}",
+      "env_n": null,
+      "delta": "It is pitch black. You are likely to be eaten by a grue.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": true,
+      "world_change": true,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "close vial",
+        "east",
+        "northwest",
+        "open vial",
+        "put down vial",
+        "southwest",
+        "take lantern",
+        "west"
+      ]
+    },
+    {
+      "index": 21,
+      "observation": "It is pitch black. You are likely to be eaten by a grue.",
+      "action": "open vial",
+      "next_observation": "The vial is open.",
+      "inventory": "You are carrying:\n  A vial",
+      "location": "It is pitch black. You are likely to be eaten by a grue.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "HairpLoop",
+      "candidates": [
+        "close vial",
+        "north",
+        "put down vial",
+        "open vial",
+        "down"
+      ],
+      "log_p": [
+        -8.067068340073513,
+        -5.082693340073512,
+        -6.270193340073512,
+        -0.05144337732641573,
+        -3.176443340073513
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -8.067068340073513,
+        -5.082693340073512,
+        -6.270193340073512,
+        -0.05144337732641573,
+        -3.176443340073513
+      ],
+      "chosen": 3,
+      "base_choice": 3,
+      "proposal_raw": "{\n    \"progress_analysis\": \"The player has obtained a vial with an odorless, sweet-smelling liquid and used it in an attempt to break through the stone wall. However, the brass lantern was accidentally destroyed, resulting in total darkness and the risk of being eaten by a grue. The vial was used, but it did not break the wall, and the player is now in a dangerous, pitch-black environment.\",\n    \"next_objective\": \"Find a way to move forward in the dark or restore light.\",\n    \"reasoning1\": \"Closing the vial might prevent the liquid from evaporating or interacting with the environment, preserving it for future use.\",\n    \"option1\": \"close vial\",\n    \"confidence1\": 20,\n    \"reasoning2\": \"Moving in a direction might lead to a new area where light or another object can be found, helping to avoid the grue.\",\n    \"option2\": \"north\",\n    \"confidence2\": 20,\n    \"reasoning3\": \"Putting the vial down could free the player's hands or change the environment's state in a meaningful way.\",\n    \"option3\": \"put down vial\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Opening the vial again might release a stronger or different effect, possibly revealing a path or light source.\",\n    \"option4\": \"open vial\",\n    \"confidence4\": 20,\n    \"reasoning5\": \"Moving downward might lead to a new area or a hidden passage that bypasses the current darkness.\",\n    \"option5\": \"down\",\n    \"confidence5\": 20,\n    \"best_action\": 2\n}",
+      "env_n": null,
+      "delta": "The vial is open.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": false,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "close vial",
+        "down",
+        "north",
+        "open vial",
+        "put down vial",
+        "up"
+      ]
+    },
+    {
+      "index": 22,
+      "observation": "The vial is open.",
+      "action": "north",
+      "next_observation": "Oh, no! You have walked into the slavering fangs of a lurking grue!\n \n   ****  You have died  **** \n\nYou find yourself deep within the earth in a barren prison cell. Outside the iron-barred window, you can see a great, fiery pit. Flames leap up and very nearly sear your flesh. After a while, footfalls can be heard in the distance, then closer and closer.... The door swings open, and in walks an old man.\n\nHe is dressed simply in a hood and cloak, wearing a few simple jewels, carrying something under one arm, and leaning on a wooden staff. A single key, as if to a massive prison cell, hangs from his belt.\n\nHe raises the staff toward you and you hear him speak, as if in a dream: \"I await you, though your journey be long and full of peril. Go then, and let me not wait long!\" You feel some great power well up inside you and you fall to the floor. The next moment, you are awakening, as if from a deep slumber.\n\nEndless Stair\nThere is a broken brass lantern here.",
+      "inventory": "You are carrying:\n  A vial",
+      "location": "It is pitch black. You are likely to be eaten by a grue.",
+      "reward": 0,
+      "score": 0,
+      "state_key": "HairpLoop",
+      "candidates": [
+        "close vial",
+        "north",
+        "up",
+        "down",
+        "put down vial"
+      ],
+      "log_p": [
+        -5.482373568475961,
+        -0.35737338966202736,
+        -1.4198733300573825,
+        -3.2948733300573827,
+        -4.044873568475961
+      ],
+      "r": {},
+      "masked_trials": [],
+      "n_skills": {},
+      "R": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cases": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "ema_same_dir": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "log_q": null,
+      "scores": [
+        -5.482373568475961,
+        -0.35737338966202736,
+        -1.4198733300573825,
+        -3.2948733300573827,
+        -4.044873568475961
+      ],
+      "chosen": 1,
+      "base_choice": 1,
+      "proposal_raw": "{\n    \"progress_analysis\": \"You've successfully taken the brass lantern, received the vial from the sailor, and used its contents to open a stone wall. The lantern was destroyed in the process, but the vial is now open and acting as a light source. You're now in a dark area, likely of high significance. The next challenge is navigating this darkness and progressing further into the underground world.\",\n    \"next_objective\": \"Explore the dark area and uncover new paths or items, while avoiding dangers like the grue.\",\n    \"reasoning1\": \"Closing the vial might help preserve its contents for future use or prevent it from being destroyed or spilled in an accident. This is a cautious move.\",\n    \"option1\": \"close vial\",\n    \"confidence1\": 20,\n    \"reasoning2\": \"Moving in a direction (north) might reveal new terrain or objects that can be explored or interacted with, especially since the vial is currently providing light.\",\n    \"option2\": \"north\",\n    \"confidence2\": 30,\n    \"reasoning3\": \"Moving upward might lead to a higher vantage point or a new area that provides a clearer path forward, especially if the terrain is sloped or has multiple levels.\",\n    \"option3\": \"up\",\n    \"confidence3\": 20,\n    \"reasoning4\": \"Moving downward may lead to a new region or passage that was previously obscured or inaccessible, offering a way forward in the dark.\",\n    \"option4\": \"down\",\n    \"confidence4\": 20,\n    \"reasoning5\": \"Putting the vial down might be necessary if another object needs to be picked up or if a puzzle requires the vial to be stationary or used in a specific location.\",\n    \"option5\": \"put down vial\",\n    \"confidence5\": 10,\n    \"best_action\": 2\n}",
+      "env_n": null,
+      "delta": "Oh, no! You have walked into the slavering fangs of a lurking grue!\n \n   ****  You have died  **** \n\nYou find yourself deep within the earth in a barren prison cell. Outside the iron-barred window, you can see a great, fiery pit. Flames leap up and very nearly sear your flesh. After a while, footfalls can be heard in the distance, then closer and closer.... The door swings open, and in walks an old man.\n\nHe is dressed simply in a hood and cloak, wearing a few simple jewels, carrying something under one arm, and leaning on a wooden staff. A single key, as if to a massive prison cell, hangs from his belt.\n\nHe raises the staff toward you and you hear him speak, as if in a dream: \"I await you, though your journey be long and full of peril. Go then, and let me not wait long!\" You feel some great power well up inside you and you fall to the floor. The next moment, you are awakening, as if from a deep slumber.\n\nEndless Stair\nThere is a broken brass lantern here.",
+      "no_change": false,
+      "switched_off": [],
+      "repeat": false,
+      "world_change": false,
+      "n_proposed": 5,
+      "injected": [],
+      "injected_chosen": false,
+      "score_injected": [],
+      "score_injected_chosen": false,
+      "injected_from": [],
+      "valid": [
+        "close vial",
+        "down",
+        "north",
+        "open vial",
+        "put down vial",
+        "up"
+      ]
+    }
+  ],
+  "ended": true,
+  "score": 0,
+  "raw_score": 0,
+  "max_score": 7,
+  "norm_score": 0.0,
+  "success": false,
+  "outcome": 0.0,
+  "counters": {
+    "n_steps_with_retrieval": 0,
+    "n_advantage_overrides": 0,
+    "n_memory_actions_injected": 0,
+    "n_json_parse_failures": 0,
+    "n_action_repairs": 0,
+    "n_conf_degenerate": 0,
+    "n_logit_fallbacks": 0,
+    "n_label_floor": 0,
+    "n_teacher_changed": 0,
+    "n_scoring_failures": 0,
+    "n_steps_with_skill": 0,
+    "n_mask_events": 0,
+    "n_repeat_steps": 2,
+    "n_no_change": 0,
+    "n_teacher_calls": 0,
+    "n_score_calls": 0,
+    "n_env_calls": 0,
+    "n_env_hit": 0,
+    "n_env_match": 0,
+    "n_first_dropped": 0,
+    "n_offlist_candidates": 14,
+    "n_injected": 0,
+    "n_injected_chosen": 0,
+    "n_world_change": 17,
+    "n_score_injected": 0,
+    "n_score_injected_chosen": 0,
+    "f_noprop": 1,
+    "n_jst_summary_calls": 22,
+    "n_jst_summary_empty": 0
+  },
+  "n_new_records": 22,
+  "new_records": [
+    {
+      "id": 1,
+      "trial": 1,
+      "key": "Endless Stair #0f7",
+      "action": "take brass",
+      "delta": "Taken.",
+      "follow": [
+        {
+          "action": "turn on lamp",
+          "delta": "The lamp is now on.",
+          "known": false,
+          "key": "Endless Stair #0f7",
+          "after": "Endless Stair #0f7"
+        },
+        {
+          "action": "south",
+          "delta": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+          "known": false,
+          "key": "Endless Stair #0f7",
+          "after": "Junction #4c6"
+        }
+      ],
+      "step": 0,
+      "after": "Endless Stair #0f7"
+    },
+    {
+      "id": 2,
+      "trial": 1,
+      "key": "Endless Stair #0f7",
+      "action": "turn on lamp",
+      "delta": "The lamp is now on.",
+      "follow": [
+        {
+          "action": "south",
+          "delta": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+          "known": false,
+          "key": "Endless Stair #0f7",
+          "after": "Junction #4c6"
+        },
+        {
+          "action": "take sword",
+          "delta": "The sword is deeply imbedded within the rock. You can't even begin to budge it.",
+          "known": false,
+          "key": "Junction #4c6",
+          "after": "Junction #4c6"
+        }
+      ],
+      "step": 1,
+      "after": "Endless Stair #0f7"
+    },
+    {
+      "id": 3,
+      "trial": 1,
+      "key": "Endless Stair #0f7",
+      "action": "south",
+      "delta": "Junction\nYou are at the junction of a north-south passage and an east-west passage. To the north, you can make out the bottom of a stairway. The ways to the east and south are relatively cramped, but a wider trail leads to the west.\nStanding before you is a great rock. Imbedded within it is an Elvish sword.",
+      "follow": [
+        {
+          "action": "take sword",
+          "delta": "The sword is deeply imbedded within the rock. You can't even begin to budge it.",
+          "known": false,
+          "key": "Junction #4c6",
+          "after": "Junction #4c6"
+        },
+        {
+          "action": "west",
+          "delta": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+          "known": false,
+          "key": "Junction #4c6",
+          "after": "Barren Area #875"
+        }
+      ],
+      "step": 2,
+      "after": "Junction #4c6"
+    },
+    {
+      "id": 4,
+      "trial": 1,
+      "key": "Junction #4c6",
+      "action": "take sword",
+      "delta": "The sword is deeply imbedded within the rock. You can't even begin to budge it.",
+      "follow": [
+        {
+          "action": "west",
+          "delta": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+          "known": false,
+          "key": "Junction #4c6",
+          "after": "Barren Area #875"
+        },
+        {
+          "action": "southwest",
+          "delta": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "LShadow #85b"
+        }
+      ],
+      "step": 3,
+      "after": "Junction #4c6"
+    },
+    {
+      "id": 5,
+      "trial": 1,
+      "key": "Junction #4c6",
+      "action": "west",
+      "delta": "Barren Area\nYou are west of the junction, where the rock-bound passage widens out into a large, flat area. Although the land here is barren, you can see vegetation to the west. South of here is a mighty wall of stone, ancient and crumbling.  To the southwest the wall has decayed enough to form an opening, through which seeps a thin mist. A trail dips sharply into rocky terrain to the northwest.",
+      "follow": [
+        {
+          "action": "southwest",
+          "delta": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "LShadow #85b"
+        },
+        {
+          "action": "west",
+          "delta": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.",
+          "known": false,
+          "key": "LShadow #85b",
+          "after": "LShadow #53e"
+        }
+      ],
+      "step": 4,
+      "after": "Barren Area #875"
+    },
+    {
+      "id": 6,
+      "trial": 1,
+      "key": "Barren Area #875",
+      "action": "southwest",
+      "delta": "Land of Shadow\nYou are in a shadowy land of low, rolling hills stretching out to the west and south. The land is bordered to the north by a massive stone wall. Ancient and weathered, the wall has crumbled enough at one point to permit passage.",
+      "follow": [
+        {
+          "action": "west",
+          "delta": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.",
+          "known": false,
+          "key": "LShadow #85b",
+          "after": "LShadow #53e"
+        },
+        {
+          "action": "go down path",
+          "delta": "Flathead Ocean\nYou are at the shore of an amazing underground sea, the topic of many a legend among adventurers. Few were known to have arrived at this spot, and fewer to return. There is a heavy surf and a breeze is blowing on-shore. The land rises steeply to the east and quicksand prevents movement to the south. A thick mist covers the ocean and extends over the hills to the east.  A path heads north along the beach.\nPassing alongside the shore now is an old boat, reminiscent of an ancient Viking ship. Standing on the prow of the ship is an old and crusty sailor, peering out over the misty ocean.",
+          "known": false,
+          "key": "LShadow #53e",
+          "after": "Flathead Ocean #06a"
+        }
+      ],
+      "step": 5,
+      "after": "LShadow #85b"
+    },
+    {
+      "id": 7,
+      "trial": 1,
+      "key": "LShadow #85b",
+      "action": "west",
+      "delta": "Land of Shadow\nYou are standing atop a steep cliff, looking west over a vast ocean. Far below, the surf pounds at a sandy beach. To the south and east are rolling hills filled with eerie shadows. A path cut into the face of the cliff descends toward the beach. To the north is a tall stone wall, which ends at the cliff edge. It was obviously built long ago, and directly north is a spot where you could climb over the rubble of the decaying wall.",
+      "follow": [
+        {
+          "action": "go down path",
+          "delta": "Flathead Ocean\nYou are at the shore of an amazing underground sea, the topic of many a legend among adventurers. Few were known to have arrived at this spot, and fewer to return. There is a heavy surf and a breeze is blowing on-shore. The land rises steeply to the east and quicksand prevents movement to the south. A thick mist covers the ocean and extends over the hills to the east.  A path heads north along the beach.\nPassing alongside the shore now is an old boat, reminiscent of an ancient Viking ship. Standing on the prow of the ship is an old and crusty sailor, peering out over the misty ocean.",
+          "known": false,
+          "key": "LShadow #53e",
+          "after": "Flathead Ocean #06a"
+        },
+        {
+          "action": "hello sailor",
+          "delta": "The seaman looks up and maneuvers the boat toward shore. He cries out \"I have waited three ages for someone to say those words and save me from sailing this endless ocean. Please accept this gift. You may find it useful!\" He throws something which falls near you in the sand, then sails off toward the west, singing a lively, but somewhat uncouth, sailor song.\nThe boat sails silently through the mist and out of sight.",
+          "known": false,
+          "key": "Flathead Ocean #06a",
+          "after": "Flathead Ocean #06a"
+        }
+      ],
+      "step": 6,
+      "after": "LShadow #53e"
+    },
+    {
+      "id": 8,
+      "trial": 1,
+      "key": "LShadow #53e",
+      "action": "go down path",
+      "delta": "Flathead Ocean\nYou are at the shore of an amazing underground sea, the topic of many a legend among adventurers. Few were known to have arrived at this spot, and fewer to return. There is a heavy surf and a breeze is blowing on-shore. The land rises steeply to the east and quicksand prevents movement to the south. A thick mist covers the ocean and extends over the hills to the east.  A path heads north along the beach.\nPassing alongside the shore now is an old boat, reminiscent of an ancient Viking ship. Standing on the prow of the ship is an old and crusty sailor, peering out over the misty ocean.",
+      "follow": [
+        {
+          "action": "hello sailor",
+          "delta": "The seaman looks up and maneuvers the boat toward shore. He cries out \"I have waited three ages for someone to say those words and save me from sailing this endless ocean. Please accept this gift. You may find it useful!\" He throws something which falls near you in the sand, then sails off toward the west, singing a lively, but somewhat uncouth, sailor song.\nThe boat sails silently through the mist and out of sight.",
+          "known": false,
+          "key": "Flathead Ocean #06a",
+          "after": "Flathead Ocean #06a"
+        },
+        {
+          "action": "take vial",
+          "delta": "Taken.",
+          "known": false,
+          "key": "Flathead Ocean #06a",
+          "after": "Flathead Ocean #06a"
+        }
+      ],
+      "step": 7,
+      "after": "Flathead Ocean #06a"
+    },
+    {
+      "id": 9,
+      "trial": 1,
+      "key": "Flathead Ocean #06a",
+      "action": "hello sailor",
+      "delta": "The seaman looks up and maneuvers the boat toward shore. He cries out \"I have waited three ages for someone to say those words and save me from sailing this endless ocean. Please accept this gift. You may find it useful!\" He throws something which falls near you in the sand, then sails off toward the west, singing a lively, but somewhat uncouth, sailor song.\nThe boat sails silently through the mist and out of sight.",
+      "follow": [
+        {
+          "action": "take vial",
+          "delta": "Taken.",
+          "known": false,
+          "key": "Flathead Ocean #06a",
+          "after": "Flathead Ocean #06a"
+        },
+        {
+          "action": "north",
+          "delta": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+          "known": false,
+          "key": "Flathead Ocean #06a",
+          "after": "Cliff Base #ad4"
+        }
+      ],
+      "step": 8,
+      "after": "Flathead Ocean #06a"
+    },
+    {
+      "id": 10,
+      "trial": 1,
+      "key": "Flathead Ocean #06a",
+      "action": "take vial",
+      "delta": "Taken.",
+      "follow": [
+        {
+          "action": "north",
+          "delta": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+          "known": false,
+          "key": "Flathead Ocean #06a",
+          "after": "Cliff Base #ad4"
+        },
+        {
+          "action": "northeast",
+          "delta": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+          "known": false,
+          "key": "Cliff Base #ad4",
+          "after": "HairpLoop #c14"
+        }
+      ],
+      "step": 9,
+      "after": "Flathead Ocean #06a"
+    },
+    {
+      "id": 11,
+      "trial": 1,
+      "key": "Flathead Ocean #06a",
+      "action": "north",
+      "delta": "Cliff Base\nYou are at the base of a steep cliff. Directly above you is a wide ledge and far above that some natural sunlight can be seen. To the northeast is a steeply climbing path and the ground becomes sandy toward the south.",
+      "follow": [
+        {
+          "action": "northeast",
+          "delta": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+          "known": false,
+          "key": "Cliff Base #ad4",
+          "after": "HairpLoop #c14"
+        },
+        {
+          "action": "up",
+          "delta": "Barren Area",
+          "known": false,
+          "key": "HairpLoop #c14",
+          "after": "Barren Area #875"
+        }
+      ],
+      "step": 10,
+      "after": "Cliff Base #ad4"
+    },
+    {
+      "id": 12,
+      "trial": 1,
+      "key": "Cliff Base #ad4",
+      "action": "northeast",
+      "delta": "Hairpin Loop\nYou are at a sharp turn on a narrow and steeply sloping path, strewn with boulders of various sizes. The path climbs sharply toward a desolate plain to the southeast. Southwest of here the path winds down to the base of a cliff.",
+      "follow": [
+        {
+          "action": "up",
+          "delta": "Barren Area",
+          "known": false,
+          "key": "HairpLoop #c14",
+          "after": "Barren Area #875"
+        },
+        {
+          "action": "northwest",
+          "delta": "Hairpin Loop",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "HairpLoop #c14"
+        }
+      ],
+      "step": 11,
+      "after": "HairpLoop #c14"
+    },
+    {
+      "id": 13,
+      "trial": 1,
+      "key": "HairpLoop #c14",
+      "action": "up",
+      "delta": "Barren Area",
+      "follow": [
+        {
+          "action": "northwest",
+          "delta": "Hairpin Loop",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "HairpLoop #c14"
+        },
+        {
+          "action": "up",
+          "delta": "Barren Area",
+          "known": false,
+          "key": "HairpLoop #c14",
+          "after": "Barren Area #875"
+        }
+      ],
+      "step": 12,
+      "after": "Barren Area #875"
+    },
+    {
+      "id": 14,
+      "trial": 1,
+      "key": "Barren Area #875",
+      "action": "northwest",
+      "delta": "Hairpin Loop",
+      "follow": [
+        {
+          "action": "up",
+          "delta": "Barren Area",
+          "known": false,
+          "key": "HairpLoop #c14",
+          "after": "Barren Area #875"
+        },
+        {
+          "action": "southeast",
+          "delta": "A stone wall blocks your way.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "Barren Area #875"
+        }
+      ],
+      "step": 13,
+      "after": "HairpLoop #c14"
+    },
+    {
+      "id": 15,
+      "trial": 1,
+      "key": "Barren Area #875",
+      "action": "southeast",
+      "delta": "A stone wall blocks your way.",
+      "follow": [
+        {
+          "action": "open vial",
+          "delta": "The vial is open. There is a sweet odor from within the vial, apparently coming from a heavy but invisible liquid.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "Barren Area #875"
+        },
+        {
+          "action": "throw liquid at rock",
+          "delta": "Thrown.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "Barren Area #875"
+        }
+      ],
+      "step": 15,
+      "after": "Barren Area #875"
+    },
+    {
+      "id": 16,
+      "trial": 1,
+      "key": "Barren Area #875",
+      "action": "open vial",
+      "delta": "The vial is open. There is a sweet odor from within the vial, apparently coming from a heavy but invisible liquid.",
+      "follow": [
+        {
+          "action": "throw liquid at rock",
+          "delta": "Thrown.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "Barren Area #875"
+        },
+        {
+          "action": "look at wall",
+          "delta": "I see nothing special about the stone wall.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "Barren Area #875"
+        }
+      ],
+      "step": 16,
+      "after": "Barren Area #875"
+    },
+    {
+      "id": 17,
+      "trial": 1,
+      "key": "Barren Area #875",
+      "action": "throw liquid at rock",
+      "delta": "Thrown.",
+      "follow": [
+        {
+          "action": "look at wall",
+          "delta": "I see nothing special about the stone wall.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "Barren Area #875"
+        },
+        {
+          "action": "throw liquid at lamp",
+          "delta": "The lamp has smashed into the floor, and the light has gone out.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "Barren Area #875"
+        }
+      ],
+      "step": 17,
+      "after": "Barren Area #875"
+    },
+    {
+      "id": 18,
+      "trial": 1,
+      "key": "Barren Area #875",
+      "action": "look at wall",
+      "delta": "I see nothing special about the stone wall.",
+      "follow": [
+        {
+          "action": "throw liquid at lamp",
+          "delta": "The lamp has smashed into the floor, and the light has gone out.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "Barren Area #875"
+        },
+        {
+          "action": "northwest",
+          "delta": "It is pitch black. You are likely to be eaten by a grue.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "HairpLoop"
+        }
+      ],
+      "step": 18,
+      "after": "Barren Area #875"
+    },
+    {
+      "id": 19,
+      "trial": 1,
+      "key": "Barren Area #875",
+      "action": "throw liquid at lamp",
+      "delta": "The lamp has smashed into the floor, and the light has gone out.",
+      "follow": [
+        {
+          "action": "northwest",
+          "delta": "It is pitch black. You are likely to be eaten by a grue.",
+          "known": false,
+          "key": "Barren Area #875",
+          "after": "HairpLoop"
+        },
+        {
+          "action": "open vial",
+          "delta": "The vial is open.",
+          "known": false,
+          "key": "HairpLoop",
+          "after": "HairpLoop"
+        }
+      ],
+      "step": 19,
+      "after": "Barren Area #875"
+    },
+    {
+      "id": 20,
+      "trial": 1,
+      "key": "Barren Area #875",
+      "action": "northwest",
+      "delta": "It is pitch black. You are likely to be eaten by a grue.",
+      "follow": [
+        {
+          "action": "open vial",
+          "delta": "The vial is open.",
+          "known": false,
+          "key": "HairpLoop",
+          "after": "HairpLoop"
+        },
+        {
+          "action": "north",
+          "delta": "Oh, no! You have walked into the slavering fangs of a lurking grue!\n \n   ****  You have died  **** \n\nYou find yourself deep within the earth in a barren prison cell. Outside the iron-barred window, you can see a great, fiery pit. Flames leap up and very nearly sear your flesh. After a while, footfalls can be heard in the distance, then closer and closer.... The door swings open, and in walks an old man.\n\nHe is dressed simply in a hood and cloak, wearing a few simple jewels, carrying something under one arm, and leaning on a wooden staff. A single key, as if to a massive prison cell, hangs from his belt.\n\nHe raises the staff toward you and you hear him speak, as if in a dream: \"I await you, though your journey be long and full of peril. Go then, and let me not wait long!\" You feel some great power well up inside you and you fall to the floor. The next moment, you are awakening, as if from a deep slumber.\n\nEndless Stair\nThere is a broken brass lantern here.",
+          "known": false,
+          "key": "HairpLoop",
+          "after": "Endless Stair"
+        }
+      ],
+      "step": 20,
+      "after": "HairpLoop"
+    },
+    {
+      "id": 21,
+      "trial": 1,
+      "key": "HairpLoop",
+      "action": "open vial",
+      "delta": "The vial is open.",
+      "follow": [
+        {
+          "action": "north",
+          "delta": "Oh, no! You have walked into the slavering fangs of a lurking grue!\n \n   ****  You have died  **** \n\nYou find yourself deep within the earth in a barren prison cell. Outside the iron-barred window, you can see a great, fiery pit. Flames leap up and very nearly sear your flesh. After a while, footfalls can be heard in the distance, then closer and closer.... The door swings open, and in walks an old man.\n\nHe is dressed simply in a hood and cloak, wearing a few simple jewels, carrying something under one arm, and leaning on a wooden staff. A single key, as if to a massive prison cell, hangs from his belt.\n\nHe raises the staff toward you and you hear him speak, as if in a dream: \"I await you, though your journey be long and full of peril. Go then, and let me not wait long!\" You feel some great power well up inside you and you fall to the floor. The next moment, you are awakening, as if from a deep slumber.\n\nEndless Stair\nThere is a broken brass lantern here.",
+          "known": false,
+          "key": "HairpLoop",
+          "after": "Endless Stair"
+        }
+      ],
+      "step": 21,
+      "after": "HairpLoop"
+    },
+    {
+      "id": 22,
+      "trial": 1,
+      "key": "HairpLoop",
+      "action": "north",
+      "delta": "Oh, no! You have walked into the slavering fangs of a lurking grue!\n \n   ****  You have died  **** \n\nYou find yourself deep within the earth in a barren prison cell. Outside the iron-barred window, you can see a great, fiery pit. Flames leap up and very nearly sear your flesh. After a while, footfalls can be heard in the distance, then closer and closer.... The door swings open, and in walks an old man.\n\nHe is dressed simply in a hood and cloak, wearing a few simple jewels, carrying something under one arm, and leaning on a wooden staff. A single key, as if to a massive prison cell, hangs from his belt.\n\nHe raises the staff toward you and you hear him speak, as if in a dream: \"I await you, though your journey be long and full of peril. Go then, and let me not wait long!\" You feel some great power well up inside you and you fall to the floor. The next moment, you are awakening, as if from a deep slumber.\n\nEndless Stair\nThere is a broken brass lantern here.",
+      "follow": [],
+      "step": 22,
+      "after": "Endless Stair"
+    }
+  ],
+  "skills": [],
+  "n_skills_by_type": {
+    "present": 0,
+    "no_effect": 0,
+    "sequence": 0
+  },
+  "n_dropped": 0,
+  "writer": {
+    "dropped": []
+  },
+  "inject": 0,
+  "procedure": false,
+  "k_after": null,
+  "score_in_skills": false,
+  "score_block": false,
+  "inject_score": 0,
+  "score_events": [],
+  "teacher_weights": {},
+  "rule_noeffect": false,
+  "rule": "self_teacher",
+  "penalty_c": 0.0,
+  "score_text": "as_is",
+  "record_limit": null,
+  "facts": "records",
+  "inject_records": 0,
+  "skeleton": [
+    {
+      "s": "Endless Stair #0f7",
+      "a": "take brass",
+      "d": "Taken",
+      "to": "Endless Stair #0f7"
+    },
+    {
+      "s": "Endless Stair #0f7",
+      "a": "south",
+      "d": "Junction You are at the junction of a north-south passage and an east-west passa",
+      "to": "Junction #4c6"
+    },
+    {
+      "s": "Junction #4c6",
+      "a": "west",
+      "d": "Barren Area You are west of the junction, where the rock-bound passage widens ou",
+      "to": "Barren Area #875"
+    },
+    {
+      "s": "Barren Area #875",
+      "a": "southwest",
+      "d": "Land of Shadow You are in a shadowy land of low, rolling hills stretching out to",
+      "to": "LShadow #85b"
+    },
+    {
+      "s": "LShadow #85b",
+      "a": "west",
+      "d": "Land of Shadow You are standing atop a steep cliff, looking west over a vast oce",
+      "to": "LShadow #53e"
+    },
+    {
+      "s": "LShadow #53e",
+      "a": "go down path",
+      "d": "Flathead Ocean You are at the shore of an amazing underground sea, the topic of ",
+      "to": "Flathead Ocean #06a"
+    },
+    {
+      "s": "Flathead Ocean #06a",
+      "a": "hello sailor",
+      "d": "The seaman looks up and maneuvers the boat toward shore. He cries out \"I have wa",
+      "to": "Flathead Ocean #06a"
+    },
+    {
+      "s": "Flathead Ocean #06a",
+      "a": "take vial",
+      "d": "Taken",
+      "to": "Flathead Ocean #06a"
+    },
+    {
+      "s": "Flathead Ocean #06a",
+      "a": "north",
+      "d": "Cliff Base You are at the base of a steep cliff. Directly above you is a wide le",
+      "to": "Cliff Base #ad4"
+    },
+    {
+      "s": "Cliff Base #ad4",
+      "a": "northeast",
+      "d": "Hairpin Loop You are at a sharp turn on a narrow and steeply sloping path, strew",
+      "to": "HairpLoop #c14"
+    },
+    {
+      "s": "HairpLoop #c14",
+      "a": "up",
+      "d": "Barren Area",
+      "to": "Barren Area #875"
+    },
+    {
+      "s": "Barren Area #875",
+      "a": "northwest",
+      "d": "Hairpin Loop",
+      "to": "HairpLoop #c14"
+    },
+    {
+      "s": "Barren Area #875",
+      "a": "open vial",
+      "d": "The vial is open. There is a sweet odor from within the vial, apparently coming ",
+      "to": "Barren Area #875"
+    },
+    {
+      "s": "Barren Area #875",
+      "a": "throw liquid at rock",
+      "d": "Thrown",
+      "to": "Barren Area #875"
+    },
+    {
+      "s": "Barren Area #875",
+      "a": "throw liquid at lamp",
+      "d": "The lamp has smashed into the floor, and the light has gone out",
+      "to": "Barren Area #875"
+    }
+  ],
+  "actor_endpoint": "http://localhost:8000/v1",
+  "server": "s5090",
+  "elapsed_seconds": 312.508,
+  "completed_utc": "2027-01-02T13:15:36.800537+00:00"
+}
