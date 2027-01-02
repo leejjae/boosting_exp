@@ -226,6 +226,7 @@ NOSCORE = bool(os.environ.get('JR_NOSCORE'))   # nothing of the game's score rea
 NOMEM = bool(os.environ.get('JR_NOMEM'))       # every attempt is run without any memory (control)
 SEED_ADD = int(os.environ.get('JR_SEED_ADD') or 0)   # replicate streams: every LLM seed of the stream is shifted by this
 BASEM = os.environ.get('JR_BASE') or ''        # a baseline method steers pi_1 through one text in its system prompt (jr_base.py)
+JST = bool(os.environ.get('JR_JST'))           # pi_1's state text s_t is upstream JitRL's (pilot/jr_jst.py; see above the agent class)
 assert not VISIT or DROP2 or (NOSCORE and VISIT == 1 and DROP), 'JR_VISIT needs JR_DROP=2 (without score facts: JR_VISIT=1 with JR_DROP=1)'
 assert not NTH or DROP2, 'JR_NTH refines JR_DROP=2'
 assert not LOCAL or os.environ.get('JR_INF') == '1', 'JR_LOCAL is a rule of the evidence gate (JR_INF=1)'
@@ -858,6 +859,21 @@ VHEAD_NEW = ('VALID ACTIONS (the commands the game engine detected as doing some
 if VLIST:
     print(f'JR_VLIST={VLIST}: ' + '; '.join(t for f, t in (('M', 'candidates are marked listed / not listed in the scoring prompt'),
           ('H', 'the scoring prompt reads the new header of the valid-action list'), ('P', 'the proposal prompts read it too')) if f in VLIST), flush=True)
+# JR_JST=1 (01/02, user: A, E, their Self-teachers and the baselines with the s_t of JitRL): pilot/jr_jst.py.  The proposal prompt's
+# s_t part is upstream JitRL's (its LLM summary of the attempt so far, the last 20 steps with the whole observation, the current
+# state); the scoring context is cut from that prompt, so every self-teacher and the Self-teacher read the same s_t.  One summary
+# call per step (cached for the step).  JR_STCAT with it: if the Self-teacher's scoring prompt is longer than the server's context
+# (vLLM /tokenize, JR_JST_CTX to set a smaller limit for a test) the oldest attempt of its one block goes first (FIFO), one at a time.
+JST_CTX = int(os.environ.get('JR_JST_CTX') or 0)
+JST_MARGIN = 32          # the scoring call asks for 1 token; the chat template's generation prompt is inside the count
+if JST:
+    assert not (GATE or LABEL or VLIST or (STCAT and FCAND)), 'JR_JST is written for the runs of sets jst / jstb (not with JR_GATE, JR_LABEL, JR_VLIST, JR_STCAT + JR_FCAND)'
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import jr_jst as jj  # noqa: E402
+    assert jj.UPSTREAM.is_file(), jj.UPSTREAM
+    _lim = JST_CTX or "the server's context"
+    print(f"JR_JST: s_t = upstream JitRL's (summary of the attempt by {jj.UPSTREAM.parent.parent.name}/src/utils.py generate_history_summary, "
+          f"the last {jj.RECENT} steps, the current state); the Self-teacher's block is cut oldest attempt first to fit {_lim} tokens", flush=True)
 
 
 class RelAgent(TextSkillAgent):
@@ -877,6 +893,8 @@ class RelAgent(TextSkillAgent):
             a, k = (a[0], {}), dict(k, skeletons={}, events={}, scores={})
             REC.clear()
         super().start_trial(*a, **k)
+        if JST:
+            self._jst_hist, self._jst_cache = [], None      # [{state, action}] of this attempt, as upstream's game_history
         if BASEM:
             global BASE_RUN
             self.rec_trials, self.rec_ended = {}, run_text.record_teacher.ended_actions([])
@@ -1133,7 +1151,10 @@ class RelAgent(TextSkillAgent):
                 self.counters['n_stcat_attempts'] = self.counters.get('n_stcat_attempts', 0) + n_in
                 self.counters['n_stcat_left_out'] = self.counters.get('n_stcat_left_out', 0) + n_had - n_in
             elif STCAT:
-                block, n_in, n_had = fb.text_many([(j, self.f_view(self.frecs[j], s, routes, ROUTE_MAX)) for j in js], s, STCAT_CHARS)
+                items = [(j, self.f_view(self.frecs[j], s, routes, ROUTE_MAX)) for j in js]
+                block, n_in, n_had = fb.text_many(items, s, STCAT_CHARS)
+                if JST and block:
+                    block, n_in = self._jst_fit(sys_prompt, context, candidates, items, s, block, n_in)
                 self.counters['n_stcat_steps'] = self.counters.get('n_stcat_steps', 0) + bool(block)
                 self.counters['n_stcat_attempts'] = self.counters.get('n_stcat_attempts', 0) + n_in
                 self.counters['n_stcat_left_out'] = self.counters.get('n_stcat_left_out', 0) + n_had - n_in
@@ -1447,9 +1468,58 @@ class RelAgent(TextSkillAgent):
                 self.counters['n_retry_open'] = self.counters.get('n_retry_open', 0) + 1     # a new reply: one more try allowed
             self.sitrep[(sit, act)].add(rep)
 
+    def _add_to_game_history(self, state_node, action, full_response, info):
+        super()._add_to_game_history(state_node, action, full_response, info)
+        if JST:
+            self._jst_hist.append(dict(state=jj.state_text(state_node.state, len(self._jst_hist)), action=action))
+
+    def _jst_chat(self, model, sys_prompt, prompt, max_tokens, temperature):
+        return chat_completion_with_retries(model=model, sys_prompt=sys_prompt, prompt=prompt, max_tokens=max_tokens,
+                                            temperature=temperature, base_url=self.args.llm_base_url, enable_thinking=False)
+
+    def _jst_state(self, state_node, info):
+        """JR_JST: upstream JitRL's s_t at this step (one summary call per step, cached)."""
+        h = self._jst_hist
+        key = (self.trial, len(h))
+        if self._jst_cache is not None and self._jst_cache[0] == key:
+            return self._jst_cache[1]
+        cur, inv = jj.state_text(state_node.state, len(h)), jj.inventory_text(info.get('inv'), len(h))
+        if h:
+            if getattr(self, '_jst_sum', None) is None:
+                self._jst_sum = jj.load_summary(self._jst_chat)
+            summary, memory_text = self._jst_sum(h, cur, self.args.llm_model, jj.SUM_TEMPERATURE, jj.SUM_MAX_TOKENS, current_inventory=inv)
+            self.counters['n_jst_summary_calls'] = self.counters.get('n_jst_summary_calls', 0) + 1
+            self.counters['n_jst_summary_empty'] = self.counters.get('n_jst_summary_empty', 0) + (not summary)
+        else:
+            summary, memory_text = jj.first_memory(inv)
+        text = jj.block(summary, memory_text, jj.recent_text(h), cur)
+        self._jst_cache = (key, text)
+        return text
+
+    def _jst_fit(self, sys_prompt, context, candidates, items, s, block, n_in):
+        """JR_JST + JR_STCAT: the Self-teacher's one block, cut first in, first out (the oldest attempt written goes first) until its
+        scoring prompt fits the context.  -> (block, attempts written)"""
+        head = fb.HEAD_MANY.format(here=s) + fb.legend()
+        tail = SCORING_TAIL.format(candidates='\n'.join(f'{i}. {a}' for i, a in enumerate(candidates, 1)),
+                                   labels=', '.join(str(i) for i in range(1, len(candidates) + 1)))
+        while True:
+            n_tok, lim = jj.count_tokens(self.args.llm_base_url, self.args.llm_model, sys_prompt, context + block + tail)
+            lim = JST_CTX or lim
+            self.counters['jst_st_tokens_max'] = max(self.counters.get('jst_st_tokens_max', 0), n_tok)
+            if n_tok + JST_MARGIN <= lim or n_in <= 1:
+                self.counters['n_jst_over'] = self.counters.get('n_jst_over', 0) + (n_tok + JST_MARGIN > lim)
+                return block, n_in
+            used = len(block) - len(head) - len(fb.TAIL) - (n_in - 1)      # characters of the bodies written (text_many)
+            block, n_new, _ = fb.text_many(items, s, used - 1)
+            assert n_new == n_in - 1, (n_new, n_in)
+            n_in = n_new
+            self.counters['n_jst_fifo_cut'] = self.counters.get('n_jst_fifo_cut', 0) + 1
+
     def get_prompts(self, state_node, info=None):
         self._node = state_node
         sys_p, user, extra = super().get_prompts(state_node, info=info)
+        if JST:
+            user = jj.replace(user, self._jst_state(state_node, info or {}), (info or {}).get('reference', ''))
         if BASEM and getattr(self, '_guide', ''):     # JR_BASE: the method's text (baseline_agents.GuideJSONAgent)
             sys_p += f'\n\n# Guide\n{self._guide}'
         if 'P' in VLIST:        # JR_VLIST=..P: the proposal prompt reads the same header of the engine's list as the scoring prompt

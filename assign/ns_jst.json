@@ -1,0 +1,145 @@
+{
+ "set": "jst",
+ "setting": "Jericho without the game's score, no silence rule, run 0; pi_1's state text s_t = upstream JitRL's (JR_JST: LLM summary of the attempt, the last 20 steps, the current state); from the shared first episode of that s_t (assign/jst_first) to 50 episodes",
+ "what": "Written 01/02 21:52 KST by s5090. The user (01/02 21:40 KST): A (pi_1's 5, plain mean, beta 1.0), E (pi_1's 5 + records, EMA, beta 1.0), their Self-teachers and the four baselines with the s_t of JitRL (upstream get_prompts: its LLM summary of the attempt so far, the last 20 steps with the whole observation, the current state; pilot/jr_jst.py). Checked offline on 197 saved steps: the s_t text and the summary prompt equal upstream's. A, E and the Self-teachers first (set jst); the baselines may finish later (set jstb). Seed 0 (run 0) only. Runs start only when the user says so.",
+ "episodes": 50,
+ "max_steps": 50,
+ "carry_n": 1,
+ "carry_dir": "assign/jst_first",
+ "task_id": {
+  "library": 3,
+  "zork1": 7,
+  "zork3": 8
+ },
+ "seed_add": {
+  "1": 0,
+  "2": 100000,
+  "3": 200000,
+  "4": 50000,
+  "5": 150000,
+  "6": 250000,
+  "7": 300000,
+  "8": 350000,
+  "9": 400000
+ },
+ "flags": {
+  "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+  "T4": "JR_THREADS=4"
+ },
+ "arms": {
+  "cb1j": {
+   "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_JST=1",
+   "variant": "relp2",
+   "extra": "--accum score_w --beta 1",
+   "what": "A = cb1 (pi_1's 5 alone, f = recp, plain mean, beta 1.0) with the s_t of upstream JitRL (JR_JST)"
+  },
+  "cpsc0j": {
+   "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1 JR_PROP=0 JR_JST=1",
+   "variant": "relp2",
+   "extra": "",
+   "what": "the Self-teacher of A = cpsc0 (concatenation + FIFO; candidates = pi_1's 5) with the s_t of JitRL; the one block is also cut oldest attempt first to fit the context"
+  },
+  "cqb1ej": {
+   "env": "NC19 T4 JR_F=recp JR_NOSIL=1 JR_PROP=rec3 JR_JST=1",
+   "variant": "relp2",
+   "extra": "--accum ema --lam 0.5 --eps 0 --beta 1",
+   "what": "E = cqb1e (pi_1's 5 + the records, rule rec3, EMA lambda 0.5, beta 1.0) with the s_t of JitRL"
+  },
+  "cqSj": {
+   "env": "NC19 T4 JR_F=recp JR_STALL=1 JR_STCAT=1 JR_PROP=rec3 JR_JST=1",
+   "variant": "relp2",
+   "extra": "",
+   "what": "the Self-teacher of E = cqS (concatenation + FIFO; candidates = pi_1's 5 + the records) with the s_t of JitRL; cut oldest attempt first to fit the context"
+  }
+ },
+ "servers": {
+  "s5090": {
+   "streams": [
+    {
+     "arm": "cpsc0j",
+     "stream": 1,
+     "game": "library",
+     "port": 8000
+    },
+    {
+     "arm": "cb1j",
+     "stream": 1,
+     "game": "library",
+     "port": 8000
+    },
+    {
+     "arm": "cqb1ej",
+     "stream": 1,
+     "game": "library",
+     "port": 8000
+    },
+    {
+     "arm": "cqSj",
+     "stream": 1,
+     "game": "library",
+     "port": 8000
+    },
+    {
+     "arm": "cb1j",
+     "stream": 1,
+     "game": "zork1",
+     "port": 8000
+    },
+    {
+     "arm": "cpsc0j",
+     "stream": 1,
+     "game": "zork1",
+     "port": 8000
+    }
+   ]
+  },
+  "c3090": {
+   "streams": [
+    {
+     "arm": "cqSj",
+     "stream": 1,
+     "game": "zork1",
+     "port": 8000
+    },
+    {
+     "arm": "cqb1ej",
+     "stream": 1,
+     "game": "zork1",
+     "port": 8000
+    }
+   ]
+  },
+  "a3090": {
+   "streams": [
+    {
+     "arm": "cpsc0j",
+     "stream": 1,
+     "game": "zork3",
+     "port": 8000
+    },
+    {
+     "arm": "cb1j",
+     "stream": 1,
+     "game": "zork3",
+     "port": 8000
+    }
+   ]
+  },
+  "b3090": {
+   "streams": [
+    {
+     "arm": "cqSj",
+     "stream": 1,
+     "game": "zork3",
+     "port": 8000
+    },
+    {
+     "arm": "cqb1ej",
+     "stream": 1,
+     "game": "zork3",
+     "port": 8000
+    }
+   ]
+  }
+ }
+}

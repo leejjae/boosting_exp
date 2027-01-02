@@ -2982,6 +2982,13 @@ Zork1:
 - 왜: π_1의 5개에서 Library 에피소드 2~10을 가장 잘한 집계가 EMA β 1.0(12.6)이고, 후보별 f는 평균 집계로만 돌고 있다. check·smoke 통과(FORMULA OK, Traceback 0). 멈춰도 되는 실행이다.
 - 같은 날 재채점(Library 250 step): 후보별 f에 같은 종류 행동의 근거(`recpe`)를 붙이면 한 step 선택은 조금 낫다(점수 나는 행동 11 → 16, 쓸모없는 행동 77 → 64). 그러나 시도 j가 안 해 본 후보에서 "변화만" 있는 행동이 +2.11로 점수 나는 행동(+1.24)보다 더 올라가, 근거가 붙는 곳에서 가르지 못한다. 에피소드 실행은 하지 않는다.
 
+### JitRL의 s_t로 다시: 세트 `jst`(A, E, Self-teacher) / `jstb`(baselines), 배정만 (01/02 22:04 KST)
+
+- 사용자(01/02 21:40경): 지금 도는 실험을 모두 일시 정지하고 A(π_1의 5개, 평균 β 1.0), E(5개 + 기록, EMA β 1.0), 그 둘의 Self-teacher, 네 baselines를 JitRL의 s_t로 맞춰 먼저 돌린다. A, E, Self-teacher가 먼저 끝나야 한다. 실행은 사용자가 시작하라고 할 때 한다.
+- 일시 정지: s5090 21:44(`ctc` 둘), queue A46 / B8 / C8 / R50(9a2b323). JitRL `e50y`(a3090, 47/50)는 이어서 돌 수 없어서 그대로 둔다.
+- 코드: `JR_JST=1`(`pilot/jr_jst.py`). s_t = JitRL 원본 `get_prompts`의 것(LLM 요약 + 최근 20 step 관찰 전체 + CURRENT STATE, Reward 줄 없음). 저장된 197 step에서 원본과 글자 단위로 같다. Self-teacher는 채점 prompt가 context를 넘으면 가장 오래된 시도부터 뺀다(한도를 1,000으로 낮춘 검사에서 작동 확인).
+- 배정(세트 `jst`, 12개): s5090 Library 넷 + Zork1 A와 그 Self-teacher, c3090 Zork1 E와 그 Self-teacher, a3090 Zork3 A와 그 Self-teacher, b3090 Zork3 E와 그 Self-teacher. 세트 `jstb`(12개): r4090 Zork3 넷 + Zork1 둘, a3090 Library 둘, b3090 Zork1 둘, s5090 Library 둘(s5090의 Zork1 두 실행이 끝난 뒤). 공통 첫 에피소드 `assign/jst_first`는 시작 신호 뒤 s5090이 만든다(세트 `jst1`).
+
 ## 7. 일정 (KST)
 
 | 서버 | 12/25 밤 | 12/26 |

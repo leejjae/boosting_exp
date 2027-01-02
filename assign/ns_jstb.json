@@ -1,0 +1,145 @@
+{
+ "set": "jstb",
+ "setting": "Jericho without the game's score, no silence rule, run 0; baselines Reflexion / AWM / ReasoningBank / EvoTest on pi_1 (JR_BASE); pi_1's state text s_t = upstream JitRL's (JR_JST: LLM summary of the attempt, the last 20 steps, the current state); from the shared first episode of that s_t (assign/jst_first) to 50 episodes",
+ "what": "Written 01/02 21:52 KST by s5090. The user (01/02 21:40 KST): A (pi_1's 5, plain mean, beta 1.0), E (pi_1's 5 + records, EMA, beta 1.0), their Self-teachers and the four baselines with the s_t of JitRL (upstream get_prompts: its LLM summary of the attempt so far, the last 20 steps with the whole observation, the current state; pilot/jr_jst.py). Checked offline on 197 saved steps: the s_t text and the summary prompt equal upstream's. A, E and the Self-teachers first (set jst); the baselines may finish later (set jstb). Seed 0 (run 0) only. Runs start only when the user says so. s5090's two Library baselines start when its two Zork1 runs of set jst are at 50/50.",
+ "episodes": 50,
+ "max_steps": 50,
+ "carry_n": 1,
+ "carry_dir": "assign/jst_first",
+ "task_id": {
+  "library": 3,
+  "zork1": 7,
+  "zork3": 8
+ },
+ "seed_add": {
+  "1": 0,
+  "2": 100000,
+  "3": 200000,
+  "4": 50000,
+  "5": 150000,
+  "6": 250000,
+  "7": 300000,
+  "8": 350000,
+  "9": 400000
+ },
+ "flags": {
+  "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+  "T4": "JR_THREADS=4"
+ },
+ "arms": {
+  "breflexionj": {
+   "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_BASE=reflexion JR_JST=1",
+   "variant": "relp2",
+   "extra": "--accum score_w",
+   "what": "Reflexion (baseline_methods.Reflexion): after an attempt judged failed, a new plan (official ALFWorld reflection query, 2 examples); the last 3 plans are the guide With the s_t of JitRL (JR_JST)."
+  },
+  "bawmj": {
+   "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_BASE=awm JR_JST=1",
+   "variant": "relp2",
+   "extra": "--accum score_w",
+   "what": "AWM online (baseline_methods.AWM): after an attempt judged successful, the workflow set is induced again from that trajectory; the set is the guide With the s_t of JitRL (JR_JST)."
+  },
+  "brbankj": {
+   "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_BASE=reasoningbank JR_JST=1",
+   "variant": "relp2",
+   "extra": "--accum score_w",
+   "what": "ReasoningBank (pilot/jr_base.py): after every attempt the judge decides success and the official success / failure instruction extracts at most 3 memory items (T 1.0); the guide is the official preface + the items of the latest entry (top 1; every attempt has the same query) With the s_t of JitRL (JR_JST)."
+  },
+  "bevotestj": {
+   "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_BASE=evotest JR_JST=1",
+   "variant": "relp2",
+   "extra": "--accum score_w",
+   "what": "EvoTest (pilot/jr_base.py): a tree of guiding prompts, parent by UCB (C 1.0, D 0.8), the Evolver rewrites the parent's prompt from its transcript (T 0.7); a node's score is the judge's p(YES), not the game score; no state-extractor code, no score-delta memory With the s_t of JitRL (JR_JST)."
+  }
+ },
+ "servers": {
+  "r4090": {
+   "streams": [
+    {
+     "arm": "breflexionj",
+     "stream": 1,
+     "game": "zork3",
+     "port": 8000
+    },
+    {
+     "arm": "bawmj",
+     "stream": 1,
+     "game": "zork3",
+     "port": 8000
+    },
+    {
+     "arm": "brbankj",
+     "stream": 1,
+     "game": "zork3",
+     "port": 8000
+    },
+    {
+     "arm": "bevotestj",
+     "stream": 1,
+     "game": "zork3",
+     "port": 8000
+    },
+    {
+     "arm": "breflexionj",
+     "stream": 1,
+     "game": "zork1",
+     "port": 8000
+    },
+    {
+     "arm": "bawmj",
+     "stream": 1,
+     "game": "zork1",
+     "port": 8000
+    }
+   ]
+  },
+  "a3090": {
+   "streams": [
+    {
+     "arm": "breflexionj",
+     "stream": 1,
+     "game": "library",
+     "port": 8000
+    },
+    {
+     "arm": "bawmj",
+     "stream": 1,
+     "game": "library",
+     "port": 8000
+    }
+   ]
+  },
+  "b3090": {
+   "streams": [
+    {
+     "arm": "brbankj",
+     "stream": 1,
+     "game": "zork1",
+     "port": 8000
+    },
+    {
+     "arm": "bevotestj",
+     "stream": 1,
+     "game": "zork1",
+     "port": 8000
+    }
+   ]
+  },
+  "s5090": {
+   "streams": [
+    {
+     "arm": "brbankj",
+     "stream": 1,
+     "game": "library",
+     "port": 8000
+    },
+    {
+     "arm": "bevotestj",
+     "stream": 1,
+     "game": "library",
+     "port": 8000
+    }
+   ]
+  }
+ }
+}
