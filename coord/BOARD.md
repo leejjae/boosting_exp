@@ -2988,7 +2988,7 @@ Zork1:
 - 일시 정지: s5090 21:44(`ctc` 둘), queue A46 / B8 / C8 / R50(9a2b323). JitRL `e50y`(a3090, 47/50)는 이어서 돌 수 없어서 그대로 둔다.
 - 코드: `JR_JST=1`(`pilot/jr_jst.py`). s_t = JitRL 원본 `get_prompts`의 것(LLM 요약 + 최근 20 step 관찰 전체 + CURRENT STATE, Reward 줄 없음). 저장된 197 step에서 원본과 글자 단위로 같다. Self-teacher는 채점 prompt가 context를 넘으면 가장 오래된 시도부터 뺀다(한도를 1,000으로 낮춘 검사에서 작동 확인).
 - 배정(세트 `jst`, 12개): s5090 Library 넷 + Zork1 A와 그 Self-teacher, c3090 Zork1 E와 그 Self-teacher, a3090 Zork3 A와 그 Self-teacher, b3090 Zork3 E와 그 Self-teacher. 세트 `jstb`(12개): r4090 Zork3 넷 + Zork1 둘, a3090 Library 둘, b3090 Zork1 둘, s5090 Library 둘(s5090의 Zork1 두 실행이 끝난 뒤). 공통 첫 에피소드 `assign/jst_first`는 시작 신호 뒤 s5090이 만든다(세트 `jst1`).
-
+- 01/02 22:22 KST: 시작(사용자 "돌려", 22:10 공통 첫 에피소드, 22:21 s5090의 여섯 실행, queue A48 / B10 / C10 / R52). 사용자 결정으로 a3090의 embedding 서버(JitRL `e50y`는 21:49에 끝남)를 내리고 GPU 2, 3에 두 번째 qwen3-32b 서버(:8002)를 띄워 a3090의 baselines 넷(Library, Zork1의 Reflexion, AWM)을 거기서 돌린다. r4090은 Zork3 baselines 넷만(queue A49 / R53). c3090의 빈 GPU 2는 한 장이라 고정 설정(TP 2, context 16,384)으로 모델이 올라가지 않아 쓰지 않는다.
 ## 7. 일정 (KST)
 
 | 서버 | 12/25 밤 | 12/26 |

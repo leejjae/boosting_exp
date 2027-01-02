@@ -1,7 +1,7 @@
 {
  "set": "jstb",
  "setting": "Jericho without the game's score, no silence rule, run 0; baselines Reflexion / AWM / ReasoningBank / EvoTest on pi_1 (JR_BASE); pi_1's state text s_t = upstream JitRL's (JR_JST: LLM summary of the attempt, the last 20 steps, the current state); from the shared first episode of that s_t (assign/jst_first) to 50 episodes",
- "what": "Written 01/02 21:52 KST by s5090. The user (01/02 21:40 KST): A (pi_1's 5, plain mean, beta 1.0), E (pi_1's 5 + records, EMA, beta 1.0), their Self-teachers and the four baselines with the s_t of JitRL (upstream get_prompts: its LLM summary of the attempt so far, the last 20 steps with the whole observation, the current state; pilot/jr_jst.py). Checked offline on 197 saved steps: the s_t text and the summary prompt equal upstream's. A, E and the Self-teachers first (set jst); the baselines may finish later (set jstb). Seed 0 (run 0) only. Runs start only when the user says so. s5090's two Library baselines start when its two Zork1 runs of set jst are at 50/50.",
+ "what": "Written 01/02 21:52 KST by s5090. The user (01/02 21:40 KST): A (pi_1's 5, plain mean, beta 1.0), E (pi_1's 5 + records, EMA, beta 1.0), their Self-teachers and the four baselines with the s_t of JitRL (upstream get_prompts: its LLM summary of the attempt so far, the last 20 steps with the whole observation, the current state; pilot/jr_jst.py). Checked offline on 197 saved steps: the s_t text and the summary prompt equal upstream's. A, E and the Self-teachers first (set jst); the baselines may finish later (set jstb). Seed 0 (run 0) only. Runs start only when the user says so. s5090's two Library baselines start when its two Zork1 runs of set jst are at 50/50. 01/02 22:22 KST (user: use the idle GPUs): a3090's embedding server (GPU 2, JitRL only; JitRL e50y done) gives way to a second qwen3-32b server on GPU 2,3 (:8002, tools/start_vllm.sh settings); a3090's four baselines (Library and Zork1, Reflexion and AWM) run there, r4090 keeps its four Zork3 baselines.",
  "episodes": 50,
  "max_steps": 50,
  "carry_n": 1,
@@ -78,18 +78,6 @@
      "stream": 1,
      "game": "zork3",
      "port": 8000
-    },
-    {
-     "arm": "breflexionj",
-     "stream": 1,
-     "game": "zork1",
-     "port": 8000
-    },
-    {
-     "arm": "bawmj",
-     "stream": 1,
-     "game": "zork1",
-     "port": 8000
     }
    ]
   },
@@ -99,13 +87,25 @@
      "arm": "breflexionj",
      "stream": 1,
      "game": "library",
-     "port": 8000
+     "port": 8002
     },
     {
      "arm": "bawmj",
      "stream": 1,
      "game": "library",
-     "port": 8000
+     "port": 8002
+    },
+    {
+     "arm": "breflexionj",
+     "stream": 1,
+     "game": "zork1",
+     "port": 8002
+    },
+    {
+     "arm": "bawmj",
+     "stream": 1,
+     "game": "zork1",
+     "port": 8002
     }
    ]
   },
