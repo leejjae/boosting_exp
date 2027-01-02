@@ -1,0 +1,113 @@
+{
+  "set": "ctc",
+  "setting": "f written per candidate (recpt, JR_FCAND=o: under each candidate what attempt j's record of that action at the current place says; no list of records in sequence), candidates = pi_1's 5 alone, run 0: plain mean beta 1.5 (cq1o) and beta 1.0 (cqb1o), and the Self-teacher of the same form (cqSo, concatenation + FIFO); Library, Zork1, Zork3; from the shared first episode to 50 episodes; Jericho without the game's score, no silence rule",
+  "what": "Written 01/02 16:03 KST by s5090. Replay of 250 saved Library steps of the plain-mean run (cp1_s1, episodes 5 / 9 / 14 / 19 / 24): with f = recp the per-attempt reward does not separate what a candidate does (attempt j did it here: points +0.70, changes +0.60, nothing +0.51, refused -1.55); with the per-candidate form it does (points +1.84 / +1.74, changes +1.49 / +1.60, nothing -1.03, refused -2.56 / -3.17), the known +5 action of the Second Floor Stacks rises from +1.77 to +5.2..+5.5, and one-step picks of nothing / refused fall from 118 to 75. This set runs that form in closed loop on run 0. The user asked for the f / R work on pi_1's 5 candidates alone (no records as candidates). First reading at episode 10. Seed 0 only (stream 1).",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "library": 3,
+    "zork1": 7,
+    "zork3": 8
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cq1o": {
+      "env": "NC19 T4 JR_F=recpt JR_FCAND=o JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "candidate-based f (added 12/28 15:40): candidates = pi_1's 5 proposals alone, as cp1; the privileged information of self-teacher j is written UNDER EACH CANDIDATE of the scoring request (those lines only): what attempt j's record of that action at the current place returned and whether what was seen or carried was different after it, '(not done yet in the current attempt)' / '(already done in the current attempt)', or 'not done at your current location in attempt j' (f = recpt, JR_FCAND=o). Formula as cp1: r_j = log q_j - log p on every candidate, mean over the self-teachers called, beta 1.5"
+    },
+    "cqSo": {
+      "env": "NC19 T4 JR_F=recpt JR_FCAND=o JR_STALL=1 JR_STCAT=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "",
+      "what": "the self-teacher baseline of cq1o (concatenation + FIFO): ONE reader, under each candidate the record lines of every attempt (oldest first, FIFO from the latest attempt back within the character budget), argmax log q; candidates = pi_1's 5 proposals alone"
+    },
+    "cqb1o": {
+      "env": "NC19 T4 JR_F=recpt JR_FCAND=o JR_WUNI=1 JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 1",
+      "what": "cq1o with beta 1.0"
+    }
+  },
+  "servers": {
+    "a3090": {
+      "streams": [
+        {
+          "arm": "cq1o",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cqb1o",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "c3090": {
+      "streams": [
+        {
+          "arm": "cqSo",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cqb1o",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "b3090": {
+      "streams": [
+        {
+          "arm": "cqb1o",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        }
+      ]
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "cqSo",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        }
+      ]
+    },
+    "s5090": {
+      "streams": [
+        {
+          "arm": "cqSo",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}
