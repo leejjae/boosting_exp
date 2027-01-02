@@ -1,0 +1,101 @@
+{
+  "set": "ctn",
+  "setting": "candidates = pi_1's 5 alone, plain mean over the self-teachers, reward against the f with no record line (JR_FNULL: r_j = log q_j - log q_0), beta 1.5 (arm cn1) and beta 3 (arm cn3), run 0, Library, Zork1, Zork3; from the shared first episode to 50 episodes; Jericho without the game's score, no silence rule (f = recp)",
+  "what": "Written 01/02 10:27 KST by s5090 at the user's request (1/2: 'split it over the servers'). A replay of 229 saved steps showed that the fixed text of f alone (header, legend, closing sentence, no record line) moves the probabilities: +0.96 log units for candidates pi_1 holds under 0.1 %, -0.18 for its favourites. JR_FNULL subtracts that part: the reward of self-teacher j is log q_j - log q_0, where q_0 reads the f with no record line (one more scoring call per step); the action stays argmax log pi_1 + beta R. Compared with the runs of the same arms without the switch (cp1 beta 1.5, cb3 beta 3; episodes 2-10 of run 0: Zork1 25.4 / 21.7, Library 10.2 / 8.3, Zork3 1.6 / 0.2). First reading at episode 10, then 25; the runs go on to 50 and can be stopped at any time. Seed 0 only (stream 1).",
+  "episodes": 50,
+  "max_steps": 50,
+  "carry_n": 1,
+  "carry_dir": "assign/ct_first",
+  "task_id": {
+    "library": 3,
+    "zork1": 7,
+    "zork3": 8
+  },
+  "seed_add": {
+    "1": 0,
+    "2": 100000,
+    "3": 200000,
+    "4": 50000,
+    "5": 150000,
+    "6": 250000,
+    "7": 300000,
+    "8": 350000,
+    "9": 400000
+  },
+  "flags": {
+    "NC19": "JR_RAW=1 JR_DESC=1 JR_PLACE=1 JR_DELTA=1 JR_PVERB=1 JR_NOMOVE=1 JR_INF=1 JR_DROP=1 JR_POOL_MAX=250 JR_ENV_SEED=default JR_VISIT=1 JR_ROUTE_MAX=8 JR_NOEFFC=1 JR_ALIAS=1 JR_SYSX=A JR_NOSCORE=1",
+    "T4": "JR_THREADS=4"
+  },
+  "arms": {
+    "cn1": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_FNULL=1",
+      "variant": "relp2",
+      "extra": "--accum score_w",
+      "what": "cp1 (pi_1's 5 alone, f = recp, plain mean, beta 1.5) with the reward against the f with no record line"
+    },
+    "cn3": {
+      "env": "NC19 T4 JR_F=recp JR_WUNI=1 JR_NOSIL=1 JR_PROP=0 JR_FNULL=1",
+      "variant": "relp2",
+      "extra": "--accum score_w --beta 3",
+      "what": "the same with beta 3 (cb3 with the reward against the f with no record line)"
+    }
+  },
+  "servers": {
+    "a3090": {
+      "streams": [
+        {
+          "arm": "cn1",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
+        {
+          "arm": "cn1",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "c3090": {
+      "streams": [
+        {
+          "arm": "cn3",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        }
+      ]
+    },
+    "b3090": {
+      "streams": [
+        {
+          "arm": "cn3",
+          "stream": 1,
+          "game": "zork1",
+          "port": 8000
+        }
+      ]
+    },
+    "r4090": {
+      "streams": [
+        {
+          "arm": "cn1",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        }
+      ]
+    },
+    "s5090": {
+      "streams": [
+        {
+          "arm": "cn3",
+          "stream": 1,
+          "game": "zork3",
+          "port": 8000
+        }
+      ]
+    }
+  }
+}

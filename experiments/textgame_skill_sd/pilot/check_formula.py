@@ -27,6 +27,8 @@ A stream of jr_rel.py JR_KAPPA=k (the count-aware mean) carries counters['f_kapp
 check C then recomputes R as the sum of r_j divided by (the number of self-teachers called + k), and the line says so.
 A stream of jr_rel.py JR_MIX=1 (the self-teachers' probabilities averaged before the log ratio) carries counters['f_mix'] in every
 episode that called a self-teacher; check C then recomputes R as log mean_j exp(r_j) over the self-teachers called, and the line says so.
+A stream of jr_rel.py JR_FNULL=1 (r_j = log q_j - log q_0, q_0 reads f with no record line) carries counters['f_null'] in every episode that
+called a self-teacher; check B then also asks that r_j = r_p - r_ref with one r_ref per step, and the line says so.
 A stream of jr_rel.py JR_ORDER=M (specification_order_average.md: M self-teachers, each reads every earlier attempt in its own
 order) carries counters['f_order'] = M; its r_m are saved under the self-teacher's number 1..M and A-D are checked on them as on
 any r_j.  Also checked (counted under C): a step with r_m has `orders` for exactly those m, at most M of them, and where no
@@ -73,13 +75,14 @@ def aggregate(rule, rs, eps, n, lam=0.5):
 
 def check(root, tag, game):
     files = sorted(glob.glob(f'{root}/jericho/{tag}/{game}/results/task_{TID[game]:04d}_run_*.json'))
-    c = dict(episodes=len(files), steps=0, spoke=0, changed=0, proposal=0, A=0, B=0, C=0, D=0, calls=0, ratios=0, silenced=0)
+    c = dict(episodes=len(files), steps=0, spoke=0, changed=0, proposal=0, A=0, B=0, C=0, D=0, calls=0, ratios=0, silenced=0, null_steps=0)
     pts = None      # JR_FPTS: the marks "(score +N)" in the blocks that were scored
     reset = 0       # JR_FRESET: episodes whose blocks said that an attempt starts again from the beginning
     cent = 0        # JR_CENT: episodes scored with the silence rule as odds
     order = 0       # JR_ORDER: the number of self-teachers, each reading every earlier attempt in its own order (0: not such a stream)
     bundle = 0      # JR_BUNDLE: the number of consecutive attempts one self-teacher reads (0: one attempt, the attempt's own block)
     kappa = 0.0     # JR_KAPPA: the count-aware mean, R = sum_j r_j / (number of self-teachers called + kappa) (0: the plain mean)
+    null = 0        # JR_FNULL: episodes whose r_j is log q_j - log q_0 (q_0 reads f with no record line)
     mix = 0         # JR_MIX: episodes whose R is the log of the mean of exp(r_j) (the self-teachers' probabilities averaged)
     bad = []
     rule = beta = eps = None
@@ -95,6 +98,8 @@ def check(root, tag, game):
         kappa = max(kappa, k_file)
         is_mix = bool((d.get('counters') or {}).get('f_mix'))
         mix += is_mix
+        is_null = bool((d.get('counters') or {}).get('f_null'))
+        null += is_null
         cent += is_cent
         is_order = int((d.get('counters') or {}).get('f_order') or 0)
         order = max(order, is_order)
@@ -123,6 +128,13 @@ def check(root, tag, game):
                         or (len(whole) == len(o) and len(set(whole)) != len(whole))):
                     c['C'] += 1
                     bad.append(('C orders', f[-11:], i, o, sorted(r), full_len))
+            if is_null or (s.get('r_ref') and null):    # JR_FNULL: r_j = (log q_j - log p) - (log q_0 - log p), one q_0 per step
+                rp, rr = s.get('r_p') or {}, s.get('r_ref') or {}
+                if (not is_null or set(rp) != set(r) or set(rr) != set(r) or len({tuple(v) for v in rr.values()}) > 1
+                        or any(j not in full or any(abs(x - (y - z)) > 1e-9 for x, y, z in zip(full[j], rp[j], rr[j])) for j in r)):
+                    c['B'] += 1
+                    bad.append(('B null', f[-11:], i, sorted(rp), sorted(rr), sorted(r)))
+                c['null_steps'] += bool(r)
             shift = s.get('r_shift') or {}
             if bool(shift) != (is_cent and bool(r)) or (shift and set(shift) != set(r)):
                 c['B'] += 1
@@ -173,7 +185,8 @@ def check(root, tag, game):
           + (f" | SETTING: one self-teacher per {bundle} consecutive attempts, their blocks one after another (JR_BUNDLE)" if bundle else '')
           + (f" | SETTING: JR_KAPPA={kappa:g}: R = the sum of r_j divided by (the number of self-teachers called + {kappa:g})" if kappa else '')
           + (f" | SETTING: JR_MIX: R = log of the mean of exp(r_j) over the self-teachers called ({mix} of {c['episodes']} episodes)" if mix else '')
-          + (f" | SETTING: JR_ORDER={order}: every self-teacher reads every earlier attempt, each in its own order of the attempts" if order else ''))
+          + (f" | SETTING: JR_ORDER={order}: every self-teacher reads every earlier attempt, each in its own order of the attempts" if order else '')
+          + (f" | SETTING: JR_FNULL: r_j = log q_j - log q_0, q_0 reads f with no record line ({null} of {c['episodes']} episodes, {c['null_steps']} steps)" if null else ''))
     for b in bad[:6]:
         print('   ', b)
     return not (c['A'] or c['B'] or c['C'] or c['D'])

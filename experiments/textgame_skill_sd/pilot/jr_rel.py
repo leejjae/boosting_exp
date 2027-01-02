@@ -314,6 +314,13 @@ STALLP = bool(os.environ.get('JR_STALLP'))
 # Silence, the aggregation and beta are the arm's.  Saved per step: r_full = log q_j - log q_j° (before silence),
 # r_p = log q_j - log p (the reward without JR_RENV), r_ref = log q_j° - log p (what the mention alone does).
 RENV = bool(os.environ.get('JR_RENV'))
+# JR_FNULL=1 (1/2, with JR_F, one self-teacher per attempt, JR_NOSIL=1): the reward of a self-teacher is not log q_j - log p but
+# log q_j - log q_0.  q_0 reads an f with no record line: the header of one self-teacher (with the number of the latest attempt),
+# the legend and the closing sentence, i.e. what every block of f_build.text starts and ends with.  What the fixed text of f does to
+# the probabilities is in both and cancels; what stays is what the record lines do.  One more scoring call per step at which a
+# self-teacher is called.  The action stays argmax log p + beta R; the aggregation and beta are the arm's.  Saved per step as
+# with JR_RENV: r_full = log q_j - log q_0, r_p = log q_j - log p, r_ref = log q_0 - log p (the same for every j).
+FNULL = bool(os.environ.get('JR_FNULL'))
 # JR_FPTS=1 (12/27): the records of f say where the game's score changed.  A record line of f_build.py ends with "(score +5)"
 # when doing that action at that place changed the score in that attempt (the environment's own reward of the saved steps,
 # as text; f_build.POINTS).  Nothing else changes: pi_1 still reads nothing of the score (JR_NOSCORE stays on: the game's own
@@ -593,6 +600,10 @@ if FCAND:
     print(f"JR_FCAND={FCAND}: f is written under the candidates of the scoring call ({'those lines only' if FCAND == 'o' else 'the lists and those lines'})", flush=True)
 assert not FPTS or (FKIND and not RENV and not NOMEM), 'JR_FPTS is for JR_F (not with JR_RENV, whose reference block has no such mark; not with JR_NOMEM)'
 assert not FRESET or (FKIND and not RENV and not NOMEM), 'JR_FRESET is for JR_F (not with JR_RENV, whose reference block has no such sentence; not with JR_NOMEM)'
+assert not FNULL or (FKIND and NOSIL and not (STALL or NOMEM or RENV or BUNDLE or ORDER or CENT or MIX or FCAND or FPTS or FRESET)), \
+    'JR_FNULL is for JR_F with JR_NOSIL=1, one self-teacher per attempt (not with JR_STALL, JR_NOMEM, JR_RENV, JR_BUNDLE, JR_ORDER, JR_CENT, JR_MIX, JR_FCAND, JR_FPTS, JR_FRESET)'
+if FNULL:
+    print('JR_FNULL: r_j = log q_j - log q_0; q_0 reads the header, the legend and the closing sentence of f with no record line', flush=True)
 
 SPLIT = 'TASK:\n1. Analyze progress'
 
@@ -1101,6 +1112,8 @@ class RelAgent(TextSkillAgent):
             self.counters['f_kappa'] = KAPPA    # the setting of the stream, as f_cent
         if MIX:
             self.counters['f_mix'] = 1          # the setting of the stream, as f_cent
+        if FNULL:
+            self.counters['f_null'] = 1         # the setting of the stream, as f_cent
         if BUNDLE:
             self.counters['f_bundle'] = BUNDLE  # the setting of the stream, as f_cent
             self.counters.setdefault('n_bundle_left_out', 0)
@@ -1202,14 +1215,23 @@ class RelAgent(TextSkillAgent):
         if FPTS:
             self.counters['n_fpts_marks'] += sum(len(F_PTS.findall(b)) for _, _, b, _ in ask)
         refs = [(j, b0) for j, _, _, b0 in ask if b0]       # JR_RENV: one more call per block that holds a record
+        null = [fb.HEAD_ONE[0].format(j=js[-1], here=s) + fb.legend() + fb.TAIL] if FNULL and ask else []   # JR_FNULL: one more call per step
+        if null:
+            assert all(b.startswith(fb.HEAD_ONE[0].format(j=j, here=s) + fb.legend()) and b.endswith(fb.TAIL) for j, _, b, _ in ask), \
+                'JR_FNULL: a block of f does not start and end with the fixed text'
+            if os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
+                print(f'--- JR_FNULL the f with no record line ---\n{null[0]}---', flush=True)
         if FCAND:
             if ask and os.environ.get('JR_DEBUG') and len(self.trace) in (0, 6):
                 print('--- JR_FCAND the candidates as written ---\n' + '\n'.join(written[ask[-1][0]]) + '\n---', flush=True)
             out_ = self.score_jobs(sys_prompt, context, candidates, [(b, written[j]) for j, _, b, _ in ask])
         else:
-            out_ = self.score_many(sys_prompt, context, candidates, [b for _, _, b, _ in ask] + [b0 for _, b0 in refs])
+            out_ = self.score_many(sys_prompt, context, candidates, [b for _, _, b, _ in ask] + [b0 for _, b0 in refs] + null)
         lqs = dict(zip((j for j, _, _, _ in ask), out_))
         lq0s = dict(zip((j for j, _ in refs), out_[len(ask):]))
+        if null:
+            lq0s = {j: out_[-1] for j in lqs}
+            self.counters['n_null_calls'] = self.counters.get('n_null_calls', 0) + 1
         self.counters['n_teacher_calls'] += len(ask)
         if RENV:
             self.counters['n_ref_calls'] = self.counters.get('n_ref_calls', 0) + len(refs)
@@ -1219,7 +1241,7 @@ class RelAgent(TextSkillAgent):
                 ratios.append((j, None))
                 continue
             r = [q - p_ for q, p_ in zip(lqs[j], log_p)]
-            if RENV:
+            if RENV or FNULL:
                 lq0 = lq0s.get(j, log_p)
                 self._r_p[str(j)], self._r_ref[str(j)] = r, [q - p_ for q, p_ in zip(lq0, log_p)]
                 r = [q - q0 for q, q0 in zip(lqs[j], lq0)]
@@ -1683,7 +1705,7 @@ class RelAgent(TextSkillAgent):
         if ORDER and getattr(self, '_orders', None):
             self.trace[-1]['orders'], self.trace[-1]['order_had'] = self._orders, self._order_had
         self._orders = None
-        if RENV and getattr(self, '_r_p', None):
+        if (RENV or FNULL) and getattr(self, '_r_p', None):
             self.trace[-1]['r_p'], self.trace[-1]['r_ref'] = self._r_p, self._r_ref
         self._r_p, self._r_ref = {}, {}
         if CENT and getattr(self, '_r_shift', None):
