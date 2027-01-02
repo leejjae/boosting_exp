@@ -44,6 +44,12 @@
       "variant": "relp2",
       "extra": "--accum score_w --beta 1",
       "what": "cq1o with beta 1.0"
+    },
+    "cqb1oe": {
+      "env": "NC19 T4 JR_F=recpt JR_FCAND=o JR_NOSIL=1 JR_PROP=0",
+      "variant": "relp2",
+      "extra": "--accum ema --lam 0.5 --eps 0 --beta 1",
+      "what": "cqb1o with the EMA of cb1e (lambda 0.5, eps 0) in place of the plain mean: the per-candidate f with the aggregation that led Library episodes 2-10 on pi_1's 5 (EMA beta 1.0: 12.6). Added 01/02 20:39 KST by s5090 when set ctb550 freed s5090; Library, run 0."
     }
   },
   "servers": {
@@ -101,6 +107,12 @@
     },
     "s5090": {
       "streams": [
+        {
+          "arm": "cqb1oe",
+          "stream": 1,
+          "game": "library",
+          "port": 8000
+        },
         {
           "arm": "cqSo",
           "stream": 1,
